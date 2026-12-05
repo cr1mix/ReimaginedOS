@@ -57,7 +57,7 @@ A reboot is required after applying.
 
 ---
 
-## What's new in 0.2
+## What's new in 0.2v
 
 - **The ToolBox is here**: first release. Every tweak as a switch with its real state, anticheat check, profiles and one-click undo.
 - **Fixed Alt+Tab** and other bugs.
@@ -66,7 +66,7 @@ A reboot is required after applying.
 > [!NOTE]
 > **Balanced is still the best choice overall.**
 
-Full list in [`src/CHANGELOG.md`](src/CHANGELOG.md).
+Full list in the [0.2v release notes](https://github.com/cr1mix/ReimaginedOS/releases/tag/0.2v).
 
 ---
 
@@ -103,7 +103,7 @@ Every tweak shows whether it is on, off or the Windows default, and can be switc
 
 ## Getting started
 
-1. Download `ReimaginedOS-0.2.0.apbx` from [Releases](https://github.com/cr1mix/ReimaginedOS/releases) and [AME Wizard](https://download.ameliorated.io/AME%20Beta.zip). Password if asked: `malte`.
+1. Download `ReimaginedOS-0.2.0.apbx` from the [0.2v release](https://github.com/cr1mix/ReimaginedOS/releases/tag/0.2v) and [AME Wizard](https://download.ameliorated.io/AME%20Beta.zip). Password if asked: `malte`.
 2. Open AME Wizard and drag the `.apbx` into it.
 3. Choose your options and apply.
 4. Reboot.
