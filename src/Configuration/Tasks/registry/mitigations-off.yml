@@ -1,0 +1,104 @@
+---
+title: Mitigations Off
+description: Full security-mitigation removal (VBS deep, hypervisor, IOMMU, process mitigations)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying full mitigation removal (VBS deep, hypervisor, IOMMU - reboot required to take effect)'}
+
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers
+    value: IOMMUFlags
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\CI\Config
+    value: VulnerableDriverBlocklistEnable
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard
+    value: HyperVVirtualizationBasedSecurityOptout
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard
+    value: RequirePlatformSecurityFeatures
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard
+    value: ConfigureSystemGuardLaunch
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity
+    value: WasEnabledBy
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\SystemGuard
+    value: Enabled
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard
+    value: EnableVirtualizationBasedSecurity
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\KernelShadowStacks
+    value: Enabled
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\KernelShadowStacks
+    value: WasEnabledBy
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard
+    value: LsaCfgFlags
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Lsa
+    value: RunAsPPL
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel
+    value: DisableExceptionChainValidation
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager
+    value: ProtectionMode
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Hypervisor is turned off via policy only - no hypervisor drivers are disabled (disabling them breaks boot)'}

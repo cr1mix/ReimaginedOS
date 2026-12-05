@@ -1,0 +1,105 @@
+---
+title: Xbox removal
+description: Remove Xbox console companion, Game Pass and Xbox background services (option remove-xbox)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Removing Xbox apps and services'}
+  - !appx:
+    name: Microsoft.XboxAppServices
+    operation: remove
+    type: family
+    errorAction: Ignore
+  - !appx:
+    name: Microsoft.Xbox
+    operation: remove
+    type: family
+    errorAction: Ignore
+  - !appx:
+    name: Microsoft.XboxGamePass
+    operation: remove
+    type: family
+    errorAction: Ignore
+  - !appx:
+    name: Microsoft.XboxGamePassDialog
+    operation: remove
+    type: family
+    errorAction: Ignore
+  - !appx:
+    name: Microsoft.XboxLive
+    operation: remove
+    type: family
+    errorAction: Ignore
+  - !appx:
+    name: Microsoft.XboxIdentityProvider
+    operation: remove
+    type: family
+    errorAction: Ignore
+  - !appx:
+    name: Microsoft.UWPXboxLiveEvents
+    operation: remove
+    type: family
+    errorAction: Ignore
+  - !appx:
+    name: Microsoft.XboxGamingOverlay
+    operation: remove
+    type: family
+    errorAction: Ignore
+    option: remove-gamebar
+  - !appx:
+    name: Microsoft.XboxGameOverlayFPS
+    operation: remove
+    type: family
+    errorAction: Ignore
+  - !appx:
+    name: Microsoft.XboxGamingSupportSoftware
+    operation: remove
+    type: family
+    errorAction: Ignore
+  - !service: {name: 'XblAuthManager', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'XblGameSave', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'XboxNetApiSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'XboxGipSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'xbgm', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'GamingServices', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'GamingServicesNet', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'GamingServicesAlt', operation: change, startup: 4, errorAction: Ignore}
+  - !writeStatus: {status: 'Force-removing Xbox apps (verification log)'}
+  - !powerShell:
+    command: '& .\Scripts\force-remove-appx.ps1 -FamiliesRaw ''Microsoft.XboxApp|Microsoft.XboxGamePass|Microsoft.XboxLive|Microsoft.XboxIdentityProvider|Microsoft.UWPXboxLiveEvents|Microsoft.XboxGamingOverlay|Microsoft.XboxGameOverlay|Microsoft.Xbox.TCUI|Microsoft.GamingApp'''
+    runas: System
+    exeDir: true
+    timeout: 600000
+    wait: true
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\ms-gamebar
+    value: ''
+    data: 'URL:ms-gamebar'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\ms-gamebar
+    value: 'URL Protocol'
+    data: ''
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryKey:
+    path: HKCR\ms-gamebar\shell\open\command
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\ms-gamebar\shell\open\command
+    value: ''
+    data: '%SystemRoot%\System32\systray.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\WindowsRuntime\ActivatableClassId\Windows.Gaming.GameBar.PresenceServer.Internal.PresenceWriter
+    value: ActivationType
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore

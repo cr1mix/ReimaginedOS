@@ -1,0 +1,13 @@
+---
+title: Kernel protection restore
+description: 'On "Keep security mitigations": undoes boot/kernel leftovers of an older mitigations-off run (BCD integrity, hypervisor launch, VBS opt-out, blanket exploit-protection off) so kernel anticheats start'
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Checking boot-chain and kernel protection (anticheat compatibility)'}
+  - !powerShell:
+    command: '& .\Scripts\restore-kernel-protection.ps1 -Auto'
+    runas: System
+    exeDir: true
+    timeout: 120000
+    wait: true
+    errorAction: Ignore

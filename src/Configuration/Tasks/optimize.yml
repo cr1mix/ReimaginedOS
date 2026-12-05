@@ -1,0 +1,71 @@
+---
+title: Optimize
+description: Registry performance and responsiveness tweaks (option cpu-max)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying performance registry tweaks'}
+
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile
+    value: SystemResponsiveness
+    data: '10'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile
+    value: NetworkThrottlingIndex
+    data: '10'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile
+    value: SchedulerTimerResolution
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\FileSystem
+    value: NtfsMemoryUsage
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\FileSystem
+    value: NtfsDisableVolsnapHints
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\usbflags
+    value: DisableHCS0Idle
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters
+    value: MaxUserPort
+    data: '65534'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Psched
+    value: NonBestEffortLimit
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Kernel
+    value: CoalescingTimerDisabled
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'RTC left in local time (RealTimeIsUniversal is a dual-boot-only fix - it is now a ToolBox toggle)'}
+

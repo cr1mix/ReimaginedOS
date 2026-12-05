@@ -1,0 +1,32 @@
+---
+title: Service preset - Light
+description: Minimal debloat - telemetry and obvious bloat only
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying Light preset (minimal)'}
+  - !service: {name: 'DiagTrack', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'dmwappushservice', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'diagnosticshub.standardcollector.service', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'RetailDemo', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WdiSystemHost', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WdiServiceHost', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'troubleshootingsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'diagsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'InventorySvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'wisvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'pcasvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'dusmsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WSAIFabricSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'svsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'wercplsupport', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WerSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$s = 'HKLM:\SOFTWARE\ReimaginedOS\State'; if (-not (Test-Path -LiteralPath $s)) { New-Item -Path $s -Force | Out-Null }; Set-ItemProperty -Path $s -Name 'svc-tier' -Value 'light' -Type String -Force; Set-ItemProperty -Path $s -Name 'playbook-services' -Value 'light' -Type String -Force"
+    runas: SYSTEM
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: reg delete "HKLM\SYSTEM\CurrentControlSet\Control" /v SvcHostSplitThresholdInKB /f
+    runas: System
+    timeout: 60000
+    errorAction: Ignore

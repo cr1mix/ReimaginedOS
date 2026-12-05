@@ -1,0 +1,885 @@
+﻿---
+title: Explorer Extra
+description: 'Extra Explorer and Windows policies'
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying Explorer optimizations'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FolderDescriptions\{31C0DD25-9439-4F12-BF41-7FF4EDA38722}\PropertyBag
+    value: ThisPCPolicy
+    data: 'Hide'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Explorer\FolderDescriptions\{31C0DD25-9439-4F12-BF41-7FF4EDA38722}\PropertyBag
+    value: ThisPCPolicy
+    data: 'Hide'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FolderDescriptions\{a0c69a99-21c8-4671-8703-7934162fcf1d}\PropertyBag
+    value: ThisPCPolicy
+    data: 'Hide'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Explorer\FolderDescriptions\{a0c69a99-21c8-4671-8703-7934162fcf1d}\PropertyBag
+    value: ThisPCPolicy
+    data: 'Hide'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FolderDescriptions\{7d83ee9b-2244-4e70-b1f5-5393042af1e4}\PropertyBag
+    value: ThisPCPolicy
+    data: 'Hide'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Explorer\FolderDescriptions\{7d83ee9b-2244-4e70-b1f5-5393042af1e4}\PropertyBag
+    value: ThisPCPolicy
+    data: 'Hide'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FolderDescriptions\{0ddd015d-b06c-45d5-8c4c-f59713854639}\PropertyBag
+    value: ThisPCPolicy
+    data: 'Hide'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Explorer\FolderDescriptions\{0ddd015d-b06c-45d5-8c4c-f59713854639}\PropertyBag
+    value: ThisPCPolicy
+    data: 'Hide'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FolderDescriptions\{35286a68-3c57-41a1-bbb1-0eae73d76c95}\PropertyBag
+    value: ThisPCPolicy
+    data: 'Hide'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Explorer\FolderDescriptions\{35286a68-3c57-41a1-bbb1-0eae73d76c95}\PropertyBag
+    value: ThisPCPolicy
+    data: 'Hide'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FolderDescriptions\{f42ee2d3-909f-4907-8871-4c22fc0bf756}\PropertyBag
+    value: ThisPCPolicy
+    data: 'Hide'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Explorer\FolderDescriptions\{f42ee2d3-909f-4907-8871-4c22fc0bf756}\PropertyBag
+    value: ThisPCPolicy
+    data: 'Hide'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FolderDescriptions\{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}\PropertyBag
+    value: ThisPCPolicy
+    data: 'Hide'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Explorer\FolderDescriptions\{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}\PropertyBag
+    value: ThisPCPolicy
+    data: 'Hide'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Start
+    value: ConfigureStartPins
+    data: '{"pinnedList":[{"packagedAppId":"windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel"},{"desktopAppLink":"%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\File Explorer.lnk"},{"packagedAppId":"Microsoft.WindowsTerminal_8wekyb3d8bbwe!App"}]}'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\PolicyManager\providers\B5292708-1619-419B-9923-E5D9F3925E71\default\Device\Start
+    value: ConfigureStartPins
+    data: '{"pinnedList":[{"packagedAppId":"windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel"},{"desktopAppLink":"%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\File Explorer.lnk"},{"packagedAppId":"Microsoft.WindowsTerminal_8wekyb3d8bbwe!App"}]}'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Start
+    value: ConfigureStartPins_WinningProvider
+    data: 'B5292708-1619-419B-9923-E5D9F3925E71'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Start
+    value: ConfigureStartPins_ProviderSet
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer
+    value: ShowOrHideMostUsedApps
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer
+    value: HideTaskViewButton
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer
+    value: SettingsPageVisibilityNotifications
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel
+    value: '{2cc5ca98-6485-489a-920e-b3e88a6ccce3}'
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsInkWorkspace
+    value: AllowWindowsInkWorkspace
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsInkWorkspace
+    value: AllowSuggestedAppsInWindowsInkWorkspace
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate
+    value: UpdateNotificationLevel
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-wu
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Education
+    value: IsEducationEnvironment
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer
+    value: HideRecentlyAddedApps
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer
+    value: HideRecommendedPersonalizedSites
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\WindowsRuntime\ActivatableClassId\Windows.Gaming.GameBar.PresenceServer.Internal.PresenceWriter
+    value: ActivationType
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\PolicyManager\default\ApplicationManagement\AllowGameDVR
+    value: value
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR
+    value: AllowGameDVR
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: ux-off
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\RemovalTools\MpGears
+    value: HeartbeatTrackingIndex
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\RemovalTools\MpGears
+    value: SpyNetReportingLocation
+    data: ''
+    type: REG_MULTI_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer
+    value: NoInternetOpenWith
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer
+    value: EnablePrelaunch
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer
+    value: NoWebServices
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer
+    value: NoPublishingWizard
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer
+    value: NoOnlinePrintsWizard
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer
+    value: NoUseStoreOpenWith
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\System
+    value: DisableLockScreenAppNotifications
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\ImmersiveShell
+    value: TabletMode
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\DWM
+    value: DisallowFlip3d
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Wow6432Node\Policies\Microsoft\Windows\DWM
+    value: DisallowFlip3d
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\WcmSvc\wifinetworkmanager\features
+    value: WiFiSenseOpen
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\WcmSvc\wifinetworkmanager\features
+    value: PaidWifi
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\WcmSvc\wifinetworkmanager\features
+    value: AllowWiFiHotSpotReporting
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Setup\OOBE
+    value: SkipMachineOOBE
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Setup\OOBE
+    value: SkipUserOOBE
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion
+    value: EditionSubManufacturer
+    data: 'cr1mix'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion
+    value: EditionSubstring
+    data: 'reimaginedOS'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion
+    value: EditionSubVersion
+    data: 'v0.1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion
+    value: RegisteredOrganization
+    data: 'ReimaginedOS'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\Software\Policies\Microsoft\Windows\Internet Connection Wizard
+    value: ExitOnMSICW
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsMovieMaker
+    value: WebHelp
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsMovieMaker
+    value: CodecDownload
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsMovieMaker
+    value: WebPublish
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Trimming shell latency sources (COM, catalog, remote notify, animations)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager
+    value: ComServerShutdownDelayMs
+    data: 1000
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\System
+    value: CopyFileBufferedSynchronousIo
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Cryptography\CatalogDB
+    value: EnablePerformanceCounters
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows\Win32kWPP\Parameters
+    value: VerboseOn
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer
+    value: NoRemoteChangeNotify
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer
+    value: NoRemoteRecursiveEvents
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer
+    value: TurnOffSPIAnimations
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\Dwm
+    value: DisableProjectedShadows
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\Dwm
+    value: MousewheelAnimationDurationMs
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\System
+    value: DisableLogonBackgroundImage
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PushNotifications
+    value: InitializePlatformOnStartup
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\SchedulingAgent
+    value: ViewHiddenTasks
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Audio
+    value: AudioHealthMonitorLimit
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers
+    value: WarpSupportsResourceResidency
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\WindowsRuntime\ActivatableClassId\ValueBanner.IdealStateFeatureControlProvider
+    value: Server
+    data: ''
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !powerShell:
+    command: |-
+      Remove-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}' -Recurse -Force -ErrorAction SilentlyContinue
+      Remove-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace_41040327\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}' -Recurse -Force -ErrorAction SilentlyContinue
+      Remove-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace_36354489\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}' -Recurse -Force -ErrorAction SilentlyContinue
+      Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' -Name 'SimplifyQuickSettings' -Force -ErrorAction SilentlyContinue
+      Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Stickers' -Name 'EnableStickers' -Force -ErrorAction SilentlyContinue
+      Remove-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\WSearch' -Name 'DelayedAutostart' -Force -ErrorAction SilentlyContinue
+      $hives = @(Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21' } | ForEach-Object { 'Registry::HKEY_USERS\' + $_.PSChildName })
+      if ($hives.Count -eq 0) { $hives = @('Registry::HKEY_USERS\.DEFAULT') } else { $hives += 'Registry::HKEY_USERS\.DEFAULT' }
+      foreach ($h in $hives) {
+        Remove-ItemProperty -Path (Join-Path $h 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartPage') -Name 'ProgramsCache' -Force -ErrorAction SilentlyContinue
+        Remove-ItemProperty -Path (Join-Path $h 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartPage2') -Name 'ProgramsCache' -Force -ErrorAction SilentlyContinue
+      }
+      Write-Output 'gallery/home namespace + start programs cache cleaned'
+      exit 0
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat
+    value: AllowTelemetry
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat
+    value: DisableEngine
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WMDRM
+    value: DisableOnline
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsMediaPlayer
+    value: AcceptedPrivacyStatement
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsMediaPlayer
+    value: UsageTracking
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Family options
+    value: UILockdown
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: delete-defender
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Device performance and health
+    value: UILockdown
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: delete-defender
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Account protection
+    value: UILockdown
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: delete-defender
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\System
+    value: RSoPLogging
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+    value: NoConnectedUser
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\PolicyManager\default\Settings\AllowOnlineTips
+    value: value
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\FileSystem
+    value: LongPathsEnabled
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer
+    value: Max Cached Icons
+    data: '4096'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Feeds
+    value: EnableFeeds
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Chat
+    value: ChatIcon
+    data: '3'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+    value: AUPowerManagement
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU
+    value: NoAUAsDefaultShutdownOption
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location
+    value: Value
+    data: 'Deny'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Personalization
+    value: NoLockScreenCamera
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+
+
+  - !registryKey:
+    path: HKCR\*\shell\runas
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\*\shell\runas
+    value: ''
+    type: REG_SZ
+    data: 'Take Ownership'
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\*\shell\runas
+    value: HasLUAShield
+    type: REG_SZ
+    data: ''
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\*\shell\runas
+    value: Position
+    type: REG_SZ
+    data: 'middle'
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\*\shell\runas\command
+    value: ''
+    type: REG_SZ
+    data: 'cmd.exe /c takeown /f "%1" && icacls "%1" /grant *S-1-3-4:F /c /l'
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\*\shell\runas\command
+    value: IsolatedCommand
+    type: REG_SZ
+    data: 'cmd.exe /c takeown /f "%1" && icacls "%1" /grant *S-1-3-4:F /c /l'
+    operation: add
+    errorAction: Ignore
+  - !registryKey:
+    path: HKCR\Directory\shell\runas
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\Directory\shell\runas
+    value: ''
+    type: REG_SZ
+    data: 'Take Ownership'
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\Directory\shell\runas
+    value: AppliesTo
+    type: REG_SZ
+    data: 'NOT (System.ItemPathDisplay:="C:\Users" OR System.ItemPathDisplay:="C:\ProgramData" OR System.ItemPathDisplay:="C:\Windows" OR System.ItemPathDisplay:="C:\Windows\System32" OR System.ItemPathDisplay:="C:\Program Files" OR System.ItemPathDisplay:="C:\Program Files (x86)")'
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\Directory\shell\runas
+    value: HasLUAShield
+    type: REG_SZ
+    data: ''
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\Directory\shell\runas
+    value: Position
+    type: REG_SZ
+    data: 'middle'
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\Directory\shell\runas\command
+    value: ''
+    type: REG_SZ
+    data: 'cmd.exe /c takeown /f "%1" /r /d y && icacls "%1" /grant *S-1-3-4:F /t /c /l /q'
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\Directory\shell\runas\command
+    value: IsolatedCommand
+    type: REG_SZ
+    data: 'cmd.exe /c takeown /f "%1" /r /d y && icacls "%1" /grant *S-1-3-4:F /t /c /l /q'
+    operation: add
+    errorAction: Ignore
+  - !registryKey:
+    path: HKCR\dllfile\shell\runas
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\dllfile\shell\runas
+    value: ''
+    type: REG_SZ
+    data: 'Take Ownership'
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\dllfile\shell\runas
+    value: HasLUAShield
+    type: REG_SZ
+    data: ''
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\dllfile\shell\runas
+    value: NoWorkingDirectory
+    type: REG_SZ
+    data: ''
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\dllfile\shell\runas
+    value: Position
+    type: REG_SZ
+    data: 'middle'
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\dllfile\shell\runas\command
+    value: ''
+    type: REG_SZ
+    data: 'cmd.exe /c takeown /f "%1" && icacls "%1" /grant *S-1-3-4:F /c /l'
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\dllfile\shell\runas\command
+    value: IsolatedCommand
+    type: REG_SZ
+    data: 'cmd.exe /c takeown /f "%1" && icacls "%1" /grant *S-1-3-4:F /c /l'
+    operation: add
+    errorAction: Ignore
+  - !registryKey:
+    path: HKCR\exefile\shell\runas
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\exefile\shell\runas
+    value: HasLUAShield
+    type: REG_SZ
+    data: ''
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\exefile\shell\runas\command
+    value: ''
+    type: REG_SZ
+    data: '"%1" %*'
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\exefile\shell\runas\command
+    value: IsolatedCommand
+    type: REG_SZ
+    data: '"%1" %*'
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Disabling first-logon animation'}
+  - !registryValue:
+    path: HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System
+    value: EnableFirstLogonAnimation
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Associating .pow files with powercfg import'}
+  - !registryValue:
+    path: HKCR\.pow
+    value: FriendlyTypeName
+    data: 'Power Plan'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\.pow\DefaultIcon
+    value: ''
+    data: '%SystemRoot%\System32\powercfg.cpl,-202'
+    type: REG_EXPAND_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\.pow\shell\Import\command
+    value: ''
+    data: 'powercfg /import "%1"'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore

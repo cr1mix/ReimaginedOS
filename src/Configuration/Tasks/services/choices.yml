@@ -1,0 +1,53 @@
+---
+title: Service choices
+description: Service changes that follow your wizard answers (Edge, OneDrive, Teams, WSL, Store, Xbox, printing, Bluetooth, Update, Defender) - applied on every preset
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying your app and service choices'}
+  - !service: {name: 'AppXSvc', operation: change, startup: 4, errorAction: Ignore, option: remove-store}
+  - !service: {name: 'ClipSVC', operation: change, startup: 4, errorAction: Ignore, option: remove-store}
+  - !service: {name: 'AppReadiness', operation: change, startup: 4, errorAction: Ignore, option: remove-store}
+  - !service: {name: 'LicenseManager', operation: change, startup: 4, errorAction: Ignore, option: remove-store}
+  - !service: {name: 'InstallService', operation: change, startup: 4, errorAction: Ignore, option: remove-store}
+  - !service: {name: 'PushToInstall', operation: change, startup: 4, errorAction: Ignore, option: remove-store}
+  - !writeStatus: {status: 'Xbox services follow Tasks\packages\xbox.yml (single owner)'}
+  - !service: {name: 'cldflt', operation: change, startup: 3, errorAction: Ignore, option: remove-onedrive}
+  - !service: {name: 'wuauserv', operation: change, startup: 4, errorAction: Ignore, option: disable-wu}
+  - !service: {name: 'UsoSvc', operation: change, startup: 4, errorAction: Ignore, option: disable-wu}
+  - !service: {name: 'WaaSMedicSvc', operation: change, startup: 4, errorAction: Ignore, option: disable-wu}
+  - !service: {name: 'BITS', operation: change, startup: 3, errorAction: Ignore, option: disable-wu}
+  - !service: {name: 'DoSvc', operation: change, startup: 3, errorAction: Ignore, option: disable-wu}
+  - !service: {name: 'webthreatdefsvc', operation: change, startup: 4, errorAction: Ignore, option: disable-defender}
+  - !service: {name: 'webthreatdefusersvc', operation: change, startup: 4, errorAction: Ignore, option: disable-defender}
+  - !service: {name: 'WslService', operation: change, startup: 4, errorAction: Ignore, option: remove-wsl}
+  - !service: {name: 'p9rdrservice', operation: change, startup: 4, errorAction: Ignore, option: remove-wsl}
+  - !service: {name: 'onesyncsvc', operation: change, startup: 4, errorAction: Ignore, option: remove-onedrive}
+  - !service: {name: 'edgeupdate', operation: change, startup: 3, errorAction: Ignore, option: remove-edge}
+  - !service: {name: 'edgeupdatem', operation: change, startup: 3, errorAction: Ignore, option: remove-edge}
+  - !service: {name: 'MicrosoftEdgeElevationService', operation: change, startup: 4, errorAction: Ignore, option: remove-edge}
+  - !service: {name: 'Spooler', operation: change, startup: 4, errorAction: Ignore, option: remove-printing}
+  - !service: {name: 'PrintWorkflowUserSvc', operation: change, startup: 4, errorAction: Ignore, option: remove-printing}
+  - !service: {name: 'PrintDeviceConfigurationService', operation: change, startup: 4, errorAction: Ignore, option: remove-printing}
+  - !service: {name: 'PrintScanBrokerService', operation: change, startup: 4, errorAction: Ignore, option: remove-printing}
+  - !service: {name: 'usbprint', operation: change, startup: 4, errorAction: Ignore, option: remove-printing}
+  - !service: {name: 'McpManagementService', operation: change, startup: 4, errorAction: Ignore, option: remove-printing}
+  - !service: {name: 'PrintNotify', operation: change, startup: 4, errorAction: Ignore, option: remove-printing}
+  - !service: {name: 'StiSvc', operation: change, startup: 4, errorAction: Ignore, option: remove-printing}
+  - !service: {name: 'bthserv', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'BthAvctpSvc', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'BTAGService', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'bthmodem', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'BluetoothUserService', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'BthA2dp', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'BthEnum', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'BthHFEnum', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'BthLEEnum', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'BTHPORT', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'BTHUSB', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'BthMini', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'HidBth', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'Microsoft_Bluetooth_AvrcpTransport', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'RFCOMM', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'BthPan', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'bttflt', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'btha4dp', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}

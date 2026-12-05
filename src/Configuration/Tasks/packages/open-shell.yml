@@ -1,0 +1,36 @@
+---
+title: Open-Shell
+description: Classic Start menu replacement with the ReimaginedOS dark preset (also installed on Extreme, setup skips if already present)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Installing Open-Shell classic Start menu (4.4.196, pinned)'}
+  - !cmd: {command: 'powershell -NoProfile -ExecutionPolicy Bypass -File ".\Scripts\install-openshell.ps1"', runas: SYSTEM, exeDir: true, timeout: 900000, wait: true, errorAction: Ignore, option: install-open-shell}
+  - !cmd: {command: 'powershell -NoProfile -ExecutionPolicy Bypass -File ".\Scripts\install-openshell.ps1"', runas: SYSTEM, exeDir: true, timeout: 900000, wait: true, errorAction: Ignore, option: svc-extreme}
+  - !powerShell:
+    command: |-
+      $exe = Join-Path ${env:ProgramFiles} 'Open-Shell\StartMenu.exe'
+      if (Test-Path -LiteralPath $exe) { Write-Output 'Open-Shell installed OK (press Win once after reboot if the classic button does not show immediately)' }
+      else { Write-Output 'OPEN-SHELL MISSING: installer did not leave StartMenu.exe - most likely the GitHub download failed (no internet at apply time?) - rerun the playbook or install Open-Shell 4.4.196 manually' }
+      exit 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+    option: install-open-shell
+  - !powerShell:
+    command: |-
+      $exe = Join-Path ${env:ProgramFiles} 'Open-Shell\StartMenu.exe'
+      if (Test-Path -LiteralPath $exe) { Write-Output 'Open-Shell installed OK (press Win once after reboot if the classic button does not show immediately)' }
+      else { Write-Output 'OPEN-SHELL MISSING: installer did not leave StartMenu.exe - most likely the GitHub download failed (no internet at apply time?) - rerun the playbook or install Open-Shell 4.4.196 manually' }
+      exit 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+    option: svc-extreme
+  - !writeStatus: {status: 'Disabling Open-Shell auto-update checks (machine-wide, no updater popups)'}
+  - !registryValue:
+    path: 'HKLM\SOFTWARE\OpenShell\OpenShell'
+    value: 'Update'
+    type: REG_DWORD
+    data: '0'
+    operation: add
+    errorAction: Ignore

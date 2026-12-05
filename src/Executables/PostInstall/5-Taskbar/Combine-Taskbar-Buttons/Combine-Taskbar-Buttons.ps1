@@ -1,0 +1,16 @@
+param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
+$ErrorActionPreference = 'SilentlyContinue'
+if ($Mode -eq 'Status') {
+    try { $v=(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -ErrorAction Stop).TaskbarGlomLevel } catch { $v=0 }; 'DET|v_combine|' + $(if($v -eq 0){'on'}else{'off'})
+    exit 0
+}
+if ($Mode -eq 'On') {
+                    Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name TaskbarGlomLevel -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue
+                    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+                    Write-Output 'Taskbar buttons combined'
+} else {
+                    Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name TaskbarGlomLevel -Value 2 -Type DWord -Force -ErrorAction SilentlyContinue
+                    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+                    Write-Output 'Taskbar buttons never combined'
+}
+exit 0

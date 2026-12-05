@@ -1,0 +1,53 @@
+---
+title: CPU Automation
+description: cr1mix CPU automation - cr1mix power-plan (chassis-aware), device power-saving sweeps
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'cr1mix CPU automation (power-plan, device power)'}
+  - !cmd:
+    command: mkdir "%ProgramData%\ReimaginedOS\Scripts" 2>nul & copy /y ".\Scripts\cpu-automation.ps1" "%ProgramData%\ReimaginedOS\Scripts\" & copy /y ".\Scripts\device-power.ps1" "%ProgramData%\ReimaginedOS\Scripts\" & copy /y ".\power-apply.ps1" "%ProgramData%\ReimaginedOS\Scripts\power-apply.ps1" & copy /y ".\Scripts\nic-latency.ps1" "%ProgramData%\ReimaginedOS\Scripts\" & copy /y ".\PowerPlans\*.pow" "%ProgramData%\ReimaginedOS\Scripts\"
+    runas: System
+    exeDir: true
+    timeout: 60000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Backing up NIC settings (C:\ReimaginedOS-ServiceBackup)'}
+  - !powerShell:
+    command: |-
+      $bk = 'C:\ReimaginedOS-ServiceBackup'
+      New-Item -ItemType Directory -Force -Path $bk | Out-Null
+      $cls = 'HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}'
+      if (-not (Test-Path (Join-Path $bk 'nic-settings.reg'))) {
+        reg.exe export $cls ($bk + '\nic-settings.reg') /y | Out-Null
+      }
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: '& .\Scripts\nic-latency.ps1'
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: '& .\Scripts\device-power.ps1'
+    runas: System
+    exeDir: true
+    timeout: 600000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: '& .\Scripts\cpu-automation.ps1'
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Laptop check: keeping brightness service on mobile chassis'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$c = [string]((Get-CimInstance Win32_SystemEnclosure -ErrorAction SilentlyContinue).ChassisTypes); if ($c -match '(^| )(8|9|10|11|12|14|18|21|30|31|32)( |$)') { Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\DisplayEnhancementService' -Name Start -Value 3 -Type DWord -ErrorAction SilentlyContinue }"
+    runas: System
+    timeout: 120000
+    errorAction: Ignore

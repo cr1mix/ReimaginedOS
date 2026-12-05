@@ -1,0 +1,400 @@
+---
+title: Core tuning
+description: 'cr1mix core tuning: background process, input latency and GPU telemetry registry tweaks (option cpu-max)'
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'cr1mix core tuning: background, input latency, GPU telemetry'}
+  - !powerShell:
+    command: |-
+      $lap = @(8,9,10,11,12,14,18,21,30,31,32)
+      $ct = (Get-CimInstance Win32_SystemEnclosure -ErrorAction SilentlyContinue).ChassisTypes
+      $isLaptop = (@($ct | Where-Object { $_ -in $lap }).Count -gt 0) -or [bool](Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue)
+      if ($isLaptop) { & bcdedit.exe /deletevalue disabledynamictick 2>&1 | Out-Null; Write-Output 'laptop: dynamic tick left on (battery)' }
+      else { & bcdedit.exe /set disabledynamictick yes 2>&1 | Out-Null; Write-Output 'desktop: dynamic tick disabled' }
+      & bcdedit.exe /deletevalue x2apicpolicy 2>&1 | Out-Null
+      exit 0
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !run:
+    exe: bcdedit.exe
+    args: /deletevalue useplatformclock
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !run:
+    exe: bcdedit.exe
+    args: /set useplatformtick no
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !run:
+    exe: bcdedit.exe
+    args: /set lastknowngood yes
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !run:
+    exe: fsutil.exe
+    args: behavior set disabledeletenotify 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !run:
+    exe: fsutil.exe
+    args: behavior set encryptpagingfile 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !run:
+    exe: fsutil.exe
+    args: behavior set disablecompression 1
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters
+    value: SfTracingState
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !powerShell:
+    command: '& .\Scripts\gpu-telemetry.ps1'
+    runas: System
+    exeDir: true
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\Software\Policies\Microsoft\Windows\Appx
+    value: AllowAutomaticAppArchiving
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Input
+    value: IsInputAppPreloadEnabled
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+    value: DelayedDesktopSwitchTimeout
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+    value: RunLogonScriptSync
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Lsa\Audit
+    value: EtwDirect
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient
+    value: MaxNegativeCacheTtl
+    data: '5'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Tuning hybrid CPU scheduler (Intel P/E cores, no-op elsewhere)'}
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Kernel
+    value: DynamicHeteroCpuPolicyMask
+    data: '3'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Kernel
+    value: DefaultDynamicHeteroCpuPolicy
+    data: '3'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Kernel
+    value: DynamicHeteroCpuPolicyImportant
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Kernel
+    value: DynamicHeteroCpuPolicyImportantShort
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Kernel
+    value: DynamicHeteroCpuPolicyImportantPriority
+    data: '8'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Tuning MMCSS scheduler for gaming priority'}
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile
+    value: NoLazyMode
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile
+    value: LazyModeTimeout
+    data: '4294967295'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games
+    value: 'Affinity'
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games
+    value: 'Background Only'
+    data: 'False'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games
+    value: 'Clock Rate'
+    data: '10000'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games
+    value: 'GPU Priority'
+    data: '8'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games
+    value: 'Priority'
+    data: '6'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games
+    value: 'SFIO Priority'
+    data: 'High'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Audio
+    value: 'Affinity'
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Audio
+    value: 'Clock Rate'
+    data: '10000'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Audio
+    value: 'GPU Priority'
+    data: '8'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Audio
+    value: 'Priority'
+    data: '6'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Audio
+    value: 'Scheduling Category'
+    data: 'High'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile
+    value: 'SchedulerPeriod'
+    data: '1000000'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile
+    value: 'IdleDetectionCycles'
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Disabling FTH, WDF logging and SvcHost split'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\FTH
+    value: Enabled
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\WDI
+    value: GlobalLoggerDisable
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Svchost split: merged on Balanced/Extreme, Windows default on Light'}
+  - !powerShell:
+    command: |-
+      $opts = @()
+      try { $opts = @(Get-Content -LiteralPath 'C:\ReimaginedOS-ServiceBackup\options.txt' -ErrorAction Stop | ForEach-Object { $_.Trim() }) } catch {}
+      if ($opts -contains 'svc-light') {
+        Remove-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control' -Name 'SvcHostSplitThresholdInKB' -ErrorAction SilentlyContinue
+        Write-Output 'svc-light: svchost split left at Windows default'
+      } else {
+        Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control' -Name 'SvcHostSplitThresholdInKB' -Value 0xFFFFFFFF -Type DWord -Force
+        Write-Output 'svchost split disabled (Xbox excluded per-service)'
+      }
+      exit 0
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Tuning memory management and paging'}
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management
+    value: LargeSystemCache
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management
+    value: DisableTerminationOnHeapFailure
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      try {
+        $gb = [double](Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).TotalPhysicalMemory / 1GB
+        $mm = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management'
+        if ($gb -ge 12) {
+          Set-ItemProperty -Path $mm -Name 'DisablePagingExecutive' -Value 1 -Type DWord -Force
+          Set-ItemProperty -Path $mm -Name 'DisablePageCombining' -Value 1 -Type DWord -Force
+          Write-Output ("RAM {0:N0}GB - kernel lock + no combining applied" -f $gb)
+        } else {
+          Remove-ItemProperty -Path $mm -Name 'DisablePagingExecutive' -ErrorAction SilentlyContinue
+          Remove-ItemProperty -Path $mm -Name 'DisablePageCombining' -ErrorAction SilentlyContinue
+          Write-Output ("RAM {0:N0}GB - kernel stays pageable, combining stays on (low-RAM safe)" -f $gb)
+        }
+      } catch { Write-Output 'RAM check failed - memory settings untouched' }
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management
+    value: ClearPageFileAtShutdown
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters
+    value: EnableSuperfetch
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters
+    value: EnablePrefetcher
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'HAGS follows Tasks\registry\system.yml (single owner)'}
+  - !writeStatus: {status: 'Disabling input-timer power coalescing (raw input latency)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows
+    value: RITdemonTimerPowerSaveElapse
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows
+    value: RITdemonTimerPowerSaveCoalescing
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel
+    value: PowerOffFrozenProcessors
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\stornvme\Parameters\Device
+    value: DisableDSTThrottle
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Quota System
+    value: EnableCpuQuota
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\BrokerInfrastructure\Parameters
+    value: DefaultTriggerCoalescingTime
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\XAML
+    value: DisableGlobalAnimations
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Holding 1.0ms timer resolution (logon task, CPU can still idle - 0.5ms stays in PostInstall for gaming)'}
+  - !cmd:
+    command: mkdir "%ProgramData%\ReimaginedOS\Timer" 2>nul & copy /y ".\PostInstall\1-CPU\Timer-Resolution\ReimaginedOSTimer.exe" "%ProgramData%\ReimaginedOS\Timer\" & icacls "%ProgramData%\ReimaginedOS\Timer" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX >nul 2>&1 & if exist "%ProgramData%\ReimaginedOS\Timer\ReimaginedOSTimer.exe" (schtasks /create /tn "ReimaginedOS\TimerResolution" /tr "\"%ProgramData%\ReimaginedOS\Timer\ReimaginedOSTimer.exe\" --resolution 10000 --no-console" /sc onlogon /ru SYSTEM /rl HIGHEST /f & schtasks /run /tn "ReimaginedOS\TimerResolution") else (echo Timer exe missing - task skipped & exit /b 0)
+    runas: System
+    exeDir: true
+    timeout: 120000
+    errorAction: Ignore

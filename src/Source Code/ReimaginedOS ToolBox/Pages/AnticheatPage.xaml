@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later -->
+<Page
+    x:Class="ReimaginedOS.ToolBox.Pages.AnticheatPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:m="using:ReimaginedOS.ToolBox.Models"
+    xmlns:c="using:ReimaginedOS.ToolBox.Controls">
+
+    <ScrollViewer Padding="{StaticResource PagePadding}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="{StaticResource PageMaxWidth}" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Anticheat check" Style="{StaticResource PageTitle}" />
+                <TextBlock Style="{StaticResource PageDescription}"
+                           Text="A read-only check of what kernel anticheats look at: EA Javelin (Battlefield, Apex Legends, EA Sports FC), Riot Vanguard, FACEIT, BattlEye and Easy Anti-Cheat." />
+
+                <Border Style="{StaticResource CardBorder}" Margin="0,20,0,0">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="28" VerticalAlignment="Center">
+                            <ProgressRing x:Name="Busy" IsActive="True" Width="24" Height="24" />
+                            <FontIcon x:Name="SummaryIcon" FontSize="24" Visibility="Collapsed" />
+                        </Grid>
+                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock x:Name="Summary" Text="Checking…" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="SummarySub" Style="{StaticResource SecondaryText}" />
+                        </StackPanel>
+                        <Button x:Name="RecheckButton" Grid.Column="2" Content="Check again" VerticalAlignment="Center" Click="Recheck_Click">
+                            <Button.KeyboardAccelerators>
+                                <KeyboardAccelerator Key="F5" />
+                            </Button.KeyboardAccelerators>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <TextBlock Text="Checks" Style="{StaticResource GroupHeader}" />
+                <ItemsRepeater x:Name="List">
+                    <ItemsRepeater.Layout><StackLayout Spacing="4" /></ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="m:CheckResult">
+                            <Border Style="{StaticResource CardBorder}" Padding="16,12" MinHeight="68">
+                                <Grid ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Glyph="{x:Bind Glyph}" Style="{x:Bind c:Ui.CheckIcon(State)}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{x:Bind Detail}" Style="{StaticResource SecondaryCaption}" IsTextSelectionEnabled="True" />
+                                        <TextBlock Text="{x:Bind Hint}" Visibility="{x:Bind HasHint}" Style="{StaticResource TertiaryCaption}" IsTextSelectionEnabled="True" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="{x:Bind StateText}" Style="{x:Bind c:Ui.CheckText(State)}" TextWrapping="NoWrap" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+
+                <TextBlock Text="Fix" Style="{StaticResource GroupHeader}" />
+                <c:SettingsCard Glyph="&#xE90F;" Header="Restore boot and kernel protection"
+                                Description="Puts boot integrity, test signing, debugging, DEP, the hypervisor, VBS and exploit protection back to the Windows defaults. It does not turn on Memory integrity and does not change Defender or Secure Boot. Restart afterwards.">
+                    <Button x:Name="FixButton" Style="{StaticResource AccentButtonStyle}" Content="Restore" MinWidth="96" Click="Fix_Click"
+                            AutomationProperties.Name="Restore boot and kernel protection" />
+                </c:SettingsCard>
+
+                <TextBlock Text="Related" Style="{StaticResource GroupHeader}" />
+                <StackPanel Spacing="{StaticResource CardSpacing}">
+                    <c:SettingsCard Glyph="&#xEA18;" Header="Core isolation" Description="Memory integrity and other protection in Windows Security"
+                                    IsClickEnabled="True" ActionGlyph="&#xE8A7;" Click="CoreIsolation_Click" />
+                    <c:SettingsCard Glyph="&#xE72E;" Header="Turn on Secure Boot" Description="Secure Boot and TPM are firmware settings. EA's guide shows how to turn them on; Restart To UEFI in ToolBox Extras opens the firmware."
+                                    IsClickEnabled="True" ActionGlyph="&#xE8A7;" Click="SecureBootHelp_Click" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Page>

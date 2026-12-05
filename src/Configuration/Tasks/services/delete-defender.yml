@@ -1,0 +1,420 @@
+---
+title: Delete Defender (irreversible)
+description: Permanently remove Windows Defender. Kernel boot drivers (WdBoot, WdFilter, WdNisDrv, MsSec) are disabled first so nothing Defender-related can start at the next boot, then services, keys and binaries are removed and a one-time boot task finishes the cleanup.
+privilege: TrustedInstaller
+actions:
+  - !cmd:
+    command: del /q "C:\ReimaginedOS-ServiceBackup\defender-tamper-blocked.txt" 2>nul & exit /b 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Removing Windows Security apps and Defender scheduled tasks'}
+  - !powerShell:
+    command: '& .\Scripts\force-remove-appx.ps1 -FamiliesRaw ''Microsoft.SecHealthUI|*Windows.SecurityCenter*'''
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+    option: delete-defender
+  - !powerShell:
+    command: |-
+      Get-ScheduledTask -TaskPath '\Microsoft\Windows\Windows Defender\*' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
+      Get-ScheduledTask -TaskPath '\Microsoft\Windows\ExploitGuard\*' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
+        $p = ($env:SystemRoot + '\System32\drivers\etc\hosts')
+      if (Test-Path $p) {
+        $lines = Get-Content $p -ErrorAction SilentlyContinue
+        $kept = @($lines | Where-Object { $_ -notmatch '(?i)defender|wd\.microsoft|smartscreen|malware|checkpoint|security\.microsoft' })
+        if ($kept.Count -ne $lines.Count) { Set-Content -Path $p -Value $kept -Encoding ASCII -Force }
+      }
+      Write-Output 'Security apps, Defender tasks and hosts entries handled'
+      exit 0
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows Defender\Features
+    value: TamperProtection
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Features
+    value: TamperProtection
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Stopping Defender services (skips safely if Tamper Protection is still on - turn it off in Windows Security and re-run)'}
+  - !powerShell:
+    command: |-
+
+        try {
+          Set-MpPreference -DisableRealtimeMonitoring $true -DisableBehaviorMonitoring $true -DisableIOAVProtection $true -DisableScriptScanning $true -ErrorAction Stop
+
+        } catch {}
+        try { Stop-Service -Name WinDefend -Force -ErrorAction SilentlyContinue } catch {}
+        $mp = @((Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'), (Join-Path $env:ProgramData 'Microsoft\Windows Defender\Platform\*\MpCmdRun.exe')) | ForEach-Object { Get-Item $_ -ErrorAction SilentlyContinue } | Select-Object -First 1
+        if ($mp) {
+
+        Start-Process -FilePath $mp.FullName -ArgumentList '-DisableService -HighPriority' -WindowStyle Hidden -ErrorAction SilentlyContinue
+        $t = 0
+        while ((Get-Process MsMpEng -ErrorAction SilentlyContinue) -and $t -lt 14) { Start-Sleep -Seconds 1; $t++ }
+
+        if (Get-Process MsMpEng -ErrorAction SilentlyContinue) {
+
+          try { New-Item -ItemType Directory -Force -Path 'C:\ReimaginedOS-ServiceBackup' | Out-Null; Set-Content -LiteralPath 'C:\ReimaginedOS-ServiceBackup\defender-tamper-blocked.txt' -Value ([string](Get-Date -Format o)) -Encoding ascii -Force } catch {}
+          exit 0
+        }
+
+        $dd = Split-Path -Parent $mp.FullName
+        $rn = @{ 'MpCmdRun.exe' = 'OFFmeansOFF.exe'; 'MsMpEng.exe' = 'MsMpEng.exe.OFF'; 'NisSrv.exe' = 'NisSrv.exe.OFF' }
+        foreach ($b in $rn.Keys) {
+          $src = Join-Path $dd $b
+          if (Test-Path -LiteralPath $src) {
+            try { Rename-Item -LiteralPath $src -NewName $rn[$b] -Force -ErrorAction Stop; Write-Output ('renamed ' + $b) } catch { Write-Output ('rename locked (boot task covers): ' + $b) }
+          }
+        }
+        } else {}
+        exit 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Stopping Defender services and removing their keys (tamper-protected leftovers finish at boot)'}
+  - !powerShell:
+    command: |-
+      if (Test-Path -LiteralPath 'C:\ReimaginedOS-ServiceBackup\defender-tamper-blocked.txt') { Write-Output 'Defender stop was Tamper-blocked - continuing anyway (delete lands after reboot via cleanup task)' }
+      foreach ($p in @('MsMpEng','MpDefenderCoreService','NisSrv','SecurityHealthSystray','SecurityHealthService')) { Stop-Process -Name $p -Force -ErrorAction SilentlyContinue }
+      foreach ($n in @('WinDefend','WdNisSvc','SecurityHealthService','wscsvc','Sense','MDCoreSvc','MsSecCore','MsSecWfp','MsSecFlt','SgrmBroker','SgrmAgent','wtd','webthreatdefsvc','webthreatdefusersvc','WdBoot','WdFilter','WdNisDrv')) {
+        Stop-Service -Name $n -Force -ErrorAction SilentlyContinue
+        Set-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $n) -Name Start -Value 4 -Type DWord -Force -ErrorAction SilentlyContinue
+        Set-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $n) -Name LaunchProtected -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $n + '\TriggerInfo') -Recurse -Force -ErrorAction SilentlyContinue
+      }
+      Write-Output 'Defender services stopped + Start=4 + LaunchProtected=0'
+      try {
+        $bkd = 'C:\ReimaginedOS-ServiceBackup\DefenderKeys'
+        New-Item -ItemType Directory -Force -Path $bkd -ErrorAction Stop | Out-Null
+        try { $sbOn = Confirm-SecureBootUEFI -ErrorAction Stop } catch { $sbOn = $true }
+        if ($sbOn) { Write-Output 'SecureBoot ON - boot driver keys (WdBoot/WdFilter/WdNisDrv) left at Start=4, never deleted' }
+        foreach ($n in @('WinDefend','WdNisSvc','SecurityHealthService','wscsvc','Sense','MDCoreSvc','MsSecCore','MsSecWfp','MsSecFlt','SgrmBroker','SgrmAgent','wtd','webthreatdefsvc','webthreatdefusersvc','WdBoot','WdFilter','WdNisDrv')) {
+          try { & reg.exe export ('HKLM\SYSTEM\CurrentControlSet\Services\' + $n) (Join-Path $bkd ($n + '.reg')) /y 2>&1 | Out-Null } catch {}
+          if ($sbOn -and ($n -in @('WdBoot','WdFilter','WdNisDrv'))) { continue }
+          try { Remove-Item -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $n) -Recurse -Force -ErrorAction Stop; Write-Output ('service key deleted (backup kept): ' + $n) } catch {}
+        }
+        Write-Output 'Defender service keys deleted with backup (visible proof in services.msc)'
+      } catch { Write-Output 'key delete phase skipped' }
+      try {
+        Get-ScheduledTask -TaskPath '\Microsoft\Windows\Windows Defender\*' -ErrorAction SilentlyContinue | ForEach-Object {
+          try { Unregister-ScheduledTask -TaskName $_.TaskName -TaskPath $_.TaskPath -Confirm:$false -ErrorAction SilentlyContinue } catch {}
+        }
+        Get-ChildItem -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache\Tasks' -ErrorAction SilentlyContinue | ForEach-Object {
+          try {
+            $tp = (Get-ItemProperty -LiteralPath $_.PSPath -Name 'Path' -ErrorAction SilentlyContinue).Path
+            if ($tp -like '\Microsoft\Windows\Windows Defender*') {
+              $g = $_.PSChildName
+              foreach ($sub in @('Tasks','Plain','Logon','Boot','Maintenance')) {
+                Remove-Item -LiteralPath ('HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache\' + $sub + '\' + $g) -Force -ErrorAction SilentlyContinue
+              }
+              Remove-Item -LiteralPath $_.PSPath -Force -ErrorAction SilentlyContinue
+            }
+          } catch {}
+        }
+        Write-Output 'Defender TaskCache GUIDs removed'
+      } catch { Write-Output 'Defender task clean skipped' }
+      exit 0
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Disabling Defender kernel boot drivers (WdBoot, WdFilter, WdNisDrv, MsSec*) - this is what keeps MsMpEng alive across reboots'}
+  - !powerShell:
+    command: |-
+      if (Test-Path -LiteralPath 'C:\ReimaginedOS-ServiceBackup\defender-tamper-blocked.txt') { Write-Output 'Defender stop was Tamper-blocked - continuing anyway (delete lands after reboot via cleanup task)' }
+      foreach ($n in @('WdBoot','WdFilter','WdNisDrv','MsSecFlt','MsSecWfp','MsSecCore')) {
+        Stop-Service -Name $n -Force -ErrorAction SilentlyContinue
+        $kp = 'HKLM:\SYSTEM\CurrentControlSet\Services\' + $n
+        if (Test-Path -LiteralPath $kp) { Set-ItemProperty -LiteralPath $kp -Name Start -Value 4 -Type DWord -Force -ErrorAction SilentlyContinue }
+      }
+      Write-Output 'Defender boot drivers disabled'
+      Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^(MDCoreSvc|webthreatdefusersvc)_[0-9a-f]+$' } | ForEach-Object {
+        Stop-Service -Name $_.PSChildName -Force -ErrorAction SilentlyContinue
+        Set-ItemProperty -LiteralPath $_.PSPath -Name Start -Value 4 -Type DWord -Force -ErrorAction SilentlyContinue
+      }
+      Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^(MDCoreSvc(_[0-9a-f]+)?|webthreatdefusersvc(_[0-9a-f]+)?|wtd|Sense|SgrmBroker|SgrmAgent|SecurityHealthService|WinDefend|WdNisSvc|MsSecCore|MsSecWfp)$' } | ForEach-Object { Remove-Item -LiteralPath $_.PSPath -Recurse -Force -ErrorAction SilentlyContinue }
+      $dk = 'HKLM:\SOFTWARE\Microsoft\Windows Defender'
+      foreach ($n in @('PassiveMode','IsServiceRunning','PreviousRunningMode','ServiceKeepAlive','AllowFastServiceStartup')) { Set-ItemProperty -Path $dk -Name $n -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue }
+        Set-ItemProperty -Path ($dk + '\Features') -Name TamperProtection -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue
+        Set-ItemProperty -Path ($dk + '\Features') -Name TamperProtectionSource -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue
+        Set-ItemProperty -Path ($dk + '\Real-Time Protection') -Name DisableRealtimeMonitoring -Value 1 -Type DWord -Force -ErrorAction SilentlyContinue
+      $sp = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet'
+      if (-not (Test-Path -LiteralPath $sp)) { New-Item -Path $sp -Force -ErrorAction SilentlyContinue | Out-Null }
+      Set-ItemProperty -Path $sp -Name LocalSettingOverrideSpynetReporting -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue
+      Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender' -Name DisableBlockAtFirstSeen -Value 1 -Type DWord -Force -ErrorAction SilentlyContinue
+      Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender' -Name DisableLocalAdminMerge -Value 1 -Type DWord -Force -ErrorAction SilentlyContinue
+      Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender' -Name DisableRoutinelyTakingAction -Value 1 -Type DWord -Force -ErrorAction SilentlyContinue
+      Write-Output 'Defender services stopped, policy anti-resurrect set'
+      exit 0
+    runas: System
+    timeout: 180000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Taking ownership of Defender binary folders'}
+  - !cmd:
+    command: for /d %d in ("%ProgramFiles%\Windows Defender" "%ProgramFiles%\Windows Defender Advanced Threat Protection" "%ProgramFiles(x86)%\Windows Defender" "%ProgramData%\Microsoft\Windows Defender" "%ProgramData%\Microsoft\Windows Defender Advanced Threat Protection" "%ProgramData%\Microsoft\Windows Security Health" "%ProgramData%\Microsoft\Scanner") do @(if exist "%d" (takeown /F "%d" /R /A /D Y >nul 2>&1 & icacls "%d" /reset /T /C /Q >nul 2>&1 & icacls "%d" /grant "*S-1-5-18:(OI)(CI)F" /T /C /Q >nul 2>&1 & icacls "%d" /grant "Administrators:F" /T /C /Q >nul 2>&1))
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Deleting Defender binaries - locked files are scheduled for boot deletion'}
+  - !powerShell:
+    command: |-
+      if (Test-Path -LiteralPath 'C:\ReimaginedOS-ServiceBackup\defender-tamper-blocked.txt') { Write-Output 'Defender stop was Tamper-blocked - continuing anyway (delete lands after reboot via cleanup task)' }
+      $targets = @(
+        ($env:ProgramFiles + '\Windows Defender'),
+        ($env:ProgramFiles + '\Windows Defender Advanced Threat Protection'),
+        (${env:ProgramFiles(x86)} + '\Windows Defender'),
+        ($env:ProgramData + '\Microsoft\Windows Defender'),
+        ($env:ProgramData + '\Microsoft\Windows Defender Advanced Threat Protection'),
+        ($env:ProgramData + '\Microsoft\Windows Security Health'),
+        ($env:ProgramData + '\Microsoft\Scanner')
+      )
+      foreach ($d in $targets) {
+        if (Test-Path -LiteralPath $d) {
+          Get-ChildItem -LiteralPath $d -Recurse -Force -File -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+        }
+      }
+      Add-Type -MemberDefinition ('[DllImport(' + [char]34 + 'kernel32.dll' + [char]34 + ', SetLastError = true, CharSet = CharSet.Unicode)] public static extern bool MoveFileEx(string lpExistingFileName, string lpNewFileName, int dwFlags);') -Name PF -Namespace ReimaginedOS
+      $scheduled = 0
+      foreach ($d in $targets) {
+        if (Test-Path -LiteralPath $d) {
+          Get-ChildItem -LiteralPath $d -Recurse -Force -File -ErrorAction SilentlyContinue | ForEach-Object {
+            if (Test-Path -LiteralPath $_.FullName) {
+              [ReimaginedOS.PF]::MoveFileEx($_.FullName, [NullString]::Value, 4) | Out-Null
+              $scheduled++
+            }
+          }
+        }
+      }
+      Write-Output ('locked files scheduled for boot deletion: ' + $scheduled)
+      exit 0
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Staging post-reboot Defender delete (runs once at logon, service never started)'}
+  - !powerShell:
+    command: |-
+      $tools = Join-Path $env:SystemRoot 'ReimaginedOS\Tools'
+      New-Item -ItemType Directory -Force -Path $tools | Out-Null
+      $src = Join-Path $env:ProgramData 'ReimaginedOS\Scripts'
+      Copy-Item -LiteralPath (Join-Path $src 'delete-defender-files.ps1') -Destination (Join-Path $tools 'delete-defender-files.ps1') -Force -ErrorAction SilentlyContinue
+      $ps1 = Join-Path $tools 'delete-defender-files.ps1'
+      if (Test-Path -LiteralPath $ps1) {
+        & schtasks.exe /create /tn 'ReimaginedOSDefenderCleanup' /tr ('powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ' + [char]34 + $ps1 + [char]34) /sc onlogon /ru SYSTEM /rl HIGHEST /f 2>&1 | Out-Null
+        Write-Output 'post-reboot delete staged + ONLOGON task registered'
+      } else { Write-Output 'STAGE FAILED: delete script missing from ProgramData - post-reboot delete skipped' }
+      try {
+        $st = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\WinDefend' -Name Start -ErrorAction Stop).Start
+        if ($st -eq 4) { Write-Output 'verified: WinDefend Start=4 (will not start after reboot)'; Remove-Item -LiteralPath 'C:\ReimaginedOS-ServiceBackup\defender-tamper-blocked.txt' -Force -ErrorAction SilentlyContinue }
+        else { 'WinDefend Start read back as ' + $st + ' (expected 4) - Tamper likely blocked the write' | Out-File -LiteralPath 'C:\ReimaginedOS-ServiceBackup\defender-tamper-blocked.txt' -Encoding ascii -Force; Write-Output 'BLOCKED: WinDefend Start not 4 - marker written, PostInstall will ask you' }
+      } catch { 'WinDefend Start unreadable: ' + $_.Exception.Message | Out-File -LiteralPath 'C:\ReimaginedOS-ServiceBackup\defender-tamper-blocked.txt' -Encoding ascii -Force; Write-Output 'BLOCKED: Start unreadable - marker written, PostInstall will ask you' }
+      exit 0
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Hard-blocking Defender policy permanently'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender
+    value: DisableAntiSpyware
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender
+    value: DisableAntiVirus
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender
+    value: AllowFastServiceStartup
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender
+    value: ServiceKeepAlive
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Silencing Threat Defense Service components (WTDS)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components
+    value: ServiceEnabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components
+    value: CaptureThreatWindow
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components
+    value: NotifyMalicious
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components
+    value: NotifyPasswordReuse
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components
+    value: NotifyUnsafeApp
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components
+    value: ServiceEnabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components
+    value: CaptureThreatWindow
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components
+    value: NotifyMalicious
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components
+    value: NotifyPasswordReuse
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components
+    value: NotifyUnsafeApp
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\FeatureFlags
+    value: BlockUxDisabled
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\FeatureFlags
+    value: TelemetryCallsEnabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Security Center
+    value: FirewallDisableNotify
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Security Center
+    value: AntiVirusDisableNotify
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Security Center
+    value: UpdatesDisableNotify
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Security Center\Svc
+    value: AntiVirusOverride
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Security Center\Svc
+    value: FirewallOverride
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $bk = Join-Path $env:ProgramData 'ReimaginedOS\bcd-backup-defender'
+      & bcdedit.exe /export $bk 2>&1 | Out-Null
+      if ((Test-Path -LiteralPath $bk) -and ((Get-Item -LiteralPath $bk -ErrorAction SilentlyContinue).Length -gt 0)) {
+        Write-Output 'BCD backed up (ELAM drivers left alone - disabling them risks boot on VBS machines)'
+      } else { Write-Output 'BCD backup failed - ELAM left untouched (no backup, no change)' }
+      exit 0
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: |-
+      $cur = (& bcdedit.exe /enum '{current}' 2>$null | Select-String -Pattern '^\s*integrityservices\s' | Select-Object -First 1)
+      if ($cur) {
+        & bcdedit.exe /deletevalue '{current}' integrityservices 2>&1 | Out-Null
+        Write-Output ('integrityservices restored to Windows default (was: ' + $cur.Line.Trim() + ')')
+      } else { Write-Output 'integrityservices at Windows default - untouched' }
+      exit 0
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Removing Defender definitions capability (DISM)'}
+  - !cmd:
+    command: DISM.exe /Online /Disable-Feature /FeatureName:"Windows-Defender-Default-Definitions" /NoRestart
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Verifying Defender is dead (Tamper check)'}
+  - !powerShell:
+    command: |-
+      $keyGone = -not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\WinDefend')
+      $st = -1
+      try { $st = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\WinDefend' -Name Start -ErrorAction Stop).Start } catch {}
+      $engGone = -not (Get-Process MsMpEng -ErrorAction SilentlyContinue)
+      $coreGone = -not (Get-Process MpDefenderCoreService -ErrorAction SilentlyContinue)
+      $imgGone = -not (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'Windows Defender\MsMpEng.exe'))
+      if (($keyGone -or ($st -eq 4)) -and $engGone -and $coreGone) { Write-Output 'VERIFY OK: WinDefend key deleted or Start=4, MsMpEng and CoreService not running'; exit 0 }
+      $msg = 'DEFENDER STILL ALIVE. WinDefend key gone=' + $keyGone + ' Start=' + $st + ' (want deleted or 4) + image gone=' + $imgGone + ', MsMpEng running: ' + ((-not $engGone)) + ', CoreService running: ' + ((-not $coreGone)) + '. STEPS: reboot, open Windows Security > Virus & threat protection > Manage settings, turn OFF Tamper Protection + Real-time protection, then run the playbook again with DELETE Defender. The boot cleanup task will retry at next startup.'
+      Write-Output $msg
+      Set-Content -Path 'C:\ReimaginedOS-TAMPER-BLOCKED.txt' -Value $msg -Encoding ascii -Force -ErrorAction SilentlyContinue
+      exit 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+    option: delete-defender
+  - !writeStatus: {status: 'Defender fully removed at next reboot - protected processes cannot survive without their binaries'}

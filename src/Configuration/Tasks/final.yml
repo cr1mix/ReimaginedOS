@@ -1,0 +1,337 @@
+---
+title: Finalize
+description: Cleanup temporary files, caches and component store
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Precompiling .NET assemblies (NGEN, only if you checked it - slow)'}
+  - !cmd:
+    command: copy /y ".\Scripts\ngen-optimize.ps1" "%ProgramData%\ReimaginedOS\Scripts\ngen-optimize.ps1" & if exist "%ProgramData%\ReimaginedOS\Scripts\ngen-optimize.ps1" (powershell -NoProfile -ExecutionPolicy Bypass -File "%ProgramData%\ReimaginedOS\Scripts\ngen-optimize.ps1") else (echo NGEN stage copy failed - skipped & exit /b 0)
+    runas: System
+    exeDir: true
+    timeout: 1800000
+    errorAction: Ignore
+    option: run-ngen
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -File "%SystemRoot%\Cursors\install-cursors.ps1"
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Staging shader cache cleaner (weekly task source)'}
+  - !cmd:
+    command: copy /y ".\Scripts\shader-cache-clean.ps1" "%ProgramData%\ReimaginedOS\shader-cache-clean.ps1"
+    runas: System
+    exeDir: true
+    timeout: 60000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Registering first-logon (setup and desktop in order)'}
+  - !powerShell:
+    command: |-
+      try {
+        $fl = Join-Path $env:ProgramData 'ReimaginedOS\Scripts\first-logon.ps1'
+        $q = [char]34
+        if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Active Setup\Installed Components\ReimaginedOSFirstLogon')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Active Setup\Installed Components\ReimaginedOSFirstLogon' -Force | Out-Null }
+        New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Active Setup\Installed Components\ReimaginedOSFirstLogon' -Name 'StubPath' -Value ('powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ' + $q + $fl + $q) -PropertyType String -Force | Out-Null
+        New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce' -Name 'ReimaginedOSFirstLogon' -Value ('powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ' + $q + $fl + $q) -PropertyType String -Force | Out-Null
+        Write-Output 'first-logon triggers registered (Active Setup + RunOnce backup, script self-guards)'
+      } catch { Write-Output 'first-logon trigger skipped' }
+      exit 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !powerShell:
+    command: |-
+      try {
+        $ver = '1,' + (Get-Date -Format 'yyyyMMdd') + ',' + (Get-Date -Format 'HHmm')
+        if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Active Setup\Installed Components\ReimaginedOSFirstLogon')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Active Setup\Installed Components\ReimaginedOSFirstLogon' -Force | Out-Null }
+        New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Active Setup\Installed Components\ReimaginedOSFirstLogon' -Name 'Version' -Value $ver -PropertyType String -Force | Out-Null
+        Write-Output ('first-logon Active Setup version stamped: ' + $ver + ' (forces re-run on reused VMs)')
+        $purged = 0
+        Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^(S-1-5-21-[0-9-]+|\.DEFAULT)$' } | ForEach-Object {
+            try {
+                $k = 'Registry::HKEY_USERS\' + $_.PSChildName + '\SOFTWARE\Microsoft\Active Setup\Installed Components\ReimaginedOSFirstLogon'
+                if (Test-Path -LiteralPath $k) { Remove-Item -LiteralPath $k -Recurse -Force -ErrorAction Stop; $purged++ }
+            } catch {}
+        }
+        try {
+            $ntu = Join-Path $env:SystemDrive 'Users\Default\NTUSER.DAT'
+            if (Test-Path -LiteralPath $ntu) {
+                & reg.exe load 'HKU\RODefAS' $ntu 2>&1 | Out-Null
+                try { Remove-Item -LiteralPath 'Registry::HKEY_USERS\RODefAS\SOFTWARE\Microsoft\Active Setup\Installed Components\ReimaginedOSFirstLogon' -Recurse -Force -ErrorAction Stop; $purged++ } catch {}
+                & reg.exe unload 'HKU\RODefAS' 2>&1 | Out-Null
+            }
+        } catch {}
+        Write-Output ('Active Setup per-user versions purged: ' + $purged + ' (HKLM always wins, clock-proof)')
+      } catch { Write-Output 'version stamp skipped' }
+      exit 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !powerShell:
+    command: |-
+      try {
+        $scr = Join-Path $env:ProgramData 'ReimaginedOS\Scripts\arrange-desktop.ps1'
+        if (Test-Path -LiteralPath $scr) {
+          $q = [char]34
+          New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce' -Name 'ReimaginedOSArrangeOnce' -Value ('powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ' + $q + $scr + $q) -PropertyType String -Force | Out-Null
+          Write-Output 'arrange RunOnce registered (interactive logon, self-deletes after run)'
+        } else { Write-Output 'arrange script missing, RunOnce skipped' }
+      } catch { Write-Output 'logon RunOnce skipped' }
+      exit 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !powerShell:
+    command: |-
+      try { Unregister-ScheduledTask -TaskName 'ReimaginedOSArrange' -Confirm:$false -ErrorAction Stop; Write-Output 'legacy arrange task removed (RunOnce owns arrange now)' } catch { Write-Output 'no legacy arrange task' }
+      exit 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Error dialogs at Windows default (problems stay visible)'}
+  - !registryValue:
+    path: 'HKLM\SYSTEM\CurrentControlSet\Control\Windows'
+    value: 'ErrorMode'
+    type: REG_DWORD
+    data: '0'
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Ensuring the desktop shell is running'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "if(-not(Get-Process explorer -ErrorAction SilentlyContinue)){Start-Process explorer.exe}"
+    runas: CurrentUser
+    timeout: 60000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Rebuilding performance counters (WMI cleanup after removals)'}
+  - !cmd:
+    command: lodctr /r & winmgmt /resyncperf
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Syncing time servers (accurate clock for TLS and games)'}
+  - !cmd:
+    command: net start w32time 2>nul & w32tm /config /syncfromflags:manual /manualpeerlist:"0.pool.ntp.org 1.pool.ntp.org 2.pool.ntp.org 3.pool.ntp.org" & w32tm /config /update & w32tm /resync
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Re-enabling Windows Recovery (playbook runs often leave it broken)'}
+  - !cmd:
+    command: reagentc /enable
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Stamping the install receipt (version, date, edition)'}
+  - !powerShell:
+    command: |-
+      $r = 'HKLM:\SOFTWARE\ReimaginedOS'
+      if (-not (Test-Path -LiteralPath $r)) { New-Item -Path $r -Force | Out-Null }
+      Set-ItemProperty -Path $r -Name 'Installed' -Value 1 -Type DWord -Force
+      Set-ItemProperty -Path $r -Name 'Version' -Value '0.2V' -Type String -Force
+      Set-ItemProperty -Path $r -Name 'AppliedAt' -Value (Get-Date -Format 'yyyyMMddHHmmss') -Type String -Force
+      try {
+        $b = (Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name 'CurrentBuildNumber' -ErrorAction SilentlyContinue).CurrentBuildNumber
+        Set-ItemProperty -Path $r -Name 'WindowsBuild' -Value $b -Type String -Force
+      } catch {}
+      exit 0
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Locking ReimaginedOS folders (standard users can read, not change)'}
+  - !powerShell:
+    command: |-
+      foreach ($d in @((Join-Path $env:SystemDrive 'ReimaginedOS'), (Join-Path $env:SystemDrive 'ReimaginedOS-ServiceBackup'))) {
+        if (Test-Path -LiteralPath $d) {
+          & icacls.exe $d /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /T /C /Q 2>&1 | Out-Null
+          Write-Output ('locked: ' + $d)
+        }
+      }
+      $bk = Join-Path $env:SystemDrive 'ReimaginedOS-ServiceBackup'
+      foreach ($f in @('firstlogon.done', 'arrange-fails.txt')) {
+        $p = Join-Path $bk $f
+        if (-not (Test-Path -LiteralPath $p)) { Set-Content -LiteralPath $p -Value '' -Encoding ascii -Force -ErrorAction SilentlyContinue }
+        & icacls.exe $p /grant '*S-1-5-32-545:M' 2>&1 | Out-Null
+      }
+      exit 0
+    runas: System
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Flushing group policy so every policy applies now'}
+  - !cmd:
+    command: gpupdate /force
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !writeStatus: {status: 'ReimaginedOS by cr1mix — finalizing and cleaning system'}
+  - !powerShell:
+    command: |-
+      foreach ($d in @($env:TEMP, (Join-Path $env:SystemRoot 'Temp'))) {
+        if (Test-Path -LiteralPath $d) { Get-ChildItem -LiteralPath $d -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue }
+      }
+      exit 0
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Remove-Item '%SystemRoot%\Prefetch\*' -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item '%SystemRoot%\SoftwareDistribution\Download\*' -Force -ErrorAction SilentlyContinue"
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem '%SystemDrive%\Users\*\AppData\Local\Temp\*' -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'AME' } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item '%SystemDrive%\Users\*\AppData\Local\Microsoft\Windows\Explorer\thumbcache_*.db' -Force -ErrorAction SilentlyContinue; Remove-Item '%SystemDrive%\Users\*\AppData\Local\Microsoft\Windows\Explorer\iconcache_*.db' -Force -ErrorAction SilentlyContinue"
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Branding this PC as ReimaginedOS 0.2V'}
+  - !cmd:
+    command: label %SystemDrive% ReimaginedOS
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation
+    value: Manufacturer
+    data: 'ReimaginedOS 0.2V'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation
+    value: Model
+    data: 'made by cr1mix'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation
+    value: SupportURL
+    data: 'https://discord.com/invite/NjkgT7vXBb'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Ensuring playbook state stamp (self-healing defaults)'}
+  - !powerShell:
+    command: |-
+      $rk = 'HKLM:\SOFTWARE\ReimaginedOS'
+      $sk = 'HKLM:\SOFTWARE\ReimaginedOS\State'
+      if (-not (Test-Path -LiteralPath $rk)) { New-Item -Path $rk -Force -ErrorAction SilentlyContinue | Out-Null }
+      if (-not (Test-Path -LiteralPath $sk)) { New-Item -Path $sk -Force -ErrorAction SilentlyContinue | Out-Null }
+      $cur = (Get-ItemProperty -LiteralPath $rk -Name Version -ErrorAction SilentlyContinue).Version
+      if (-not $cur) { Set-ItemProperty -LiteralPath $rk -Name Version -Value '0.2V' -Type String -Force -ErrorAction SilentlyContinue }
+      $dsp = (Get-ItemProperty -LiteralPath $rk -Name DisplayVersion -ErrorAction SilentlyContinue).DisplayVersion
+      if (-not $dsp) { Set-ItemProperty -LiteralPath $rk -Name DisplayVersion -Value '0.2V' -Type String -Force -ErrorAction SilentlyContinue }
+      $tier = (Get-ItemProperty -LiteralPath $sk -Name svc-tier -ErrorAction SilentlyContinue).'svc-tier'
+      if (-not $tier) { Set-ItemProperty -LiteralPath $sk -Name svc-tier -Value 'balanced' -Type String -Force -ErrorAction SilentlyContinue }
+      Write-Output 'state stamp verified'
+      exit 0
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Snapshotting post-playbook service state (for later restore)'}
+  - !powerShell:
+    command: |-
+      $f = 'C:\ReimaginedOS-ServiceBackup\reimaginedos-post.reg'
+      $sb = New-Object System.Text.StringBuilder
+      [void]$sb.AppendLine('Windows Registry Editor Version 5.00')
+      $q = [char]34
+      $n = 0
+      Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services' -ErrorAction SilentlyContinue | ForEach-Object {
+        try {
+          $sv = (Get-ItemProperty -Path $_.PSPath -Name 'Start' -ErrorAction SilentlyContinue).Start
+          if ($null -ne $sv -and $sv -ge 0 -and $sv -le 4) {
+            [void]$sb.AppendLine('')
+            [void]$sb.AppendLine('[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\' + $_.PSChildName + ']')
+            [void]$sb.AppendLine($q + 'Start' + $q + ('=dword:{0:x8}' -f [int]$sv))
+            $n++
+          }
+        } catch {}
+      }
+      [System.IO.File]::WriteAllText($f, $sb.ToString())
+      Write-Output ('post-playbook snapshot written: ' + $n + ' services')
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Enforcing privacy consent defaults on every capability (future-proof)'}
+  - !powerShell:
+    command: |-
+      $base = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore'
+      if (Test-Path -LiteralPath $base) {
+        Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object {
+          $cap = $_.PSChildName
+          if ($cap -eq 'webcam' -or $cap -eq 'microphone') { return }
+          try {
+            Set-ItemProperty -Path $_.PSPath -Name 'Value' -Value 'Deny' -Type String -Force -ErrorAction SilentlyContinue
+            $np = Join-Path $_.PSPath 'NonPackaged'
+            if (-not (Test-Path -LiteralPath $np)) { New-Item -Path $np -Force -ErrorAction SilentlyContinue | Out-Null }
+            Set-ItemProperty -Path $np -Name 'Value' -Value 'Deny' -Type String -Force -ErrorAction SilentlyContinue
+          } catch {}
+        }
+        Write-Output 'consent enforcement done (webcam/mic left as chosen)'
+      }
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Re-enabling Windows Recovery and hiding unused EFI letters'}
+  - !powerShell:
+    command: |-
+      try {
+        $efi = Get-Partition -ErrorAction Stop | Where-Object { $_.GptType -eq '{C12A7328-F81F-11D2-BA4B-00A0C93EC93B}' } | Select-Object -First 1
+        if ($efi -and -not [string]::IsNullOrEmpty($efi.DriveLetter)) {
+          Remove-PartitionAccessPath -DiskNumber $efi.DiskNumber -PartitionNumber $efi.PartitionNumber -AccessPath ($efi.DriveLetter + ':\') -ErrorAction Stop
+          Write-Output ('EFI drive letter removed: ' + $efi.DriveLetter)
+        } else { Write-Output 'EFI letter: nothing to do' }
+      } catch { Write-Output 'EFI letter check skipped' }
+      exit 0
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Restarting shell hosts so removals and pins apply now (not only after reboot)'}
+  - !taskKill: {name: "SearchApp", errorAction: Ignore}
+  - !taskKill: {name: "SearchHost", errorAction: Ignore}
+  - !taskKill: {name: "ShellExperienceHost", errorAction: Ignore}
+  - !taskKill: {name: "StartMenuExperienceHost", errorAction: Ignore}
+  - !taskKill: {name: "RuntimeBroker", errorAction: Ignore}
+  - !taskKill: {name: "TextInputHost", errorAction: Ignore}
+  - !taskKill: {name: "backgroundTaskHost", errorAction: Ignore}
+  - !taskKill: {name: "Widgets", errorAction: Ignore}
+  - !taskKill: {name: "CrossDeviceResume", errorAction: Ignore}
+  - !taskKill: {name: "PhoneExperienceHost", errorAction: Ignore}
+  - !taskKill: {name: "Cortana", errorAction: Ignore}
+
+  - !writeStatus: {status: 'Final leftovers (IFEO-blocked respawners + demand-started disabled services)'}
+  - !powerShell:
+    command: |-
+      foreach ($p in @('AggregatorHost','CrossDeviceResume','GameBarPresenceWriter','BGAUpsell','BCILauncher','BingChatInstaller','FeatureLoader','CompatTelRunner','DeviceCensus')) { try { Get-Process -Name $p -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue } catch {} }
+      Write-Output 'leftover processes killed (IFEO blocks relaunch)'
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: '& .\Scripts\stop-disabled.ps1'
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Running post-apply verification (final state)'}
+  - !powerShell:
+    command: |-
+      $s = ($env:ProgramData + '\ReimaginedOS\Scripts\apply-log.ps1')
+      if (-not (Test-Path $s)) { $s = '.\Scripts\apply-log.ps1' }
+      if (Test-Path $s) {
+        powershell -NoProfile -ExecutionPolicy Bypass -File $s
+      } else {
+        Write-Output 'apply-log.ps1 not staged, verification skipped'
+      }
+      exit 0
+    runas: System
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+

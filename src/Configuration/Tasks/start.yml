@@ -1,0 +1,500 @@
+---
+title: Start
+description: Branding, cursors, wallpaper and per-user setup staging
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'ReimaginedOS by cr1mix: resources staging, branding and user setup'}
+  - !powerShell:
+    command: |-
+      $fatal = @()
+      try {
+        if (Test-Path -LiteralPath 'C:\ReimaginedOS-ServiceBackup\windows-default-services.reg') {
+          Write-Output 'own previous apply detected - re-entry allowed'
+        }
+      } catch {}
+      try {
+        $b = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop).CurrentBuildNumber
+        if (@('19041','19042','19043','19044','19045','22000','22621','22631','26100','26200','26300') -notcontains [string]$b) { $fatal += ('unsupported Windows build: ' + $b) }
+        else { Write-Output ('build supported: ' + $b) }
+      } catch { $fatal += 'could not read Windows build number' }
+      try {
+        $bs = (Get-CimInstance -ClassName Win32_ComputerSystem -OperationTimeoutSec 30 -ErrorAction Stop).BootupState
+        if ([string]$bs -ne 'Normal boot') { $fatal += ('not a normal boot: ' + $bs + ' - boot normally and re-run') }
+        else { Write-Output 'normal boot - ok' }
+      } catch { Write-Output 'boot state check skipped' }
+      try {
+        $enc = Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftVolumeEncryption' -ClassName Win32_EncryptableVolume -ErrorAction SilentlyContinue | Where-Object { ($_.DriveLetter -eq $env:SystemDrive -or $_.DriveLetter -eq ($env:SystemDrive + '\')) -and $_.ProtectionStatus -eq 1 }
+        if ($enc) { $fatal += 'BitLocker/Device Encryption is ON on the system drive - turn it off first (a boot failure with encryption means recovery-key hell)' }
+        else { Write-Output 'system drive not encrypted - ok' }
+      } catch { Write-Output 'encryption check skipped' }
+      if ($fatal.Count -gt 0) {
+        foreach ($f in $fatal) { Write-Output ('BLOCKED: ' + $f) }
+        throw 'system check aborted the apply - fix the items above and re-run'
+      }
+      Write-Output 'system check passed'
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    handleExitCodes: {'!0': Halt}
+  - !writeStatus: {status: 'Creating pre-apply restore point (Revert rolls back to here)'}
+  - !powerShell:
+    command: |-
+      try {
+        try { Enable-ComputerRestore -Drive ($env:SystemDrive + '\') -ErrorAction Stop; Write-Output 'system restore enabled on system drive' } catch { Write-Output 'system restore enable skipped (already on or blocked by policy)' }
+        Checkpoint-Computer -Description 'ReimaginedOS pre-apply' -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop
+        Write-Output 'pre-apply restore point created'
+      } catch { Write-Output ('restore point skipped: ' + $_.Exception.Message) }
+      exit 0
+    runas: System
+    timeout: 600000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Backing up default service startup values (before anything changes them)'}
+  - !powerShell:
+    command: |-
+      try {
+        foreach ($t in @('ReimaginedOSArrange','ReimaginedOSLogCollector','ReimaginedOSDefenderCleanup','ReimaginedOSDefenderRetry','ReimaginedOSOpenShell','ReimaginedOSResumeGuard','ReimaginedOSBootGuard','ReimaginedOSResumeCleaner','ReimaginedOSBootDrivers','ReimaginedOS\TimerResolution','ReimaginedOS\ThrottleStop','ReimaginedOS-ShaderClean','ReimaginedOSAppxRetry')) {
+          try { Unregister-ScheduledTask -TaskName $t -Confirm:$false -ErrorAction Stop; Write-Output ('stale task removed: ' + $t) } catch {}
+        }
+          Write-Output 'stale tasks removed (old packs leave nothing behind)'
+      } catch { Write-Output 'stale task clean skipped' }
+      exit 0
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$OutputPath = 'C:\ReimaginedOS-ServiceBackup\windows-default-services.reg'; $dir = Split-Path $OutputPath -Parent; if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }; if (Test-Path $OutputPath) { try { (Get-Item $OutputPath -Force).Attributes = 'ReadOnly,Hidden' } catch {}; exit 0 }; $sb = [System.Text.StringBuilder]::new(65536); $q = [char]34; [void]$sb.AppendLine('Windows Registry Editor Version 5.00'); Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services' -ErrorAction SilentlyContinue | ForEach-Object { try { if ($_.PSChildName -match '^(WinDefend|WdNisSvc|WdBoot|WdFilter|WdNisDrv|Sense|SecurityHealth|wscsvc|MpDefenderCoreService|MdCoreSvc|webthreatdef)') { return }; $startVal = (Get-ItemProperty -Path $_.PSPath -Name 'Start' -ErrorAction SilentlyContinue).Start; if ($null -ne $startVal -and $startVal -ge 0 -and $startVal -le 4) { [void]$sb.AppendLine(''); [void]$sb.AppendLine('[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\' + $_.PSChildName + ']'); [void]$sb.AppendLine($q + 'Start' + $q + ('=dword:{0:x8}' -f [int]$startVal)) } } catch {} }; [System.IO.File]::WriteAllText($OutputPath, $sb.ToString()); try { (Get-Item $OutputPath -Force).Attributes = 'ReadOnly,Hidden' } catch {}"
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Resetting protections to a clean ON baseline (your choices apply after)'}
+  - !powerShell:
+    command: |-
+      Set-MpPreference -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false -DisableScriptScanning $false -ErrorAction SilentlyContinue
+      foreach ($n in @('WinDefend','WdNisSvc','SecurityHealthService','wscsvc')) {
+        $p = 'HKLM:\SYSTEM\CurrentControlSet\Services\' + $n
+        if (Test-Path -LiteralPath $p) {
+          $cur = (Get-ItemProperty -LiteralPath $p -Name Start -ErrorAction SilentlyContinue).Start
+          if ($cur -eq 4) { Set-ItemProperty -LiteralPath $p -Name Start -Value 3 -Type DWord -Force -ErrorAction SilentlyContinue }
+        }
+      }
+      foreach ($v in @('DisableRealtimeMonitoring','DisableAntiSpyware','DisableAntiVirus')) {
+        Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender' -Name $v -ErrorAction SilentlyContinue
+      }
+      Write-Output 'protection baseline reset (real-time on, services un-disabled)'
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !cmd:
+    command: net accounts /maxpwage:unlimited
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: xcopy ".\Cursors\Cursor\*" "%SystemRoot%\Cursors\Cursor\" /E /I /Y /H
+    runas: System
+    exeDir: true
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: copy /y ".\main-general\install-cursors.ps1" "%SystemRoot%\Cursors\install-cursors.ps1"
+    runas: System
+    exeDir: true
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: copy /y ".\main-general\wallpaper.png" "%SystemRoot%\Web\Wallpaper\ReimaginedOS.png"
+    runas: System
+    exeDir: true
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: mkdir "%ProgramData%\ReimaginedOS\Scripts" 2>nul & mkdir "%ProgramData%\ReimaginedOS\PowerPlans" 2>nul & copy /y ".\power-apply.ps1" "%ProgramData%\ReimaginedOS\power-apply.ps1" & copy /y ".\PowerPlans\*.pow" "%ProgramData%\ReimaginedOS\PowerPlans\" & xcopy ".\Scripts\*" "%ProgramData%\ReimaginedOS\Scripts\" /E /I /Y /Q & xcopy "..\Configuration" "%ProgramData%\ReimaginedOS\playbook-config\Configuration\" /E /I /Y /Q
+    runas: System
+    exeDir: true
+    timeout: 300000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Excluding staged files from Defender scan'}
+  - !powerShell:
+    command: |-
+      try {
+        foreach ($d in @((Join-Path $env:ProgramData 'ReimaginedOS'), (Join-Path $env:SystemDrive 'ReimaginedOS'))) {
+          if (Test-Path -LiteralPath $d) { try { Add-MpPreference -ExclusionPath $d -ErrorAction Stop } catch {} }
+        }
+        Write-Output 'defender exclusions set for staged dirs'
+      } catch { Write-Output 'defender exclusion skipped' }
+      exit 0
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Journaling your wizard choices (for later use)'}
+  - !cmd:
+    command: mkdir "C:\ReimaginedOS-ServiceBackup" 2>nul & del /q "C:\ReimaginedOS-ServiceBackup\options.txt" 2>nul & exit /b 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: cmd /c echo keep-defender>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: keep-defender
+  - !cmd:
+    command: cmd /c echo disable-defender>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: disable-defender
+  - !cmd:
+    command: cmd /c echo delete-defender>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: delete-defender
+  - !cmd:
+    command: cmd /c echo disable-wu>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: disable-wu
+  - !cmd:
+    command: cmd /c echo remove-edge>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-edge
+  - !cmd:
+    command: cmd /c echo remove-onedrive>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-onedrive
+  - !cmd:
+    command: cmd /c echo remove-teams>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-teams
+  - !cmd:
+    command: cmd /c echo remove-wsl>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-wsl
+  - !cmd:
+    command: cmd /c echo remove-store>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-store
+  - !cmd:
+    command: cmd /c echo remove-apps>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-apps
+  - !cmd:
+    command: cmd /c echo remove-printing>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-printing
+  - !cmd:
+    command: cmd /c echo remove-bt>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-bt
+  - !cmd:
+    command: cmd /c echo remove-maps>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-maps
+  - !cmd:
+    command: cmd /c echo remove-bloat>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-bloat
+  - !cmd:
+    command: cmd /c echo remove-gamebar>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-gamebar
+  - !cmd:
+    command: cmd /c echo remove-xbox>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-xbox
+  - !cmd:
+    command: cmd /c echo remove-ai>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-ai
+  - !cmd:
+    command: cmd /c echo ux-off>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: ux-off
+  - !cmd:
+    command: cmd /c echo block-telemetry>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: block-telemetry
+  - !cmd:
+    command: cmd /c echo cpu-max>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: cpu-max
+  - !cmd:
+    command: cmd /c echo mitigations-off>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: mitigations-off
+  - !cmd:
+    command: cmd /c echo task-cleanup-full>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: task-cleanup-full
+  - !cmd:
+    command: cmd /c echo svc-balanced>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: svc-balanced
+  - !cmd:
+    command: cmd /c echo svc-extreme>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: svc-extreme
+  - !cmd:
+    command: cmd /c echo svc-light>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: svc-light
+  - !cmd:
+    command: cmd /c echo install-open-shell>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: install-open-shell
+  - !cmd:
+    command: cmd /c echo max-privacy>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: max-privacy
+  - !cmd:
+    command: cmd /c echo auto-tune-on>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: auto-tune-on
+  - !cmd:
+    command: cmd /c echo msi-on>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: msi-on
+  - !cmd:
+    command: cmd /c echo taskbar-left>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: taskbar-left
+  - !cmd:
+    command: cmd /c echo dark-mode>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: dark-mode
+  - !cmd:
+    command: cmd /c echo legacy-context-menu>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: legacy-context-menu
+  - !cmd:
+    command: cmd /c echo small-taskbar>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: small-taskbar
+  - !cmd:
+    command: cmd /c echo no-search>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: no-search
+  - !writeStatus: {status: 'BitLocker check (VBS/ELAM changes can trigger recovery)'}
+  - !powerShell:
+    command: |
+      try {
+        $bl = Get-BitLockerVolume -MountPoint ($env:SystemDrive + '\') -ErrorAction Stop
+        if ($bl.VolumeStatus -eq 'FullyEncrypted' -or $bl.ProtectionStatus -eq 'On') {
+          Write-Output 'WARNING: BitLocker is ON - VBS/SecureBoot/ELAM changes can trigger a recovery prompt. Save your 48-digit recovery key before rebooting!'
+        } else { Write-Output 'BitLocker off or unavailable - clear' }
+      } catch { Write-Output 'BitLocker check skipped (unavailable)' }
+      exit 0
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !cmd:
+    command: cmd /c echo disable-transparency>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: disable-transparency
+  - !cmd:
+    command: mkdir "%ProgramData%\ReimaginedOS" 2>nul & mkdir "%ProgramData%\ReimaginedOS\Scripts" 2>nul & copy /y ".\main-general\discord.ico" "%ProgramData%\ReimaginedOS\discord.ico" & copy /y ".\main-general\tiktok.ico" "%ProgramData%\ReimaginedOS\tiktok.ico" & copy /y ".\main-general\*ToolBox.lnk" "%ProgramData%\ReimaginedOS\ReimaginedOS ToolBox.lnk" & copy /y ".\Scripts\ensure-desktop.ps1" "%ProgramData%\ReimaginedOS\Scripts\ensure-desktop.ps1"
+    runas: System
+    timeout: 60000
+    exeDir: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Staging helper scripts (restore-tuning, performance-apply)'}
+  - !cmd:
+    command: copy /y ".\Scripts\restore-tuning.ps1" "%ProgramData%\ReimaginedOS\Scripts\restore-tuning.ps1" & copy /y ".\Scripts\performance-apply.ps1" "%ProgramData%\ReimaginedOS\Scripts\performance-apply.ps1"
+    runas: System
+    timeout: 60000
+    exeDir: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Staging first-logon files (setup, desktop arrange)'}
+  - !cmd:
+    command: copy /y ".\Scripts\first-logon.ps1" "%ProgramData%\ReimaginedOS\Scripts\first-logon.ps1" & copy /y ".\Scripts\arrange-desktop.ps1" "%ProgramData%\ReimaginedOS\Scripts\arrange-desktop.ps1" & copy /y ".\Scripts\apply-log.ps1" "%ProgramData%\ReimaginedOS\Scripts\apply-log.ps1" & copy /y ".\Scripts\delete-defender-files.ps1" "%ProgramData%\ReimaginedOS\Scripts\delete-defender-files.ps1"
+    runas: System
+    timeout: 60000
+    exeDir: true
+    errorAction: Ignore
+  - !powerShell:
+    command: '& .\main-general\branding.ps1'
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+  - !cmd:
+    command: mkdir "%SystemRoot%\ReimaginedOS" 2>nul & copy /y ".\main-general\setup-users.ps1" "%SystemRoot%\ReimaginedOS\" & copy /y ".\main-general\wallpaper.png" "%ProgramData%\ReimaginedOS\wallpaper.png" & mkdir "%SystemDrive%\ReimaginedOS\Scripts" 2>nul & xcopy ".\Scripts\*" "%SystemDrive%\ReimaginedOS\Scripts\" /E /I /Y /Q
+    runas: System
+    timeout: 300000
+    exeDir: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Verifying staged scripts (retry copy if missing)'}
+  - !powerShell:
+    command: |-
+      try {
+        $missing = 0
+        foreach ($f in @('ensure-desktop.ps1', 'arrange-desktop.ps1', 'first-logon.ps1', 'boot-drivers.ps1', 'stop-disabled.ps1')) {
+          $dst = Join-Path $env:ProgramData ("ReimaginedOS\Scripts\" + $f)
+          if (-not (Test-Path -LiteralPath $dst)) {
+            try { Copy-Item -LiteralPath (Join-Path '.\Scripts' $f) -Destination $dst -Force -ErrorAction Stop; Write-Output ('re-staged ProgramData: ' + $f) } catch { Write-Output ('STILL MISSING ProgramData: ' + $f); $missing++ }
+          }
+        }
+        $dst = Join-Path $env:SystemRoot 'ReimaginedOS\setup-users.ps1'
+        if (-not (Test-Path -LiteralPath $dst)) {
+          try { Copy-Item -LiteralPath '.\main-general\setup-users.ps1' -Destination $dst -Force -ErrorAction Stop; Write-Output 're-staged SystemRoot: setup-users.ps1' } catch { Write-Output 'STILL MISSING SystemRoot: setup-users.ps1'; $missing++ }
+        }
+        foreach ($f in @('ensure-desktop.ps1', 'arrange-desktop.ps1', 'first-logon.ps1')) {
+          $dst = Join-Path $env:SystemDrive ("ReimaginedOS\Scripts\" + $f)
+          if (-not (Test-Path -LiteralPath $dst)) {
+            try { Copy-Item -LiteralPath (Join-Path '.\Scripts' $f) -Destination $dst -Force -ErrorAction Stop; Write-Output ('re-staged SystemDrive: ' + $f) } catch { Write-Output ('STILL MISSING SystemDrive: ' + $f); $missing++ }
+          }
+        }
+        if ($missing -eq 0) { Write-Output 'staged scripts verified (all present)' }
+        else { Write-Output ('staged scripts MISSING after retry: ' + $missing) }
+      } catch { Write-Output 'staging verify skipped' }
+      exit 0
+    runas: System
+    exeDir: true
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\FTH
+    value: Enabled
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !run:
+    exe: rundll32.exe
+    args: fthsvc.dll,FthSysprepSpecialize
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Staging PostInstall toggle scripts'}
+  - !cmd:
+    command: mkdir "%SystemDrive%\ReimaginedOS\PostInstall" 2>nul & xcopy ".\PostInstall\*" "%SystemDrive%\ReimaginedOS\PostInstall\" /E /I /Y /Q & attrib +S "%SystemDrive%\ReimaginedOS\PostInstall" & attrib +H +S "%SystemDrive%\ReimaginedOS\PostInstall\desktop.ini" & attrib +H +S "%SystemDrive%\ReimaginedOS\PostInstall\postinstall.ico"
+    runas: System
+    timeout: 300000
+    exeDir: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Installing the ReimaginedOS ToolBox (Program Files)'}
+  - !cmd:
+    command: taskkill /f /im reimaginedos_toolbox.exe >nul 2>&1 & call ".\main-general\deploy-toolbox.bat" & if exist "%SystemDrive%\Program Files\ReimaginedOS ToolBox\reimaginedos_toolbox.exe" (echo ToolBox installed) else (echo ToolBox NOT installed - PostInstall folder stays on the desktop instead)
+    runas: System
+    exeDir: true
+    timeout: 600000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Creating desktop icons (Discord, TikTok, ToolBox)'}
+  - !powerShell:
+    command: '& .\Scripts\ensure-desktop.ps1'
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'CrossDeviceResume leftovers'}
+  - !cmd: {command: 'powershell -NoProfile -ExecutionPolicy Bypass -File ".\Scripts\crossdevice-remove.ps1"', runas: System, exeDir: true, timeout: 300000, wait: true, errorAction: Ignore}

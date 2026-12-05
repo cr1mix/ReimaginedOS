@@ -1,0 +1,15 @@
+---
+title: Boot drivers
+description: Re-arms boot and file-system drivers at the end of the apply
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Boot drivers check'}
+  - !cmd:
+      command: powershell -NoProfile -ExecutionPolicy Bypass -File "%ProgramData%\ReimaginedOS\Scripts\boot-drivers.ps1"
+      runas: System
+      exeDir: true
+      timeout: 60000
+      wait: true
+      errorAction: Ignore
+  - !writeStatus: {status: 'Snapshotting post-playbook service state (for later restore)'}
+  - !cmd: {command: 'powershell -NoProfile -ExecutionPolicy Bypass -File ".\Scripts\backup-services.ps1" -Tag post', runas: SYSTEM, exeDir: true, timeout: 120000, errorAction: Ignore}

@@ -1,0 +1,50 @@
+---
+title: Accessibility removal
+description: Remove Narrator, Magnifier, On-Screen Keyboard, Voice Access and Live Captions binaries plus their Start Menu shortcuts (opt-in - breaks accessibility features)
+privilege: TrustedInstaller
+option: remove-accessibility
+actions:
+  - !writeStatus: {status: 'Removing Accessibility Features'}
+  - !powerShell:
+    command: |
+      $sys = Join-Path $env:windir 'System32'
+      foreach ($t in @('Narrator.exe','Magnify.exe','osk.exe','VoiceAccess.exe','LiveCaptions.exe')) {
+        $f = Join-Path $sys $t
+        if (Test-Path -LiteralPath $f) {
+          try {
+            & takeown.exe /F $f 2>$null | Out-Null
+            & icacls.exe $f /grant 'administrators:F' /C 2>$null | Out-Null
+            Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
+          } catch {}
+        }
+      }
+      $wsh = New-Object -ComObject WScript.Shell
+      $accExes = @('magnify.exe','narrator.exe','osk.exe','voiceaccess.exe','livecaptions.exe')
+      $accPatterns = @('*Magnifier*','*Narrator*','*On-Screen Keyboard*','*On Screen Keyboard*','*Voice access*','*Voice Access*','*Live captions*','*Live Captions*','*Speech Recognition*','*Ease of Access*')
+      $roots = @()
+      $roots += (Join-Path $env:SystemDrive 'ProgramData\Microsoft\Windows\Start Menu\Programs')
+      $roots += (Join-Path $env:SystemDrive 'Users\Default\AppData\Roaming\Microsoft\Windows\Start Menu\Programs')
+      Get-ChildItem (Join-Path $env:SystemDrive 'Users') -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin @('Public','Default','All Users','WDAGUtilityAccount') } | ForEach-Object { $roots += (Join-Path $_.FullName 'AppData\Roaming\Microsoft\Windows\Start Menu\Programs') }
+      foreach ($root in $roots) {
+        if (-not (Test-Path -LiteralPath $root)) { continue }
+        try {
+          Get-ChildItem -Path $root -Recurse -Force -File -Filter *.lnk -ErrorAction SilentlyContinue | ForEach-Object {
+            $lnk = $_
+            $kill = $false
+            foreach ($pat in $accPatterns) { if ($lnk.Name -like $pat) { $kill = $true; break } }
+            if (-not $kill) {
+              try {
+                $tp = $wsh.CreateShortcut($lnk.FullName).TargetPath
+                if ($tp) { $tb = [System.IO.Path]::GetFileName($tp).ToLower(); if ($accExes -contains $tb) { $kill = $true } }
+              } catch {}
+            }
+            if ($kill) { try { Remove-Item -LiteralPath $lnk.FullName -Force -ErrorAction SilentlyContinue } catch {} }
+          }
+          Get-ChildItem -Path $root -Recurse -Force -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -ieq 'Accessibility' } | ForEach-Object { try { if (-not (Get-ChildItem -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue } } catch {} }
+        } catch {}
+      }
+      $global:LASTEXITCODE = 0
+    runas: System
+    timeout: 300000
+    wait: true
+    errorAction: Ignore

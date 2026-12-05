@@ -1,0 +1,124 @@
+---
+title: Scheduled Tasks (Windows Update)
+description: Disable all Windows Update orchestration tasks (UpdateOrchestrator, WindowsUpdate, InstallService, WaaSMedic)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Disabling Windows Update scheduled tasks'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$paths = 'UpdateOrchestrator','WindowsUpdate','InstallService','WaaSMedic'; foreach ($f in $paths) { Get-ScheduledTask -TaskPath ('\Microsoft\Windows\' + $f + '\') -ErrorAction SilentlyContinue | Disable-ScheduledTask -ErrorAction SilentlyContinue | Out-Null }"
+    runas: System
+    option: disable-wu
+    timeout: 180000
+    errorAction: Ignore
+  - !powerShell:
+    command: |-
+      try {
+        $found = @(reg query 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall' /s /f 'Update Health Tools' /d 2>$null | ForEach-Object { if ($_ -match '\\Uninstall\\(\{[0-9A-Fa-f\-]+\})$') { $Matches[1] } })
+        foreach ($g in ($found | Select-Object -Unique)) {
+          try { Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\msiexec.exe') -ArgumentList '/x', $g, '/qn', '/norestart' -WindowStyle Hidden -Wait -ErrorAction Stop; Write-Output ('health tools uninstalled: ' + $g) } catch {}
+        }
+        if ($found.Count -eq 0) { Write-Output 'no Update Health Tools product found' }
+      } catch { Write-Output 'health tools discovery skipped' }
+      exit 0
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+    option: disable-wu
+  - !cmd:
+    command: msiexec /X{43D501A5-E5E3-46EC-8F33-9E15D2A2CBD5} /qn /norestart & msiexec /X{804A0628-543B-4984-896C-F58BF6A54832} /qn /norestart & reg delete "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\UpdateHealthTools" /f & reg delete "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\rempl" /f & reg delete "HKLM\SOFTWARE\Microsoft\CloudManagedUpdate" /f & rmdir /s /q "%ProgramW6432%\Microsoft Update Health Tools" & rmdir /s /q "%ProgramW6432%\PCHealthCheck" & "%ProgramFiles(x86)%\WindowsInstallationAssistant\Windows10UpgraderApp.exe" /SunValley /ForceUninstall & rmdir /s /q "%ProgramFiles(x86)%\WindowsInstallationAssistant"
+    runas: System
+    option: disable-wu
+    timeout: 300000
+    errorAction: Ignore
+  - !scheduledTask: {path: '\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser Exp', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Application Experience\ProgramDataUpdater', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Application Experience\AitAgent', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Customer Experience Improvement Program\BthSQM', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Customer Experience Improvement Program\Consolidator', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Customer Experience Improvement Program\KernelCeipTask', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Customer Experience Improvement Program\Server\ServerCeipAssistant', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Customer Experience Improvement Program\Server\ServerRoleCollector', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Customer Experience Improvement Program\Server\ServerRoleUsageCollector', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Customer Experience Improvement Program\Uploader', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Customer Experience Improvement Program\UsbCeip', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Feedback\Siuf\DmClient', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Feedback\Siuf\DmClientOnScenarioDownload', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Flighting\FeatureConfig\ReconcileFeatures', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Flighting\FeatureConfig\UsageDataFlushing', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Flighting\FeatureConfig\UsageDataReporting', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\PI\Sqm-Tasks', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Sustainability\SustainabilityTelemetry', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UsageAndQualityInsights\UsageAndQualityInsights-MaintenanceTask', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Windows Error Reporting\QueueReporting', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Application Experience\PcaPatchDbTask', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Autochk\Proxy', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Device Information\Device', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Device Information\Device User', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticDataCollector', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\InstallService\WakeUpAndContinueUpdates', operation: disable, option: remove-store, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\InstallService\WakeUpAndScanForUpdates', operation: disable, option: remove-store, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\AppxDeploymentClient\UCPD velocity', operation: disable, option: remove-store, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Speech\SpeechModelDownloadTask', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Shell\ThemesSyncedImageDownload', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Input\syncpensettings', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Input\LocalUserSyncDataAvailable', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Input\MouseSyncDataAvailable', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Input\PenSyncDataAvailable', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Input\TouchPadSyncDataAvailable', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\ApplicationData\appuriverifierdaily', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\ApplicationData\appuriverifierinstall', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\ApplicationData\CleanupTemporaryState', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\DiskFootprint\Diagnostics', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Diagnosis\Scheduled', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Diagnosis\RecommendedTroubleshootingScanner', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Data Integrity Scan\Data Integrity Scan', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Data Integrity Scan\Data Integrity Scan for Crash Recovery', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\StateRepository\MaintenanceTasks', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\BrokerInfrastructure\BgTaskRegistrationMaintenanceTask', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SettingSync\NetworkStateChangeTask', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UPnP\UPnPHostConfig', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\RemoteAssistance\RemoteAssistanceTask', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Device Setup\Metadata Refresh', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\CloudRestore\Backup', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\CloudRestore\Restore', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Registry\RegIdleBackup', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WDI\ResolutionHost', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Chkdsk\ProactiveScan', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\DeviceDirectoryClient\HandleCommandVerb', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\HelloFace\FODCleanupTask', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\LanguageComponentsInstaller\Installation', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\LanguageComponentsInstaller\Uninstallation', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Offline Files\Background Synchronization', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Offline Files\Logon Synchronization', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\AppListBackup\Backup', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\USB\Usb-Notifications', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Maps\MapsToastTask', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Location\Notifications', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Location\WindowsActionDialog', operation: disable, option: block-telemetry, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Servicing\StartComponentCleanup', operation: disable, option: task-cleanup-full, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\RecoveryEnvironment\VerifyWinRE', operation: disable, option: task-cleanup-full, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Workplace Join\Device-Sync', operation: disable, option: task-cleanup-full, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Workplace Join\Recovery-Check', operation: disable, option: task-cleanup-full, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsAI\Recall\PolicyConfiguration', operation: disable, option: remove-ai, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsAI\Settings\InitialConfiguration', operation: disable, option: remove-ai, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\PushToInstall\LoginCheck', operation: disable, option: remove-store, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\PushToInstall\Registration', operation: disable, option: remove-store, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Subscription\EnableLicenseAcquisition', operation: disable, option: remove-store, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Subscription\LicenseAcquisition', operation: disable, option: remove-store, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\InstallService\ScanForUpdates', operation: disable, option: remove-store, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\InstallService\ScanForUpdatesAsUser', operation: disable, option: remove-store, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\InstallService\SmartRetry', operation: disable, option: remove-store, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\InstallService\RestoreDevice', operation: disable, option: remove-store, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsUpdate\Refresh Group Policy Cache', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !writeStatus: {status: 'Disabling Office background tasks (telemetry, updates, subscription)'}
+  - !powerShell:
+    command: |-
+      try {
+        Get-ScheduledTask -TaskPath '\Microsoft\Office\*' -ErrorAction SilentlyContinue | Disable-ScheduledTask -ErrorAction SilentlyContinue | Out-Null
+        Write-Output 'office tasks disabled'
+      } catch { Write-Output 'office tasks skipped' }
+      exit 0
+    runas: System
+    timeout: 120000
+    errorAction: Ignore

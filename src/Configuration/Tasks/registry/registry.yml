@@ -1,0 +1,27 @@
+---
+title: Registry
+description: Registry configuration by category
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying registry optimizations'}
+  - !task: {path: 'Tasks\registry\security.yml'}
+  - !task: {path: 'Tasks\registry\privacy.yml'}
+  - !task: {path: 'Tasks\registry\explorer.yml'}
+  - !task: {path: 'Tasks\registry\system.yml'}
+  - !task: {path: 'Tasks\registry\network.yml'}
+  - !task: {path: 'Tasks\registry\updates.yml'}
+  - !task: {path: 'Tasks\registry\sync-assoc.yml'}
+  - !task: {path: 'Tasks\registry\explorer-extra.yml'}
+  - !task: {path: 'Tasks\registry\game-compat.yml'}
+  - !task: {path: 'Tasks\registry\compatibility-fixes.yml'}
+  - !task: {path: 'Tasks\registry\everyday-fixes.yml'}
+  - !task: {path: 'Tasks\registry\photo-viewer.yml', option: 'remove-photos'}
+  - !task: {path: 'Tasks\registry\classic-menu.yml'}
+  - !task: {path: 'Tasks\registry\privacy-hard.yml', option: 'max-privacy'}
+  - !task: {path: 'Tasks\registry\smartscreen-tracking.yml', option: 'max-privacy'}
+  - !task: {path: 'Tasks\registry\start-extra.yml'}
+  - !task: {path: 'Tasks\registry\shell-hklm.yml'}
+  - !task: {path: 'Tasks\registry\multi-user.yml'}
+  - !task: {path: 'Tasks\registry\appearance.yml'}
+  - !task: {path: 'Tasks\registry\spectre-meltdown.yml', option: 'disable-spectre'}
+

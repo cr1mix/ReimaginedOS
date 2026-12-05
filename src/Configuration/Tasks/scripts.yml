@@ -1,0 +1,28 @@
+﻿---
+title: Scripts
+description: 'PowerShell-based system scripts: hosts sanitize (0.0.0.0 blocks trip Defender - telemetry is blocked via policy+firewall instead), cleanup'
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Running system scripts (hosts sanitize, cleanup)'}
+  - !powerShell:
+    command: '& .\Scripts\hosts-sanitize.ps1'
+    runas: System
+    exeDir: true
+    timeout: 180000
+    wait: true
+    errorAction: Ignore
+    option: block-telemetry
+  - !powerShell:
+    command: '& .\Scripts\cleanup-system.ps1'
+    runas: System
+    exeDir: true
+    timeout: 1200000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: '& .\Scripts\amd-gpu.ps1'
+    runas: System
+    exeDir: true
+    timeout: 120000
+    wait: true
+    errorAction: Ignore

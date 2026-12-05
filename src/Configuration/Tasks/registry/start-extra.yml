@@ -1,0 +1,141 @@
+---
+title: Start Extra
+description: ReimaginedOS Start menu and taskbar policies (applied to all loaded user hives)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying Start menu and taskbar policies (all users)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Start
+    value: HideRecommendedSection
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer
+    value: HideRecommendedSection
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer
+    value: NoStartMenuMFUprogramsList
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $t = @(
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowTaskViewButton', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarMn', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer', 'ShowRecommendations', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'Start_IrisRecommendations', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'Start_Layout', 1, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowCopilotButton', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowCortanaButton', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'Start_ShowFrequentList', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'Start_ShowRecentList', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowFrequent', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowRecent', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\AppManagement\AppSettings', 'ArchiveAppsEnabled', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'Start_AllAppsView', 1, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Start', 'StartLayoutMode', 1, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\PushNotifications', 'ToastEnabled', 0, 'DWord', ''),
+        @('Software\Policies\Microsoft\Windows\WindowsCopilot', 'TurnOffWindowsCopilot', 1, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\WindowsCopilot', 'AllowCopilotRuntime', 0, 'DWord', ''),
+        @('Software\Microsoft\Clipboard', 'EnableClipboardHistory', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Notifications\Settings', 'ShowInSettings', 0, 'DWord', ''),
+        @('Software\NVIDIA Corporation\NVControlPanel2\Client', 'OptInOrOutPreference', 0, 'DWord', ''),
+        @('Software\Microsoft\Lighting', 'AmbientLightingEnabled', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Feeds', 'ShellFeedsTaskbarViewMode', 2, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Policies\Explorer', 'HideSCAMeetNow', 1, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Policies\Explorer', 'NoResolveSearch', 1, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Policies\Explorer', 'NoResolveTrack', 1, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Policies\Explorer', 'NoRemoteDestinations', 1, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Policies\Explorer', 'ClearRecentDocsOnExit', 1, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Search', 'SearchboxTaskbarMode', 1, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Search', 'BingSearchEnabled', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Search', 'CortanaConsent', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\SearchSettings', 'SafeSearchMode', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\SearchSettings', 'IsDeviceSearchHistoryEnabled', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\SearchSettings', 'IsMSACloudSearchEnabled', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\SearchSettings', 'IsAADCloudSearchEnabled', 0, 'DWord', ''),
+        @('Software\Policies\Microsoft\Windows\Explorer', 'DisableSearchBoxSuggestions', 1, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'TaskViewPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'OutlookWebPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'WidgetsPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'ChatPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'MailPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'OutlookPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'CopilotPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'CopilotPWAPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'LinkedInPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'DevHomePin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'NotepadPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'PhotosPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'GetStartedPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'SettingsPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'SnippingToolPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'BingPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'ClipchampPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'PhonePin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'PhoneLinkPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'TodoPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband\AuxilliaryPins', 'TeamsPin', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Start\Companions\Microsoft.YourPhone_8wekyb3d8bbwe', 'IsEnabled', 0, 'DWord', ''),
+        @('Software\Policies\Microsoft\Office\16.0\Outlook\Options\General', 'DoNewOutlookAutoMigration', 0, 'DWord', ''),
+        @('Software\Policies\Microsoft\Office\16.0\Outlook\Preferences', 'NewOutlookMigrationUserSetting', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows NT\CurrentVersion\Windows', 'LegacyDefaultPrinterMode', 1, 'DWord', '')
+      )
+      $hives = @(Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21' } | ForEach-Object { 'Registry::HKEY_USERS\' + $_.PSChildName })
+      if ($hives.Count -eq 0) { $hives = @('Registry::HKEY_USERS\.DEFAULT') } else { $hives += 'Registry::HKEY_USERS\.DEFAULT' }
+      foreach ($h in $hives) { foreach ($e in $t) { $p = Join-Path $h $e[0]; if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -Path $p -Name $e[1] -Value $e[2] -Type $e[3] -Force -ErrorAction SilentlyContinue } }
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $hives = @(Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21' } | ForEach-Object { 'Registry::HKEY_USERS\' + $_.PSChildName })
+      if ($hives.Count -eq 0) { $hives = @('Registry::HKEY_USERS\.DEFAULT') } else { $hives += 'Registry::HKEY_USERS\.DEFAULT' }
+      foreach ($h in $hives) { $p = Join-Path $h 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -Path $p -Name 'TaskbarDa' -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue }
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Clearing cached Start tiles so the pin policy applies clean'}
+  - !powerShell:
+    command: |
+      $sids = @(Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21' } | ForEach-Object { $_.PSChildName })
+      foreach ($sid in $sids) {
+        $cs = 'Registry::HKEY_USERS\' + $sid + '\SOFTWARE\Microsoft\Windows\CurrentVersion\CloudStore\Store\Cache\DefaultAccount'
+        if (Test-Path -LiteralPath $cs) { Get-ChildItem -Path $cs -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'start\.tilegrid' } | ForEach-Object { Remove-Item -Path $_.PSPath -Recurse -Force -ErrorAction SilentlyContinue } }
+        Remove-ItemProperty -Path ('Registry::HKEY_USERS\' + $sid + '\SOFTWARE\Microsoft\Windows\CurrentVersion\Start') -Name 'Config' -Force -ErrorAction SilentlyContinue
+        Remove-Item -Path ('Registry::HKEY_USERS\' + $sid + '\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\Subscriptions') -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -Path ('Registry::HKEY_USERS\' + $sid + '\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\SuggestedApps') -Recurse -Force -ErrorAction SilentlyContinue
+      }
+      $profRoot = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList'
+      Get-ChildItem -Path $profRoot -ErrorAction SilentlyContinue | ForEach-Object {
+        $prof = (Get-ItemProperty -Path $_.PSPath -Name 'ProfileImagePath' -ErrorAction SilentlyContinue).ProfileImagePath
+        if ($prof -and (Test-Path -LiteralPath $prof)) {
+          foreach ($pkg in @('Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy','MicrosoftWindows.Client.CBS_cw5n1h2txyewy')) {
+            $ls = Join-Path $prof ('AppData\Local\Packages\' + $pkg + '\LocalState')
+            foreach ($sub in @('start.bin','start2.bin')) {
+              Remove-Item -LiteralPath (Join-Path $ls $sub) -Force -ErrorAction SilentlyContinue
+            }
+            $ts = Join-Path $prof ('AppData\Local\Packages\' + $pkg + '\TempState')
+            if (Test-Path -LiteralPath $ts) { Get-ChildItem -Path $ts -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue }
+          }
+          $tdl = Join-Path $prof 'AppData\Local\TileDataLayer\Database\vedatamodel.edb'
+          if (Test-Path -LiteralPath $tdl) { Remove-Item -LiteralPath $tdl -Force -ErrorAction SilentlyContinue }
+        }
+      }
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore

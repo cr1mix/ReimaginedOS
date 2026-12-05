@@ -1,0 +1,79 @@
+---
+title: Disable Defender (reversible)
+description: Disable Windows Defender services and protection settings (can be turned back on)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Disabling Defender services and protection settings'}
+  - !powerShell:
+    command: |-
+      Set-MpPreference -DisableRealtimeMonitoring $true -DisableBehaviorMonitoring $true -DisableIOAVProtection $true -DisableScriptScanning $true -DisableBlockAtFirstSeen $true -DisableTamperProtection $true -ErrorAction SilentlyContinue
+      $mp = @((Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'), (Join-Path $env:ProgramData 'Microsoft\Windows Defender\Platform\4.18*\MpCmdRun.exe')) | ForEach-Object { Get-Item $_ -ErrorAction SilentlyContinue } | Select-Object -First 1
+      if ($mp) { Start-Process -FilePath $mp.FullName -ArgumentList '-DisableService -HighPriority' -WindowStyle Hidden -ErrorAction SilentlyContinue }
+      $pol = @{
+        'HKLM:\SOFTWARE\Microsoft\Windows Defender\Features' = @{ 'TamperProtection' = 0; 'TamperProtectionSource' = 0 }
+        'HKLM:\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection' = @{ 'DisableRealtimeMonitoring' = 1; 'DisableBehaviorMonitoring' = 1; 'DisableOnAccessProtection' = 1 }
+        'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender' = @{ 'DisableAntiSpyware' = 1; 'DisableAntiVirus' = 1 }
+      }
+      foreach ($k in $pol.Keys) {
+        if (-not (Test-Path $k)) { New-Item -Path $k -Force | Out-Null }
+        foreach ($n in $pol[$k].Keys) { Set-ItemProperty -Path $k -Name $n -Value $pol[$k][$n] -Type DWord -Force -ErrorAction SilentlyContinue }
+      }
+      foreach ($p in @('MsMpEng','MpDefenderCoreService','NisSrv')) { Stop-Process -Name $p -Force -ErrorAction SilentlyContinue }
+      foreach ($n in @('WinDefend','WdNisSvc','SecurityHealthService','SecurityHealthSystray','wscsvc','Sense','MDCoreSvc','MsSecCore','MsSecWfp','SgrmBroker','SgrmAgent','wtd','webthreatdefusersvc','webthreatdefsvc')) {
+        Stop-Service -Name $n -Force -ErrorAction SilentlyContinue
+        Set-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $n) -Name Start -Value 4 -Type DWord -Force -ErrorAction SilentlyContinue
+      }
+      Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^(MDCoreSvc|webthreatdefusersvc)_[0-9a-f]+$' } | ForEach-Object { Set-ItemProperty -LiteralPath $_.PSPath -Name Start -Value 4 -Type DWord -Force -ErrorAction SilentlyContinue }
+      Start-Sleep -Seconds 3
+      $engAlive = [bool](Get-Process MsMpEng -ErrorAction SilentlyContinue)
+      $svcOff = ((Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\WinDefend' -Name Start -ErrorAction SilentlyContinue).Start -eq 4)
+      if ($engAlive -or -not $svcOff) {
+        $msg = 'TAMPER IS STILL ON. MsMpEng running: ' + $engAlive + ', WinDefend disabled: ' + $svcOff + '. Open Windows Security > Virus & threat protection > Manage settings, turn OFF Tamper Protection + Real-time protection, then run the playbook again.'
+        Write-Output $msg
+        Set-Content -Path 'C:\ReimaginedOS-TAMPER-BLOCKED.txt' -Value $msg -Encoding ascii -Force -ErrorAction SilentlyContinue
+      } else { Write-Output 'Defender disabled and verified (reversible via keep-defender)' }
+      exit 0
+    runas: System
+    timeout: 180000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Sealing Defender notification and SmartScreen vectors'}
+  - !powerShell:
+    command: |-
+      $extra = @{
+        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' = @{ 'SmartScreenEnabled' = 'Off'; 'AicEnabled' = 'Anywhere' }
+        'HKLM:\SOFTWARE\Microsoft\Windows Defender Security Center\Virus and threat protection' = @{ 'SummaryNotificationDisabled' = 1; 'NoActionNotificationDisabled' = 1; 'FilesBlockedNotificationDisabled' = 1 }
+        'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\Controlled Folder Access' = @{ 'EnableControlledFolderAccess' = 0 }
+        'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection' = @{ 'EnableNetworkProtection' = 0 }
+      }
+      foreach ($k in $extra.Keys) {
+        if (-not (Test-Path $k)) { New-Item -Path $k -Force | Out-Null }
+        foreach ($n in $extra[$k].Keys) {
+          if ($extra[$k][$n] -is [string]) { Set-ItemProperty -Path $k -Name $n -Value $extra[$k][$n] -Type String -Force -ErrorAction SilentlyContinue }
+          else { Set-ItemProperty -Path $k -Name $n -Value $extra[$k][$n] -Type DWord -Force -ErrorAction SilentlyContinue }
+        }
+      }
+      foreach ($s in @('open','runas','runasuser')) {
+        $p = 'HKLM:\SOFTWARE\Classes\exefile\shell\' + $s
+        if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+        Set-ItemProperty -Path $p -Name 'NoSmartScreen' -Value '' -Type String -Force -ErrorAction SilentlyContinue
+      }
+      Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender' -Name 'DisallowExploitProtectionOverride' -Value 1 -Type DWord -Force -ErrorAction SilentlyContinue
+      Write-Output 'defender notification vectors sealed'
+      exit 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Silencing Security Center warnings (Defender is off by your choice)'}
+  - !powerShell:
+    command: |-
+      foreach ($kv in @(@('HKLM:\SOFTWARE\Microsoft\Security Center','FirewallDisableNotify'),@('HKLM:\SOFTWARE\Microsoft\Security Center','AntiVirusDisableNotify'),@('HKLM:\SOFTWARE\Microsoft\Security Center','UpdatesDisableNotify'),@('HKLM:\SOFTWARE\Microsoft\Security Center\Svc','AntiVirusOverride'),@('HKLM:\SOFTWARE\Microsoft\Security Center\Svc','FirewallOverride'))) {
+        if (-not (Test-Path $kv[0])) { New-Item -Path $kv[0] -Force | Out-Null }
+        Set-ItemProperty -Path $kv[0] -Name $kv[1] -Value 1 -Type DWord -Force -ErrorAction SilentlyContinue
+      }
+      Write-Output 'security center warnings silenced'
+      exit 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !writeStatus: {status: 'WdBoot/WdFilter kernel filters kept loaded (removing them breaks boot)'}

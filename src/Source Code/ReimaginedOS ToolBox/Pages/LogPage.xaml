@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later -->
+<Page
+    x:Class="ReimaginedOS.ToolBox.Pages.LogPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:m="using:ReimaginedOS.ToolBox.Models"
+    xmlns:c="using:ReimaginedOS.ToolBox.Controls">
+
+    <Grid Padding="{StaticResource PagePadding}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="{StaticResource PageMaxWidth}" />
+        </Grid.ColumnDefinitions>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <StackPanel>
+                <TextBlock Text="Log" Style="{StaticResource PageTitle}" />
+                <TextBlock Style="{StaticResource PageDescription}"
+                           Text="Every command the ToolBox ran or simulated, with its output. The same lines are kept in a file on this PC." />
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,20,0,8">
+                <Button Click="Copy_Click" AutomationProperties.Name="Copy the log">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8C8;" FontSize="14" /><TextBlock Text="Copy" /></StackPanel>
+                </Button>
+                <Button Click="OpenFile_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8A5;" FontSize="14" /><TextBlock Text="Open log file" /></StackPanel>
+                </Button>
+                <Button Click="Clear_Click" ToolTipService.ToolTip="Empties this view. The log file is kept.">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE894;" FontSize="14" /><TextBlock Text="Clear view" /></StackPanel>
+                </Button>
+            </StackPanel>
+
+            <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="4">
+                <Grid>
+                    <ListView x:Name="List" SelectionMode="None" AutomationProperties.Name="Log">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                                <Setter Property="MinHeight" Value="24" />
+                                <Setter Property="Padding" Value="12,2" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="m:LogEntry">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="60" />
+                                        <ColumnDefinition Width="64" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Bind TimeText}" FontFamily="Cascadia Mono, Consolas" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    <TextBlock Grid.Column="1" Text="{x:Bind LevelText}" Style="{x:Bind c:Ui.LogLevelText(Level)}" FontFamily="Cascadia Mono, Consolas" />
+                                    <TextBlock Grid.Column="2" Text="{x:Bind Message}" FontFamily="Cascadia Mono, Consolas" FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock x:Name="EmptyText" Text="Nothing has been logged since the view was cleared." Style="{StaticResource SecondaryText}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" Margin="16" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

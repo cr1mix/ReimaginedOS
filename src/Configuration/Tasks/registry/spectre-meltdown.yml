@@ -1,0 +1,20 @@
+---
+title: Spectre Meltdown
+description: CPU speculative-execution mitigation removal (gaming performance, weaker security)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Removing Spectre and Meltdown CPU mitigations'}
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management
+    value: FeatureSettingsOverride
+    data: 3
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management
+    value: FeatureSettingsOverrideMask
+    data: 3
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore

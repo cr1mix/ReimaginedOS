@@ -1,0 +1,124 @@
+---
+title: Services
+description: Disable unnecessary Windows services (defaults backed up first)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Disabling unnecessary Windows services (defaults were backed up in start.yml)'}
+
+  - !service: {name: 'DiagTrack', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'dmwappushservice', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'diagnosticshub.standardcollector.service', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WerSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'wisvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'InventorySvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'RetailDemo', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WdiSystemHost', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WdiServiceHost', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'troubleshootingsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'diagsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'pcasvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'dusmsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WSAIFabricSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'svsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'wercplsupport', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WSearch', operation: change, startup: 4, errorAction: Ignore, option: no-search}
+  - !service: {name: 'SysMain', operation: change, startup: 4, errorAction: Ignore}
+  - !writeStatus: {status: 'OneSyncSvc follows your OneDrive choice (choices.yml is single owner)'}
+
+  - !writeStatus: {status: 'Disabling legacy and unused services'}
+  - !service: {name: 'ALG', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'AJRouter', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'SDRSVC', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'CertPropSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'Browser', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'TrkWks', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'EntAppSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'lfsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'Mcx2Svc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'CscService', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'FrameServer', operation: change, startup: 4, errorAction: Ignore, option: remove-camera}
+  - !service: {name: 'FrameServerMonitor', operation: change, startup: 4, errorAction: Ignore, option: remove-camera}
+  - !service: {name: 'WpcMonSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'PNRPsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'QWAVE', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'RemoteRegistry', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'RemoteAccess', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'TapiSrv', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WMPNetworkSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'PhoneSvc', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'MessagingService', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WalletService', operation: change, startup: 4, errorAction: Ignore, option: remove-apps}
+  - !service: {name: 'shpamsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'MapsBroker', operation: change, startup: 4, errorAction: Ignore, option: remove-maps}
+  - !service: {name: 'UCPD', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'dam', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'GpuEnergyDrv', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'NetBT', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'tcpipreg', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'condrv', operation: change, startup: 2, errorAction: Ignore}
+  - !service: {name: 'XblAuthManager', operation: change, startup: 3, errorAction: Ignore, option: 'keep-xbox'}
+  - !service: {name: 'XblGameSave', operation: change, startup: 3, errorAction: Ignore, option: 'keep-xbox'}
+  - !service: {name: 'XboxNetApiSvc', operation: change, startup: 3, errorAction: Ignore, option: 'keep-xbox'}
+  - !service: {name: 'XboxGipSvc', operation: change, startup: 3, errorAction: Ignore, option: 'keep-xbox'}
+  - !service: {name: 'xbgm', operation: change, startup: 3, errorAction: Ignore, option: 'keep-xbox'}
+  - !service: {name: 'MSDTC', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'MicrosoftCopilotElevationService', operation: change, startup: 4, errorAction: Ignore, option: remove-ai}
+  - !service: {name: 'SmsRouter', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'UserDataSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'UnistoreSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'PimIndexMaintenanceSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'perceptionsimulation', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'SpatialGraphFilter', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'SharedRealitySvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'MixedRealityOpenXRSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'Wecsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'SEMgrSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'Fax', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'autotimesvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'DialogBlockingService', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'BcastDVRUserService', operation: change, startup: 4, errorAction: Ignore, option: 'ux-off'}
+  - !service: {name: 'tzautoupdate', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'AarSvc', operation: change, startup: 4, errorAction: Ignore, option: remove-ai}
+  - !service: {name: 'cloudidsvc', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'CloudBackupRestoreSvc', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'MsKeyboardFilter', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'NetTcpPortSharing', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'MSiSCSI', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'SCPolicySvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'IpxlatCfgSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'AxInstSV', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'AppVClient', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'DcpSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'p2psvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'p2pimsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'AppIDSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'KtmRm', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'PeerDistSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'RasAcd', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'RasAuto', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'AssignedAccessManagerSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'fhsvc', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !writeStatus: {status: 'StiSvc follows your printing choice (choices.yml is single owner)'}
+  - !service: {name: 'wbengine', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'WwanSvc', operation: change, startup: 4, errorAction: Ignore, option: remove-wifi}
+  - !service: {name: 'UmRdpService', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WarpJITSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'NvTelemetryContainer', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'DSAService', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'GameInputSvc', operation: change, startup: 3, errorAction: Ignore, option: 'keep-xbox'}
+  - !service: {name: 'WinRM', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'uhssvc', operation: change, startup: 4, errorAction: Ignore, option: disable-wu}
+  - !service: {name: 'SSDPSRV', operation: change, startup: 4, errorAction: Ignore}
+  - !writeStatus: {status: 'Disabling graphics/data extras (balanced core)'}
+  - !service: {name: 'GraphicsPerfSvc', operation: change, startup: 3, errorAction: Ignore}
+  - !service: {name: 'DsSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'dps', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'Ndu', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'midisrv', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'Beep', operation: change, startup: 4, errorAction: Ignore}
+  - !writeStatus: {status: 'Disabling device platform (dps/Ndu off - troubleshooters + Task Manager network tab go quiet)'}
+  - !writeStatus: {status: 'Disabling third-party updaters (extreme)'}
+  - !service: {name: 'gupdatem', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'MozillaMaintenance', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'AdobeARMservice', operation: change, startup: 4, errorAction: Ignore}
+

@@ -1,0 +1,256 @@
+---
+title: Explorer
+description: Explorer actions
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Tuning Explorer, taskbar and desktop'}
+  - !writeStatus: {status: 'Explorer advanced settings (hidden files, extensions, launch to)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+    value: DesktopLivePreviewHoverTime
+    data: 250
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+    value: Start_NotifyNewApps
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+    value: ThumbnailLivePreviewHoverTime
+    data: 250
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer
+    value: DisableThumbsDBOnNetworkFolders
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKU\.DEFAULT\Control Panel\Desktop
+    value: CriticalAppShutdownCleanupTimeout
+    data: 5000
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKU\.DEFAULT\Control Panel\Desktop
+    value: CriticalAppShutdownTimeout
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKU\.DEFAULT\Control Panel\Desktop
+    value: WaitToKillTimeout
+    data: 5000
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer
+    value: DisableGraphRecentItems
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Removing desktop icons (bloat namespaces)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}
+    value: HiddenByDefault
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}
+    value: HiddenByDefault
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Start menu flyout settings'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer
+    value: DisableSearchBoxSuggestions
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\StartMenuExperienceHost\PerfOptions
+    value: CpuPriorityClass
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Configuring Disk Cleanup options'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\D3D Shader Cache
+    value: Autorun
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Active Setup Temp Folders
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\BranchCache
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Device Driver Packages
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Downloaded Program Files
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Internet Cache Files
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Language Pack
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Offline Pages Files
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Old ChkDsk Files
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Setup Log Files
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\System error memory dump files
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\System error minidump files
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Temporary Setup Files
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Temporary Sync Files
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Update Cleanup
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Upgrade Discarded Files
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\User file versions
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Windows Reset Log Files
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Windows Upgrade Log Files
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'PowerShell context menu (open, run as admin)'}
+  - !registryValue:
+    path: HKCR\Microsoft.PowerShellScript.1\Shell\Open\Command
+    value: ''
+    data: '"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" "%1"'
+    type: REG_EXPAND_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\Microsoft.PowerShellScript.1\Shell\RunAs
+    value: HasLUAShield
+    data: ''
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\Microsoft.PowerShellScript.1\Shell\RunAs\Command
+    value: ''
+    data: '"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" "%1"'
+    type: REG_EXPAND_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer
+    value: NoDriveTypeAutoRun
+    data: 255
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+

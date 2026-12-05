@@ -1,0 +1,40 @@
+﻿---
+title: Device latency and power-savings sweep
+description: Deep device power-management sweep - stops devices from sleeping mid-use and keeps NVMe/USB paths always awake
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying live NIC power knobs (no reboot needed)'}
+  - !powerShell:
+    command: |-
+      Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' -and $_.Name -notmatch 'Wi-?Fi|Wireless|Bluetooth|Virtual|VPN|Loopback' } | ForEach-Object {
+        foreach ($kw in @('*SelectiveSuspend','*EEE','EnableGreenEthernet')) {
+          try {
+            $ex = Get-NetAdapterAdvancedProperty -Name $_.Name -RegistryKeyword $kw -ErrorAction Stop
+            if ($ex) { Set-NetAdapterAdvancedProperty -Name $_.Name -RegistryKeyword $kw -RegistryValue 0 -ErrorAction SilentlyContinue }
+          } catch {}
+        }
+      }
+      Write-Output 'live NIC knobs applied'
+      exit 0
+    runas: System
+    timeout: 180000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Disabling HIPM, DIPM and HDD parking on all storage controllers (desktops only, laptops keep link power saving)'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$lap=@(8,9,10,11,12,14,18,21,30,31,32); $ct=(Get-CimInstance Win32_SystemEnclosure -ErrorAction SilentlyContinue).ChassisTypes; if (@($ct | Where-Object { $_ -in $lap }).Count -gt 0) { 'laptop - storage link power untouched' } else { foreach ($n in @('EnableHIPM','EnableDIPM','EnableHDDParking')) { $hits = reg.exe query 'HKLM\SYSTEM\CurrentControlSet\Services' /s /f $n 2>$null | Select-String 'HKEY'; foreach ($k in $hits) { reg.exe add ($k.ToString().Trim()) /v $n /t REG_DWORD /d 0 /f | Out-Null } }; 'storage link power done' }"
+    runas: System
+    timeout: 180000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Stopping StorPort idle power management (desktops only, laptops keep NVMe idle)'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$lap=@(8,9,10,11,12,14,18,21,30,31,32); $ct=(Get-CimInstance Win32_SystemEnclosure -ErrorAction SilentlyContinue).ChassisTypes; if (@($ct | Where-Object { $_ -in $lap }).Count -gt 0) { 'laptop - StorPort idle untouched' } else { $sp = reg.exe query 'HKLM\SYSTEM\CurrentControlSet\Enum' /s /f 'StorPort' 2>$null | Select-String 'StorPort$'; foreach ($k in $sp) { $p = $k.ToString().Trim(); reg.exe add \"$p\" /v EnableIdlePowerManagement /t REG_DWORD /d 0 /f | Out-Null }; 'storport done' }"
+    runas: System
+    timeout: 180000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Disk write caching on (Windows flushes kept - no power-protected override)'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$roots = reg.exe query 'HKLM\SYSTEM\CurrentControlSet\Enum\SCSI' 2>$null | Select-String 'HKEY'; foreach ($r in $roots) { $rk = $r.ToString().Trim(); $subs = reg.exe query $rk 2>$null | Select-String 'HKEY'; foreach ($s in $subs) { $sk = $s.ToString().Trim(); reg.exe delete \"$sk\Device Parameters\Disk\" /v CacheIsPowerProtected /f 2>$null | Out-Null; reg.exe add \"$sk\Device Parameters\Disk\" /v UserWriteCacheSetting /t REG_DWORD /d 1 /f | Out-Null } }; 'write cache done'"
+    runas: System
+    timeout: 180000
+    errorAction: Ignore

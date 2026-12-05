@@ -1,0 +1,13 @@
+﻿---
+title: Boot mitigations
+description: 'Boot-level mitigation removal: hypervisor off, memory policy, system process mitigations off'
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Disabling boot-level mitigations and hypervisor (reboot required)'}
+  - !powerShell:
+    command: '& .\Scripts\disable-mitigations.ps1'
+    runas: System
+    exeDir: true
+    timeout: 120000
+    wait: true
+    errorAction: Ignore

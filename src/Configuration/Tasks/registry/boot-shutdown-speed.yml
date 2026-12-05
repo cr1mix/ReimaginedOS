@@ -1,0 +1,428 @@
+---
+title: Boot and Shutdown Speed
+description: bcdedit, shutdown timeouts, memory compression, DirectPlay legacy gaming
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Optimizing boot and shutdown speed'}
+
+  - !cmd:
+    command: bcdedit /set timeout 10
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: bcdedit /set bootmenupolicy Legacy
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: bcdedit /set {current} description "ReimaginedOS"
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: bcdedit /set lastknowngood yes
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters
+    value: EnableBootTrace
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager
+    value: BackgroundLoadKnownDlls
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !cmd:
+    command: bcdedit /set nx AlwaysOn
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+
+  - !writeStatus: {status: 'Disabling NTFS volume snapshot hints'}
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\VolSnap
+    value: DisableVolsnapHints
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !writeStatus: {status: 'Shutdown timeouts at Windows defaults (apps get to save their work)'}
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control
+    value: WaitToKillServiceTimeout
+    data: '5000'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control
+    value: AutoEndTasks
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager
+    value: TaskhostTimeout
+    operation: delete
+    errorAction: Ignore
+
+  - !writeStatus: {status: 'Disabling startup delay, reserved storage'}
+  - !cmd:
+    command: DISM.exe /Online /Set-ReservedStorageState /State:Disabled
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+
+  - !writeStatus: {status: 'Disabling memory compression (only with 4GB+ RAM, low-RAM systems keep it)'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$gb = [math]::Round((Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).TotalPhysicalMemory / 1GB); if ($gb -ge 4) { if ((Get-Service SysMain -ErrorAction SilentlyContinue).Status -ne 'Disabled') { Disable-MMAgent -mc }; 'memory compression off' } else { Enable-MMAgent -mc -ErrorAction SilentlyContinue; 'memory compression kept (low RAM system)' }"
+    runas: System
+    timeout: 180000
+    errorAction: Ignore
+    option: cpu-max
+
+  - !cmd:
+    command: DISM /Online /Remove-Capability /CapabilityName:App.StepsRecorder~~~~0.0.1.0 /NoRestart
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Removing insecure legacy features (SMB1, Telnet, TFTP, MSMQ, IIS, WAS)'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$f = @('SMB1Protocol','SMB1Protocol-Client','SMB1Protocol-Server','SMB1Protocol-Deprecation','TelnetClient','TFTP','SimpleTCP','TIFFIFilter','MicrosoftWindowsPowerShellV2','MicrosoftWindowsPowerShellV2Root','MSMQ-Container','MSMQ-DCOMProxy','MSMQ-HTTP','MSMQ-Multicast','MSMQ-Server','MSMQ-Triggers','WAS-ConfigurationAPI','WAS-NetFxEnvironment','WAS-ProcessModel','WAS-WindowsActivationService','WCF-HTTP-Activation','WCF-HTTP-Activation45','WCF-MSMQ-Activation45','WCF-NonHTTP-Activation','WCF-Pipe-Activation45','WCF-TCP-Activation45','Windows-Identity-Foundation'); foreach ($n in $f) { try { Disable-WindowsOptionalFeature -Online -FeatureName $n -NoRestart -ErrorAction SilentlyContinue | Out-Null } catch {} }; foreach ($n in (Get-WindowsOptionalFeature -Online -ErrorAction SilentlyContinue | Where-Object { $_.FeatureName -like 'IIS-*' -and $_.State -eq 'Enabled' })) { try { Disable-WindowsOptionalFeature -Online -FeatureName $n.FeatureName -NoRestart -ErrorAction SilentlyContinue | Out-Null } catch {} }"
+    runas: System
+    timeout: 900000
+    errorAction: Ignore
+
+  - !writeStatus: {status: 'Disabling Windows Update auto-driver installation'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+    value: DoNotConnectToWindowsUpdateInternetLocations
+    data: 1
+    type: REG_DWORD
+    operation: add
+    option: disable-wu
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU
+    value: NoAutoUpdate
+    data: 1
+    type: REG_DWORD
+    operation: add
+    option: disable-wu
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata
+    value: PreventDeviceMetadataFromNetwork
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !writeStatus: {status: 'NTFS optimization'}
+  - !cmd:
+    command: fsutil behavior set disablelastaccess 1
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: fsutil 8dot3name set 1
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: fsutil behavior set disabledeletenotify 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: fsutil behavior set disablecompression 1
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: fsutil behavior set enablenonpagedntfs 1
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Desktop responsiveness'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Personalization
+    value: LockScreenOverlaysDisabled
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !writeStatus: {status: 'MSI installer in Safe Mode'}
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\Minimal\MSIServer
+    value: ''
+    data: Service
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\Network\MSIServer
+    value: ''
+    data: Service
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Disabling fast startup and hibernation (desktops only, laptops keep hibernate)'}
+  - !powerShell:
+    command: |-
+      $lap = @(8,9,10,11,12,14,18,21,30,31,32)
+      $ct = (Get-CimInstance Win32_SystemEnclosure -ErrorAction SilentlyContinue).ChassisTypes
+      if (@($ct | Where-Object { $_ -in $lap }).Count -gt 0) { Write-Output 'laptop: hibernation kept (dead battery still saves your work)' }
+      else {
+        if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Power')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' -Force -ErrorAction SilentlyContinue | Out-Null }
+        Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' -Name 'HibernateEnabled' -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue
+        Write-Output 'hibernation disabled (desktop)'
+      }
+      exit 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+    option: ux-off
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: AllowHibernate
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: ux-off
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: HibernateEnabledDefault
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: ux-off
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: EnergySaverState
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: ux-off
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings
+    value: ShowHibernateOption
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: ux-off
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power
+    value: HibernateEnabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: ux-off
+  - !writeStatus: {status: 'Crash control optimizations'}
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\CrashControl
+    value: LogEvent
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\CrashControl
+    value: DisplayParameters
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\CrashControl
+    value: DisableEmoticon
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore
+    value: SystemRestorePointCreationFrequency
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !writeStatus: {status: 'Disabling power throttling'}
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling
+    value: PowerThrottlingOff
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !writeStatus: {status: 'Disabling storage idle power states'}
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Storage
+    value: StorageD3InModernStandby
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\stornvme\Parameters\Device
+    value: IdlePowerMode
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !writeStatus: {status: 'Security hardening'}
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager
+    value: DisableWpbtExecution
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Remote Assistance
+    value: fAllowFullControl
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Remote Assistance
+    value: fAllowToGetHelp
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !cmd:
+    command: netsh advfirewall firewall set rule group="Remote Assistance" new enable=no
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Lsa
+    value: RestrictAnonymousSAM
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\DeviceHealthAttestationService
+    value: EnableDeviceHealthAttestationService
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !writeStatus: {status: 'Disabling automatic maintenance wake'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Task Scheduler\Maintenance
+    value: WakeUp
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !writeStatus: {status: 'Disabling Windows Update P2P sharing'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization
+    value: DODownloadMode
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !writeStatus: {status: 'Preventing unwanted update installs'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+    value: HideMCTLink
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+    value: RestartNotificationsAllowed2
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !writeStatus: {status: 'Disabling scheduled tasks - telemetry, diagnostics, maintenance'}
+  - !cmd:
+    command: schtasks /change /tn "\Microsoft\Windows\Power Efficiency Diagnostics\AnalyzeSystem" /disable
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: schtasks /change /tn "\Microsoft\Windows\MemoryDiagnostic\ProcessMemoryDiagnosticEvents" /disable
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: schtasks /change /tn "\Microsoft\Windows\MemoryDiagnostic\RunFullMemoryDiagnostic" /disable
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: schtasks /change /tn "\Microsoft\Windows\Application Experience\AitAgent" /disable
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: schtasks /change /tn "\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser" /disable
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: schtasks /change /tn "\Microsoft\Windows\Customer Experience Improvement Program\KernelCeipTask" /disable
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: schtasks /change /tn "\Microsoft\Windows\UpdateOrchestrator\StartOobeAppsScanAfterUpdate" /disable
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+    option: disable-wu
+  - !cmd:
+    command: schtasks /change /tn "\Microsoft\Windows\UpdateOrchestrator\Start Oobe Expedite Work" /disable
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+    option: disable-wu
+  - !cmd:
+    command: schtasks /change /tn "\Microsoft\Windows\UpdateOrchestrator\Schedule Scan" /disable
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+    option: disable-wu
+  - !writeStatus: {status: 'Verbose boot messages + Sudo inline'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+    value: VerboseStatus
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Sudo
+    value: Enabled
+    data: 3
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore

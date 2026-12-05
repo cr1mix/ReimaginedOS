@@ -1,0 +1,316 @@
+---
+title: Cleanup
+description: Cleanup actions (boot-critical log folders are preserved - LogFiles, winevt, WDI)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Cleaning up temporary files and caches'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$f = 'CbsTemp|Logs|SoftwareDistribution\Download|System32\SleepStudy|System32\sru|SystemTemp|Temp'; foreach ($x in $f.Split('|')) { $p = $env:SystemRoot + '\' + $x; if (Test-Path $p) { Remove-Item -Path ($p + '\*') -Force -Recurse -ErrorAction SilentlyContinue } }"
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem -Force $env:TEMP -Exclude AME,ReimaginedOS -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue"
+    runas: CurrentUser
+    timeout: 300000
+    errorAction: Ignore
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem -Force '%SystemRoot%\Prefetch' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue"
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem -Force '%ProgramData%\Microsoft\Windows\DeliveryOptimization\Cache' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue"
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !cmd:
+    command: cmd /c if exist "%SystemDrive%\Windows.old" rmdir /s /q "%SystemDrive%\Windows.old"
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !cmd:
+    command: wevtutil sl Microsoft-Windows-SleepStudy/Diagnostic /e:false
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: wevtutil sl Microsoft-Windows-Kernel-Processor-Power/Diagnostic /e:false
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: wevtutil sl Microsoft-Windows-UserModePowerService/Diagnostic /e:false
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: Dism.exe /Online /Cleanup-Image /StartComponentCleanup /Quiet /NoRestart
+    runas: System
+    timeout: 3600000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Disabling reserved storage (frees ~7 GB)'}
+  - !cmd:
+    command: Dism.exe /Online /Set-ReservedStorageState /State:Disabled /Quiet
+    runas: System
+    timeout: 300000
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\ReservedStorage
+    value: ReservedStorageState
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !powerShell:
+    command: $gb = [math]::Round((Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).TotalPhysicalMemory / 1GB); if ($gb -ge 4) { Disable-MMAgent -mc }
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Clearing event logs and temp folders'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "wevtutil el | ForEach-Object { wevtutil cl $_ 2>$null }"
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+  - !cmd:
+    command: del "%ProgramData%\Microsoft\Diagnosis\ETLLogs\AutoLogger\DiagTrack*" "%ProgramData%\Microsoft\Diagnosis\ETLLogs\ShutdownLogger\DiagTrack*" >nul 2>&1 & exit /b 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Remove-Item -Path '%SystemRoot%\Temp\*' -Force -Recurse -ErrorAction SilentlyContinue; Remove-Item -Path '%SystemDrive%\Temp\*' -Force -Recurse -ErrorAction SilentlyContinue; Remove-Item -Path '%ProgramData%\Microsoft\Windows\WER\Temp\*' -Force -Recurse -ErrorAction SilentlyContinue"
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+  - !powerShell:
+    command: Get-ScheduledTask -TaskPath '\Microsoft\Windows\.NET Framework\' -ErrorAction SilentlyContinue | Disable-ScheduledTask -ErrorAction SilentlyContinue | Out-Null
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Removing IIS leftovers, WinRE agent and dump logs'}
+  - !powerShell:
+    command: |-
+      foreach ($p in @((Join-Path $env:SystemDrive 'inetpub'), (Join-Path $env:SystemDrive 'PerfLogs'), (Join-Path $env:SystemDrive '$WinREAgent'))) {
+        if (Test-Path -LiteralPath $p) {
+          try { & takeown.exe /F $p /R /D Y 2>$null | Out-Null } catch {}
+          try { & icacls.exe $p /grant 'Administrators:F' /T /C /Q 2>$null | Out-Null } catch {}
+          try { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue } catch {}
+        }
+      }
+      foreach ($f in @((Join-Path $env:SystemDrive 'DumpStack.log'), (Join-Path $env:SystemDrive 'DumpStack.log.tmp'))) {
+        try { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue } catch {}
+      }
+      exit 0
+    runas: System
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Removing Steps Recorder capability and broken app-execution aliases'}
+  - !powerShell:
+    command: |-
+      try {
+        $sr = Get-WindowsCapability -Online -Name 'App.StepsRecorder~~~~0.0.1.0' -ErrorAction SilentlyContinue
+        if ($sr -and $sr.State -ne 'NotPresent') { Remove-WindowsCapability -Online -Name 'App.StepsRecorder~~~~0.0.1.0' -ErrorAction SilentlyContinue | Out-Null }
+      } catch {}
+      $roots = @((Join-Path $env:SystemDrive 'Users\Default\AppData\Local\Microsoft\WindowsApps'))
+      Get-ChildItem (Join-Path $env:SystemDrive 'Users') -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin @('Public','All Users','Default','Default User','WDAGUtilityAccount') } | ForEach-Object {
+        $roots += (Join-Path $_.FullName 'AppData\Local\Microsoft\WindowsApps')
+      }
+      foreach ($base in $roots) {
+        foreach ($exe in @('wordpad.exe','python.exe','python3.exe')) {
+          $stub = Join-Path $base $exe
+          try {
+            $item = Get-Item -LiteralPath $stub -Force -ErrorAction SilentlyContinue
+            if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { Remove-Item -LiteralPath $stub -Force -ErrorAction SilentlyContinue }
+          } catch {}
+        }
+      }
+      exit 0
+    runas: System
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Clearing WebCache, app caches (Discord, Spotify) and update stores'}
+  - !powerShell:
+    command: |-
+      try { Remove-Item -LiteralPath ($env:LOCALAPPDATA + '\Microsoft\Windows\WebCache') -Recurse -Force -ErrorAction SilentlyContinue } catch {}
+      try { New-Item -ItemType Directory -Path ($env:LOCALAPPDATA + '\Microsoft\Windows\WebCache') -Force -ErrorAction SilentlyContinue | Out-Null } catch {}
+      Get-ChildItem (Join-Path $env:SystemDrive 'Users') -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin @('Public','Default','Default User','All Users','WDAGUtilityAccount') } | ForEach-Object {
+        foreach ($sub in @('AppData\Roaming\Discord\Cache','AppData\Roaming\Discord\Code Cache','AppData\Local\Spotify\Data')) {
+          $p = Join-Path $_.FullName $sub
+          if (Test-Path -LiteralPath $p) {
+            try { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue } catch {}
+            try { New-Item -ItemType Directory -Path $p -Force -ErrorAction SilentlyContinue | Out-Null } catch {}
+          }
+        }
+      }
+      $wuOff = $false
+      try { if (Test-Path -LiteralPath 'C:\ReimaginedOS-ServiceBackup\options.txt') { $wuOff = (Get-Content 'C:\ReimaginedOS-ServiceBackup\options.txt' -ErrorAction SilentlyContinue) -match '^(disable-wu)\s*$' } } catch {}
+      if ($wuOff) {
+        foreach ($p in @(($env:ProgramData + '\USOPrivate\UpdateStore'),($env:ProgramData + '\USOShared\Logs'))) {
+          if (Test-Path -LiteralPath $p) { try { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue } catch {} }
+        }
+      }
+      exit 0
+    runas: System
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Clearing component caches (Start Menu, Search, CBS)'}
+  - !appx: {operation: clearCache, name: '*Client.CBS*', errorAction: Ignore}
+  - !appx: {operation: clearCache, name: '*StartMenuExperienceHost*', errorAction: Ignore}
+  - !appx: {operation: clearCache, name: '*Windows.Search*', errorAction: Ignore}
+  - !writeStatus: {status: 'Broken Start Menu shortcuts and empty folders'}
+  - !powerShell:
+    command: |-
+      $shell = $null
+      try { $shell = New-Object -ComObject WScript.Shell -ErrorAction SilentlyContinue } catch {}
+      $dirs = @((Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'), (Join-Path $env:SystemDrive 'Users\Default\AppData\Roaming\Microsoft\Windows\Start Menu\Programs'))
+      Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21-' } | ForEach-Object {
+        $pp = (Get-ItemProperty -Path $_.PSPath -Name 'ProfileImagePath' -ErrorAction SilentlyContinue).ProfileImagePath
+        if ($pp -and (Test-Path $pp)) { $dirs += (Join-Path $pp 'AppData\Roaming\Microsoft\Windows\Start Menu\Programs') }
+      }
+      foreach ($d in ($dirs | Select-Object -Unique)) {
+        if (-not (Test-Path $d)) { continue }
+        if ($shell) {
+          Get-ChildItem -Path $d -Filter '*.lnk' -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object {
+            try {
+              $sc = $shell.CreateShortcut($_.FullName)
+              if ([string]::IsNullOrWhiteSpace($sc.TargetPath)) { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+            } catch {}
+          }
+        }
+        Get-ChildItem -Path $d -Recurse -Force -Directory -ErrorAction SilentlyContinue | Sort-Object -Property FullName -Descending | ForEach-Object {
+          if ($_.Name -ieq 'Startup') { return }
+          if (-not (Get-ChildItem -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+        }
+      }
+      if ($shell) { [System.Runtime.InteropServices.Marshal]::ReleaseComObject($shell) | Out-Null }
+      try {
+        $hives = @(Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21-' -and $_.PSChildName -notmatch '_Classes$' } | ForEach-Object { 'Registry::HKEY_USERS\' + $_.PSChildName })
+        $hives += 'Registry::HKEY_USERS\.DEFAULT'
+        foreach ($h in ($hives | Select-Object -Unique)) {
+          Get-ChildItem -LiteralPath (Join-Path $h 'Software\Microsoft\Windows\CurrentVersion\CloudStore') -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like '*start.tilegrid*' } | ForEach-Object {
+            try { Remove-Item -LiteralPath $_.PSPath -Recurse -Force -ErrorAction SilentlyContinue; Write-Output ('tilegrid cleared: ' + $h) } catch {}
+          }
+        }
+      } catch {}
+      exit 0
+    runas: System
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Removing startup Run leftovers (each follows its own app choice)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+    value: SecurityHealth
+    operation: delete
+    errorAction: Ignore
+    option: 'disable-defender'
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+    value: SecurityHealth
+    operation: delete
+    errorAction: Ignore
+    option: 'delete-defender'
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+    value: WindowsDefender
+    operation: delete
+    errorAction: Ignore
+    option: 'disable-defender'
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+    value: WindowsDefender
+    operation: delete
+    errorAction: Ignore
+    option: 'delete-defender'
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run
+    value: SecurityHealth
+    data: '030000000000000000000000'
+    type: REG_BINARY
+    operation: add
+    errorAction: Ignore
+    option: 'disable-defender'
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run
+    value: SecurityHealth
+    data: '030000000000000000000000'
+    type: REG_BINARY
+    operation: add
+    errorAction: Ignore
+    option: 'delete-defender'
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+    value: OneDriveSetup
+    operation: delete
+    errorAction: Ignore
+    option: remove-onedrive
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce
+    value: OneDriveSetup
+    operation: delete
+    errorAction: Ignore
+    option: remove-onedrive
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce
+    value: OneDrive
+    operation: delete
+    errorAction: Ignore
+    option: remove-onedrive
+  - !registryValue:
+    path: HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run
+    value: OneDriveSetup
+    operation: delete
+    errorAction: Ignore
+    option: remove-onedrive
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+    value: MicrosoftEdgeAutoLaunch_0
+    operation: delete
+    errorAction: Ignore
+    option: remove-edge
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\mobsync.exe
+    value: Debugger
+    data: '%SystemRoot%\System32\systray.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Vendor Startup-folder shortcuts (Teams, OneDrive, Edge follow their choices)'}
+  - !powerShell:
+    command: |-
+      try {
+        $opts = @()
+        $jf = 'C:\ReimaginedOS-ServiceBackup\options.txt'
+        if (Test-Path -LiteralPath $jf) { $opts = @(Get-Content -LiteralPath $jf -ErrorAction SilentlyContinue) }
+        $map = @(
+          @{ opt = 'remove-teams'; names = @('Microsoft Teams.lnk','MSTeams.lnk','Teams.lnk') },
+          @{ opt = 'remove-onedrive'; names = @('OneDrive.lnk','OneDriveSetup.lnk') },
+          @{ opt = 'remove-edge'; names = @('Microsoft Edge.lnk','Edge.lnk') }
+        )
+        $dirs = @((Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Startup'))
+        Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21-' } | ForEach-Object {
+          $pp = (Get-ItemProperty -Path $_.PSPath -Name 'ProfileImagePath' -ErrorAction SilentlyContinue).ProfileImagePath
+          if ($pp) { $dirs += (Join-Path $pp 'AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup') }
+        }
+        foreach ($m in $map) {
+          if ($opts -notcontains $m.opt) { continue }
+          foreach ($d in ($dirs | Select-Object -Unique)) {
+            foreach ($n in $m.names) {
+              $p = Join-Path $d $n
+              if (Test-Path -LiteralPath $p) { try { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; Write-Output ('startup lnk removed: ' + $p) } catch {} }
+            }
+          }
+        }
+          Write-Output 'startup clean done'
+      } catch { Write-Output 'startup clean skipped' }
+      exit 0
+    runas: System
+    timeout: 120000
+    errorAction: Ignore

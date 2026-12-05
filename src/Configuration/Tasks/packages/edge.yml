@@ -1,0 +1,334 @@
+---
+title: Edge removal
+description: Remove Microsoft Edge browser and its components (option remove-edge)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Removing Microsoft Edge'}
+  - !appx:
+    name: Microsoft.MicrosoftEdge
+    operation: remove
+    type: family
+    errorAction: Ignore
+  - !appx:
+    name: Microsoft.MicrosoftEdgeDevToolsClient
+    operation: remove
+    type: family
+    errorAction: Ignore
+  - !appx:
+    name: Microsoft.Edge.GameAssist
+    operation: remove
+    type: family
+    errorAction: Ignore
+  - !scheduledTask:
+    path: '\MicrosoftEdgeUpdateTaskMachineCore'
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: '\MicrosoftEdgeUpdateTaskMachineUA'
+    operation: disable
+    errorAction: Ignore
+  - !writeStatus: {status: 'Removing Edge registration residue (protocols, paths, toasts)'}
+  - !registryKey:
+    path: HKLM\SOFTWARE\Clients\StartMenuInternet\Microsoft Edge
+    operation: delete
+    errorAction: Ignore
+  - !registryKey:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe
+    operation: delete
+    errorAction: Ignore
+  - !registryKey:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge
+    operation: delete
+    errorAction: Ignore
+  - !registryKey:
+    path: HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts
+    value: MSEdgeHTM_microsoft-edge
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts
+    value: MSEdgePDF_.pdf
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts
+    value: MSEdgeHTM_.htm
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts
+    value: MSEdgeHTM_.html
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer
+    value: DisableEdgeDesktopShortcutCreation
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryKey:
+    path: HKCR\MSEdgeMHT
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\.mht\OpenWithProgIds
+    value: MSEdgeMHT
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\.mhtml\OpenWithProgIds
+    value: MSEdgeMHT
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Internet Explorer\Main\EnterpriseMode
+    value: MSEdgePath
+    data: ''
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryKey:
+    path: HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\{9459C573-B17A-45AE-9F64-1857B5D58CEE}
+    operation: delete
+    errorAction: Ignore
+  - !registryKey:
+    path: HKLM\SOFTWARE\WOW6432Node\Microsoft\Active Setup\Installed Components\{9459C573-B17A-45AE-9F64-1857B5D58CEE}
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+    value: MicrosoftEdgeAutoLaunch
+    operation: delete
+    errorAction: Ignore
+  - !writeStatus: {status: 'Running Edge uninstallers (setup.exe, update client, services)'}
+  - !powerShell:
+    command: '& .\Scripts\edge-cleanup.ps1'
+    runas: System
+    exeDir: true
+    timeout: 600000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Keeping the WebView2 runtime working (apps depend on it)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+    value: InstallDefault
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+    value: 'Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}'
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+    value: 'Install{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\EdgeUpdate
+    value: DoNotUpdateToEdgeWithChromium
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+    value: UpdateDefault
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+    value: 'Update{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}'
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+    value: 'Update{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+    value: 'Update{65C35B14-6C1D-4122-AC46-7148CC9D6497}'
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+    value: 'Install{65C35B14-6C1D-4122-AC46-7148CC9D6497}'
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+    value: 'Update{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}'
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+    value: 'Update{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}'
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+    value: 'Install{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}'
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+    value: 'Install{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}'
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $hives = @(Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21' } | ForEach-Object { 'Registry::HKEY_USERS\' + $_.PSChildName })
+      if ($hives.Count -eq 0) { $hives = @('Registry::HKEY_USERS\.DEFAULT') } else { $hives += 'Registry::HKEY_USERS\.DEFAULT' }
+      foreach ($h in $hives) { Remove-ItemProperty -Path (Join-Path $h 'SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced') -Name 'TaskbarMigratedBrowserPin' -Force -ErrorAction SilentlyContinue }
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+    value: DoNotUpdateToEdgeWithChromium
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+    value: CreateDesktopShortcutDefault
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\EdgeUpdate
+    value: IsEdgeStableUninstalled
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate
+    value: IsEdgeStableUninstalled
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\Software\OEM\MicrosoftEdge
+    value: AutoLaunchOnLogonBehavior
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce
+    value: ReimaginedOSEdgeAutoLaunch
+    data: 'powershell.exe -NoProfile -WindowStyle Hidden -Command "Get-Item -Path ''HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Property | Where-Object { $_ -like ''MicrosoftEdgeAutoLaunch_*'' } | ForEach-Object { Remove-ItemProperty -Path ''HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'' -Name $_ -Force -ErrorAction SilentlyContinue }"'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !scheduledTask:
+    path: '\MicrosoftEdgeUpdateBrowserReplacement'
+    operation: disable
+    errorAction: Ignore
+  - !writeStatus: {status: 'Removing Edge browser helper objects and preview handlers'}
+  - !registryKey:
+    path: HKCR\CLSID\{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}
+    operation: delete
+    errorAction: Ignore
+  - !registryKey:
+    path: HKCR\WOW6432Node\CLSID\{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}
+    operation: delete
+    errorAction: Ignore
+  - !registryKey:
+    path: HKCR\CLSID\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
+    operation: delete
+    errorAction: Ignore
+  - !registryKey:
+    path: HKCR\WOW6432Node\CLSID\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PreviewHandlers
+    value: '{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}'
+    operation: delete
+    errorAction: Ignore
+  - !registryKey:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
+    operation: delete
+    errorAction: Ignore
+  - !registryKey:
+    path: HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
+    operation: delete
+    errorAction: Ignore
+  - !registryKey:
+    path: HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Ext\PreApproved\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Ext\CLSID
+    value: '{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}'
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\Software\Policies\Microsoft\MicrosoftEdge\PhishingFilter
+    value: EnabledV9
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !powerShell:
+    command: |-
+      foreach ($r in @('HKLM:\SOFTWARE\Microsoft\Active Setup\Installed Components','HKLM:\SOFTWARE\Wow6432Node\Microsoft\Active Setup\Installed Components')) {
+        Get-ChildItem -Path $r -ErrorAction SilentlyContinue | ForEach-Object {
+          try {
+            $n = (Get-ItemProperty -Path $_.PSPath -Name '(default)' -ErrorAction SilentlyContinue).'(default)'
+            $s = (Get-ItemProperty -Path $_.PSPath -Name 'StubPath' -ErrorAction SilentlyContinue).StubPath
+            if (([string]$n + [string]$s) -match 'MicrosoftEdge|msedge|Edge Update|EdgeUpdate') {
+              Remove-Item -LiteralPath $_.PSPath -Recurse -Force -ErrorAction SilentlyContinue
+            }
+          } catch {}
+        }
+      }
+      exit 0
+    runas: System
+    timeout: 120000
+    errorAction: Ignore

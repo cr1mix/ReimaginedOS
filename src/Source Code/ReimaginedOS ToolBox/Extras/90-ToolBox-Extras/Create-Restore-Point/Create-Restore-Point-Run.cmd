@@ -1,0 +1,2 @@
+@echo off
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Enable-ComputerRestore -Drive ($env:SystemDrive + '\') -ErrorAction SilentlyContinue; Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -Name SystemRestorePointCreationFrequency -Value 0 -Type DWord -Force; try { Checkpoint-Computer -Description 'ReimaginedOS ToolBox manual' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop; 'restore point created' } catch { 'failed: ' + $_.Exception.Message }"

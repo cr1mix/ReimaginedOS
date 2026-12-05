@@ -1,0 +1,17 @@
+---
+title: Classic context menu
+description: Restore the Windows 10 classic right-click menu on Windows 11
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Restoring classic context menu'}
+  - !powerShell:
+    command: |
+      $hives = @(Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21' } | ForEach-Object { 'Registry::HKEY_USERS\' + $_.PSChildName })
+      if ($hives.Count -eq 0) { $hives = @('Registry::HKEY_USERS\.DEFAULT') } else { $hives += 'Registry::HKEY_USERS\.DEFAULT' }
+      foreach ($h in $hives) { $p = Join-Path $h 'Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32'; if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -Path $p -Name '(Default)' -Value '' -Type String -Force -ErrorAction SilentlyContinue }
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+    option: legacy-context-menu

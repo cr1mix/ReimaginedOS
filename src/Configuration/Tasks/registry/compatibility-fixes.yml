@@ -1,0 +1,21 @@
+﻿---
+title: Compatibility fixes
+description: Real-world compatibility fixes (mapped drives UAC, WPBT, dual-boot clock already in optimize, Edge WebView when Edge removed)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying compatibility fixes'}
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager
+    value: DisableWpbtExecution
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+    value: InstallDefault
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: remove-edge

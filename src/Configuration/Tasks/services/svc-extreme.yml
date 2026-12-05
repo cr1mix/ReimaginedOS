@@ -1,0 +1,18 @@
+---
+title: Service preset - Extreme
+description: Core + apps + extra legacy services (the full playbook tier)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying Extreme preset'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$s = 'HKLM:\SOFTWARE\ReimaginedOS\State'; if (-not (Test-Path -LiteralPath $s)) { New-Item -Path $s -Force | Out-Null }; Set-ItemProperty -Path $s -Name 'svc-tier' -Value 'extreme' -Type String -Force; Set-ItemProperty -Path $s -Name 'playbook-services' -Value 'extreme' -Type String -Force"
+    runas: SYSTEM
+    timeout: 60000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Extreme: consolidating svchost (same services, fewer processes)'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -File ".\Scripts\consolidate-svchost.ps1"
+    runas: SYSTEM
+    exeDir: true
+    timeout: 180000
+    errorAction: Ignore

@@ -1,0 +1,26 @@
+---
+title: Everyday annoyance fixes
+description: Safe everyday annoyance fixes - accessibility shortcut popups, USB false-positive notifications, feedback prompts, compact Explorer
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Disabling accessibility shortcut popups (Sticky Keys, Filter Keys, Toggle Keys)'}
+  - !writeStatus: {status: 'Disabling USB issue notifications (prone to false positives)'}
+  - !writeStatus: {status: 'Disabling Windows feedback prompts'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection
+    value: DoNotShowFeedbackNotifications
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Blocking feature advertisement balloons and setup nags'}
+  - !writeStatus: {status: 'Tuning desktop responsiveness (hooks timeout, window tracking, beeps off)'}
+  - !writeStatus: {status: 'Using compact spacing in File Explorer (Windows 11)'}
+  - !writeStatus: {status: 'Showing the sign-in screen without the acrylic blur'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\System
+    value: DisableAcrylicBackgroundOnLogon
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore

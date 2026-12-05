@@ -1,0 +1,17 @@
+---
+title: Disable Unused PnP Devices
+description: Disables unused PnP devices (legacy/virtual only - timers, chipset, ME and SMBus are never touched)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Disabling unused PnP devices for reduced latency'}
+  - !cmd:
+    command: mkdir "%ProgramData%\ReimaginedOS\Scripts" 2>nul & copy /y ".\Scripts\disable-pnp.ps1" "%ProgramData%\ReimaginedOS\Scripts\"
+    runas: System
+    exeDir: true
+    timeout: 60000
+    errorAction: Ignore
+  - !powerShell:
+    command: '& ($env:ProgramData + ''\ReimaginedOS\Scripts\disable-pnp.ps1'')'
+    runas: System
+    timeout: 120000
+    errorAction: Ignore

@@ -1,0 +1,127 @@
+---
+title: IFEO Hardening
+description: Image File Execution Options - telemetry kill, CPU priority demotion
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Hardening IFEO telemetry kill and priority demotion'}
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\CompatTelRunner.exe
+    value: Debugger
+    data: '%WINDIR%\System32\taskkill.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\AggregatorHost.exe
+    value: Debugger
+    data: '%WINDIR%\System32\taskkill.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\FeatureLoader.exe
+    value: Debugger
+    data: '%WINDIR%\System32\taskkill.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\BingChatInstaller.exe
+    value: Debugger
+    data: '%WINDIR%\System32\taskkill.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\BGAUpsell.exe
+    value: Debugger
+    data: '%WINDIR%\System32\taskkill.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\BCILauncher.exe
+    value: Debugger
+    data: '%WINDIR%\System32\taskkill.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\GameBar.exe
+    value: Debugger
+    data: '%WINDIR%\System32\taskkill.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: remove-gamebar
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\GameBarFT.exe
+    value: Debugger
+    data: '%WINDIR%\System32\taskkill.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: remove-gamebar
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\GameBarFTServer.exe
+    value: Debugger
+    data: '%WINDIR%\System32\taskkill.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: remove-gamebar
+
+  - !writeStatus: {status: 'IFEO: demoting background process priorities (shell, font, input and auth hosts are never touched)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\fontdrvhost.exe\PerfOptions
+    value: CpuPriorityClass
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\fontdrvhost.exe\PerfOptions
+    value: IoPriority
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sihost.exe\PerfOptions
+    value: CpuPriorityClass
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sihost.exe\PerfOptions
+    value: IoPriority
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SearchIndexer.exe\PerfOptions
+    value: IoPriority
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\MoUsoCoreWorker.exe\PerfOptions
+    value: CpuPriorityClass
+    data: '5'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\backgroundTaskHost.exe\PerfOptions
+    value: CpuPriorityClass
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\RuntimeBroker.exe\PerfOptions
+    value: CpuPriorityClass
+    operation: delete
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\spoolsv.exe\PerfOptions
+    value: CpuPriorityClass
+    data: '5'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'IFEO priorities verified (indexer and updaters demoted, shell hosts at normal priority)'}

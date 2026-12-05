@@ -1,0 +1,60 @@
+---
+title: Onedrive
+description: Onedrive actions
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Moving your files out of OneDrive folders (data safety)'}
+  - !powerShell:
+    command: '& .\Scripts\restore-known-folders.ps1'
+    runas: System
+    exeDir: true
+    timeout: 600000
+    wait: true
+    errorAction: Ignore
+    option: remove-onedrive
+  - !writeStatus: {status: 'Removing OneDrive'}
+  - !cmd:
+    command: call ".\main-general\onedrive.bat"
+    runas: System
+    timeout: 300000
+    wait: true
+    option: remove-onedrive
+    exeDir: true
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\OneDrive
+    value: DisableFileSyncNGSC
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: remove-onedrive
+  - !scheduledTask:
+    path: '\Microsoft\Windows\OneDrive\OneDrive Standalone Update Task'
+    operation: disable
+    errorAction: Ignore
+    option: remove-onedrive
+  - !scheduledTask:
+    path: '\Microsoft\Windows\OneDrive\OneDrive Reporting Task'
+    operation: disable
+    errorAction: Ignore
+    option: remove-onedrive
+  - !powerShell:
+    command: |-
+      foreach ($r in @('HKLM:\SOFTWARE\Microsoft\Active Setup\Installed Components','HKLM:\SOFTWARE\Wow6432Node\Microsoft\Active Setup\Installed Components')) {
+        Get-ChildItem -Path $r -ErrorAction SilentlyContinue | ForEach-Object {
+          try {
+            $n = (Get-ItemProperty -Path $_.PSPath -Name '(default)' -ErrorAction SilentlyContinue).'(default)'
+            $s = (Get-ItemProperty -Path $_.PSPath -Name 'StubPath' -ErrorAction SilentlyContinue).StubPath
+            if (([string]$n + [string]$s) -match 'OneDrive|OneDriveSetup') {
+              Remove-Item -LiteralPath $_.PSPath -Recurse -Force -ErrorAction SilentlyContinue
+            }
+          } catch {}
+        }
+      }
+      exit 0
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: remove-onedrive
+

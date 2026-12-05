@@ -1,0 +1,424 @@
+---
+title: Security
+description: Security actions
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Hardening security and firewall settings'}
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Lsa
+    value: RestrictAnonymousSAM
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\Software\Policies\Microsoft\Windows Defender\Reporting
+    value: DisableGenericReports
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer
+    value: AlwaysInstallElevated
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows Defender\Features
+    value: TamperProtection
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender
+    value: DisableAntiSpyware
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender
+    value: DisableAntiVirus
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender
+    value: AllowFastServiceStartup
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender
+    value: ServiceKeepAlive
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection
+    value: DisableRealtimeMonitoring
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection
+    value: DisableBehaviorMonitoring
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection
+    value: DisableScanOnRealtimeEnable
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection
+    value: DisableIOAVProtection
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection
+    value: DisableOnAccessProtection
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection
+    value: DisableScriptScanning
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet
+    value: SpynetReporting
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet
+    value: SubmitSamplesConsent
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Reporting
+    value: DisableGenericReports
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection
+    value: DisableRealtimeMonitoring
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows Defender\Features
+    value: VerifiedAndReputablePolicyState
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Set-MpPreference -DisableRealtimeMonitoring $true -DisableBehaviorMonitoring $true -DisableBlockAtFirstSeen $true -DisableIOAVProtection $true -DisableScriptScanning $true -MAPSReporting 0 -SubmitSamplesConsent 0 -PUAProtection 0"
+    runas: System
+    errorAction: Ignore
+    timeout: 60000
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\Software\Policies\Microsoft\Windows Defender\Signature Updates
+    value: DisableScheduledSignatureUpdateOnBattery
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\Software\Policies\Microsoft\Windows Defender\SmartScreen
+    value: ConfigureAppInstallControlEnabled
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\Software\Policies\Microsoft\Windows Defender\SmartScreen
+    value: ConfigureAppInstallControl
+    data: Anywhere
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows Defender Security Center\Systray
+    value: HideSystray
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows Defender\Spynet
+    value: DisableBlockAtFirstSeen
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications
+    value: DisableNotifications
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Settings
+    value: UILockDown
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: delete-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Virus and threat protection
+    value: VirusThreatProtectionsArea
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\WMI\Autologger\DefenderApiLogger
+    value: Start
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\WMI\Autologger\DefenderAuditLogger
+    value: Start
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\MpEngine
+    value: MpCloudBlockLevel
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\StandardProfile
+    value: EnableFirewall
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\StandardProfile
+    value: DefaultInboundAction
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\StandardProfile
+    value: DefaultOutboundAction
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\StandardProfile
+    value: DisableFirewallNotifications
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile
+    value: EnableFirewall
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile
+    value: DefaultInboundAction
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile
+    value: DefaultOutboundAction
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile
+    value: DisableFirewallNotifications
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile
+    value: EnableFirewall
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile
+    value: DefaultInboundAction
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile
+    value: DefaultOutboundAction
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile
+    value: DisableFirewallNotifications
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\StandardProfile
+    value: DisableUnicastResponseToMulticast
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile
+    value: DisableUnicastResponseToMulticast
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Windows Defender
+    value: StateFlags1337
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Set-MpPreference -DisableRealtimeMonitoring $true"
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: disable-defender
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Set-MpPreference -MAPSReporting 0"
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: disable-defender
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Set-MpPreference -SubmitSamplesConsent 0"
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: disable-defender
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Set-MpPreference -PUAProtection 0"
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: disable-defender
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Disable-WindowsOptionalFeature -Online -FeatureName Windows-Defender-ApplicationGuard -NoRestart -ErrorAction SilentlyContinue"
+    runas: System
+    timeout: 240000
+    errorAction: Ignore
+    option: disable-defender
+  - !registryKey:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender
+    operation: delete
+    option: keep-defender
+    errorAction: Ignore
+  - !powerShell:
+    command: |-
+      Unregister-ScheduledTask -TaskName 'ReimaginedOSDefenderCleanup' -Confirm:$false -ErrorAction SilentlyContinue
+      Remove-Item -LiteralPath 'C:\ReimaginedOS-TAMPER-BLOCKED.txt' -Force -ErrorAction SilentlyContinue
+      Write-Output 'orphan delete-defender boot task cancelled (keep-defender re-run safety)'
+      exit 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+    option: keep-defender
+  - !registryKey:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Microsoft Antimalware
+    operation: delete
+    option: keep-defender
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows Defender\Features
+    value: TamperProtection
+    data: 1
+    type: REG_DWORD
+    operation: add
+    option: keep-defender
+    errorAction: Ignore
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Set-MpPreference -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableBlockAtFirstSeen $false -DisableIOAVProtection $false -DisableScriptScanning $false -MAPSReporting 1 -SubmitSamplesConsent 1 -PUAProtection 1"
+    runas: System
+    errorAction: Ignore
+    option: keep-defender
+    timeout: 60000
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Set-MpPreference -ScanAvgCPULoadFactor 20 -EnableLowCpuPriority $true -ScanOnlyIfIdleEnabled $true -DisableCatchupQuickScan $true -DisableCatchupFullScan $true -DisableCpuThrottleOnIdleScans $false"
+    runas: System
+    errorAction: Ignore
+    option: keep-defender
+    timeout: 60000

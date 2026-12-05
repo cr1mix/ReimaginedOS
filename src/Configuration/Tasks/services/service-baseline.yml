@@ -1,0 +1,75 @@
+---
+title: Service baseline
+description: Forces critical system services back to their correct startup after every preset (networking, RPC, management, crash dumps)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Pinning critical services (network, RPC, management stay on)'}
+  - !service: {name: 'Schedule', operation: change, startup: 2, errorAction: Ignore}
+  - !service: {name: 'EventLog', operation: change, startup: 2, errorAction: Ignore, option: 'svc-light'}
+  - !service: {name: 'EventLog', operation: change, startup: 2, errorAction: Ignore, option: 'svc-balanced'}
+  - !service: {name: 'EventLog', operation: change, startup: 2, errorAction: Ignore, option: 'svc-extreme'}
+  - !service: {name: 'RpcSs', operation: change, startup: 2, errorAction: Ignore}
+  - !service: {name: 'RpcEptMapper', operation: change, startup: 2, errorAction: Ignore}
+  - !service: {name: 'DcomLaunch', operation: change, startup: 2, errorAction: Ignore}
+  - !service: {name: 'Winmgmt', operation: change, startup: 2, errorAction: Ignore}
+  - !service: {name: 'LanmanWorkstation', operation: change, startup: 2, errorAction: Ignore, option: 'svc-light'}
+  - !service: {name: 'LanmanWorkstation', operation: change, startup: 2, errorAction: Ignore, option: 'svc-balanced'}
+  - !service: {name: 'LanmanWorkstation', operation: change, startup: 2, errorAction: Ignore, option: 'svc-extreme'}
+  - !service: {name: 'NlaSvc', operation: change, startup: 2, errorAction: Ignore}
+  - !service: {name: 'netprofm', operation: change, startup: 2, errorAction: Ignore}
+  - !service: {name: 'NcbService', operation: change, startup: 2, errorAction: Ignore}
+  - !service: {name: 'RmSvc', operation: change, startup: 2, errorAction: Ignore}
+  - !service: {name: 'WlanSvc', operation: change, startup: 2, errorAction: Ignore}
+  - !service: {name: 'Wcmsvc', operation: change, startup: 2, errorAction: Ignore}
+  - !service: {name: 'Dnscache', operation: change, startup: 2, errorAction: Ignore}
+  - !service: {name: 'Dhcp', operation: change, startup: 2, errorAction: Ignore}
+  - !service: {name: 'VSS', operation: change, startup: 3, errorAction: Ignore}
+  - !service: {name: 'wmiApSrv', operation: change, startup: 3, errorAction: Ignore, option: 'svc-light'}
+  - !service: {name: 'wmiApSrv', operation: change, startup: 3, errorAction: Ignore, option: 'svc-balanced'}
+  - !service: {name: 'wmiApSrv', operation: change, startup: 3, errorAction: Ignore, option: 'svc-extreme'}
+  - !writeStatus: {status: 'Healing services older Extreme runs disabled (shell, notifications, capture, TRIM, ISO, NAS, NVIDIA)'}
+  - !powerShell:
+    command: |-
+      $opts = @()
+      try { $opts = @(Get-Content -LiteralPath 'C:\ReimaginedOS-ServiceBackup\options.txt' -ErrorAction Stop | ForEach-Object { $_.Trim() }) } catch {}
+      $heal = [ordered]@{
+        'UdkUserSvc' = 3; 'WpnService' = 2; 'WpnUserService' = 2; 'CDPSvc' = 2; 'CDPUserSvc' = 2; 'cbdhsvc' = 3
+        'TabletInputService' = 3; 'NPSMSvc' = 3; 'CaptureService' = 3; 'DevicesFlowUserSvc' = 3; 'DevicePickerUserSvc' = 3
+        'ConsentUxUserSvc' = 3; 'CredentialEnrollmentManagerUserSvc' = 3; 'vds' = 3; 'defragsvc' = 3; 'mrxsmb' = 3
+        'mrxsmb20' = 3; 'cdrom' = 1; 'udfs' = 3; 'cdfs' = 3; 'BDESVC' = 3; 'cphs' = 3; 'ErrDev' = 3; 'iphlpsvc' = 2
+        'LxpSvc' = 3; 'WPDBusEnum' = 3; 'RasMan' = 3; 'NvContainerNetworkService' = 3
+      }
+      if ($opts -contains 'keep-defender') { $heal['MDCoreSvc'] = 2; $heal['webthreatdefusersvc'] = 3 }
+      if ($opts -notcontains 'remove-printing') { $heal['PrintWorkflowUserSvc'] = 3 }
+      if ($opts -contains 'remove-bt') { $heal.Remove('DevicesFlowUserSvc') }
+      $defs = @{}
+      try {
+        $bk = 'C:\ReimaginedOS-ServiceBackup\windows-default-services.reg'
+        if (Test-Path -LiteralPath $bk) {
+          $cur = ''
+          Get-Content -LiteralPath $bk -ErrorAction Stop | ForEach-Object {
+            if ($_ -match '^\[HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\([^\]]+)\]') { $cur = $Matches[1] }
+            elseif ($_ -match '"Start"=dword:([0-9a-fA-F]+)' -and $cur -ne '') { $defs[$cur] = [Convert]::ToInt32($Matches[1], 16); $cur = '' }
+          }
+        }
+      } catch {}
+      $base = 'HKLM:\SYSTEM\CurrentControlSet\Services'
+      $all = @(Get-ChildItem $base -ErrorAction SilentlyContinue | ForEach-Object { $_.PSChildName })
+      $fixed = 0
+      foreach ($name in $heal.Keys) {
+        foreach ($svc in @($all | Where-Object { $_ -eq $name -or $_ -like ($name + '_*') })) {
+          $k = Join-Path $base $svc
+          $now = (Get-ItemProperty -LiteralPath $k -Name Start -ErrorAction SilentlyContinue).Start
+          if ($now -ne 4) { continue }
+          $want = if ($defs.ContainsKey($svc)) { $defs[$svc] } elseif ($defs.ContainsKey($name)) { $defs[$name] } else { $heal[$name] }
+          if ($want -eq 4) { continue }
+          Set-ItemProperty -LiteralPath $k -Name Start -Value $want -Type DWord -Force -ErrorAction SilentlyContinue
+          $fixed++
+        }
+      }
+      Write-Output ('services healed back to their Windows default: ' + $fixed)
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore

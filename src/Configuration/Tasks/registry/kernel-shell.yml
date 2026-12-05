@@ -1,0 +1,35 @@
+---
+title: Kernel and shell tuning
+description: Kernel timer, GPU presentation, shell, search and update-plane tuning
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Tuning kernel timer, heap and service hardening'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel', value: SerializeTimerExpiration, data: 1, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager', value: 'Segment Heap', data: 1, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Quota System', value: EnableCpuQuota, data: 0, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !writeStatus: {status: 'Tuning GPU presentation (fault-tolerant heap off, MPO/HAGS left on driver default)'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\FTH', value: Enabled, data: 0, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags', value: DisableATMFD, data: 1, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Services\Superfetch\Parameters', value: EnableSuperfetch, data: 0, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !writeStatus: {status: 'Speeding up the shell'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PushNotifications', value: NoCloudApplicationNotification, data: 1, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !writeStatus: {status: 'Finishing GameBar capture blackout + search/cloud-search off'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search', value: DisableWebSearch, data: 1, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search', value: ConnectedSearchUseWeb, data: 0, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !writeStatus: {status: 'Blocking silent Edge updates'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\EdgeUpdate', value: DoNotUpdateToEdgeWithChromium, data: 1, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\EdgeUpdate', value: InstallDefault, data: 0, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\EdgeUpdate', value: UpdateDefault, data: 0, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\EdgeUpdate', value: CreateDesktopShortcutDefault, data: 0, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !writeStatus: {status: 'Killing DeviceCensus + customer-experience pings (dual block)'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\DeviceCensus.exe', value: Debugger, data: '%windir%\System32\taskkill.exe', type: REG_SZ, operation: add, errorAction: Ignore}
+  - !writeStatus: {status: 'Hardening filesystems (8dot3 + paging encryption off, last-access already off)'}
+  - !cmd: {command: 'fsutil behavior set disable8dot3 1 & fsutil behavior set encryptpagingfile 0', runas: System, timeout: 60000, wait: true, errorAction: Ignore}
+  - !writeStatus: {status: 'Closing print-spooler paths (PrintNightmare) + BITS throttle'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint', value: NoWarningNoElevationOnInstall, data: 0, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint', value: UpdatePromptSettings, data: 0, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint', value: RestrictDriverInstallationToAdministrators, data: 1, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\BITS', value: EnableBITSMaxBandwidth, data: 1, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\BITS', value: MaxBandwidthValidFrom, data: 8, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\BITS', value: MaxBandwidthValidTo, data: 17, type: REG_DWORD, operation: add, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\BITS', value: MaxTransferRateOnSchedule, data: 10, type: REG_DWORD, operation: add, errorAction: Ignore}

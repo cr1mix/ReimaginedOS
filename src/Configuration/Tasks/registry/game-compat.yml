@@ -1,0 +1,51 @@
+---
+title: Game compatibility
+description: Anti-cheat and engine mitigations for popular games + WebView2 install fix when Edge is removed
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying game compatibility fixes (anti-cheat mitigations)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\vgc.exe
+    value: MitigationOptions
+    data: '000000000001000000000000000000000000000000000000'
+    type: REG_BINARY
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\vgc.exe
+    value: MitigationAuditOptions
+    data: '000000000000000000000000000000000000000000000000'
+    type: REG_BINARY
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\vgc.exe
+    value: EAFModules
+    data: ''
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\osu!.exe
+    value: MitigationOptions
+    data: '000021000000000000000000000000000000000000000000'
+    type: REG_BINARY
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\osu!.exe
+    value: MitigationAuditOptions
+    data: '000000000000000000000000000000000000000000000000'
+    type: REG_BINARY
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\osu!.exe
+    value: EAFModules
+    data: ''
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Setting Game DVR defaults (capture off unless the user enables it)'}
+  - !writeStatus: {status: 'Enabling flip-model presentation upgrade for games (lower latency)'}
+

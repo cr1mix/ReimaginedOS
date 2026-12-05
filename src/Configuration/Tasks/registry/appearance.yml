@@ -1,0 +1,52 @@
+---
+title: Appearance
+description: Dark mode and transparency effects for all loaded user hives
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying dark mode (all users)'}
+  - !powerShell:
+    command: |
+      $t = @(
+        @('Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'AppsUseLightTheme', 0, 'DWord', ''),
+        @('Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'SystemUsesLightTheme', 0, 'DWord', '')
+      )
+      $hives = @(Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21' } | ForEach-Object { 'Registry::HKEY_USERS\' + $_.PSChildName })
+      if ($hives.Count -eq 0) { $hives = @('Registry::HKEY_USERS\.DEFAULT') } else { $hives += 'Registry::HKEY_USERS\.DEFAULT' }
+      foreach ($h in $hives) { foreach ($e in $t) { $p = Join-Path $h $e[0]; if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -Path $p -Name $e[1] -Value $e[2] -Type $e[3] -Force -ErrorAction SilentlyContinue } }
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+    option: dark-mode
+  - !writeStatus: {status: 'Aligning taskbar to the left (all users)'}
+  - !powerShell:
+    command: |
+      $t = @(
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarAl', 0, 'DWord', '')
+      )
+      $hives = @(Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21' } | ForEach-Object { 'Registry::HKEY_USERS\' + $_.PSChildName })
+      if ($hives.Count -eq 0) { $hives = @('Registry::HKEY_USERS\.DEFAULT') } else { $hives += 'Registry::HKEY_USERS\.DEFAULT' }
+      foreach ($h in $hives) { foreach ($e in $t) { $p = Join-Path $h $e[0]; if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -Path $p -Name $e[1] -Value $e[2] -Type $e[3] -Force -ErrorAction SilentlyContinue } }
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+    option: taskbar-left
+  - !writeStatus: {status: 'Using small taskbar buttons (all users)'}
+  - !powerShell:
+    command: |
+      $t = @(
+        @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarSi', 0, 'DWord', '')
+      )
+      $hives = @(Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21' } | ForEach-Object { 'Registry::HKEY_USERS\' + $_.PSChildName })
+      if ($hives.Count -eq 0) { $hives = @('Registry::HKEY_USERS\.DEFAULT') } else { $hives += 'Registry::HKEY_USERS\.DEFAULT' }
+      foreach ($h in $hives) { foreach ($e in $t) { $p = Join-Path $h $e[0]; if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -Path $p -Name $e[1] -Value $e[2] -Type $e[3] -Force -ErrorAction SilentlyContinue } }
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+    option: small-taskbar
+  - !writeStatus: {status: 'Dynamic RGB lighting is handled per-hive in start-extra (HKCU as System writes the wrong hive)'}

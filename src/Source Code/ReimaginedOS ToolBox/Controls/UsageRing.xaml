@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later -->
+<UserControl
+    x:Class="ReimaginedOS.ToolBox.Controls.UsageRing"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+    <Grid x:Name="Root" Width="104" Height="104">
+        <Ellipse x:Name="Track" Stroke="{ThemeResource MeterTrackBrush}" StrokeThickness="8" />
+        <Path x:Name="Arc" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="8"
+              StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock x:Name="ValueText" Text=" " Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
+            <TextBlock x:Name="LabelText" Style="{StaticResource SecondaryCaption}" HorizontalAlignment="Center" TextAlignment="Center" />
+        </StackPanel>
+    </Grid>
+</UserControl>

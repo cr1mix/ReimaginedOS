@@ -1,0 +1,18 @@
+---
+title: Hardware auto-tuning
+description: Detection, idle + load temperature baseline, chassis- and temperature-aware power policy, thermal guard with automatic rollback, verified Ryzen mobile Curve Optimizer. Undo with PostInstall\Repair-Tuning.
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'cr1mix hardware auto-tuning (detect, measure, tune, verify)'}
+  - !cmd:
+    command: mkdir "%ProgramData%\ReimaginedOS\Scripts" 2>nul & copy /y ".\Scripts\hardware-autotune.ps1" "%ProgramData%\ReimaginedOS\Scripts\" & copy /y ".\Scripts\throttlestop-apply.ps1" "%ProgramData%\ReimaginedOS\Scripts\" & copy /y ".\Scripts\benchmark-detect.ps1" "%ProgramData%\ReimaginedOS\Scripts\" & copy /y ".\Scripts\restore-tuning.ps1" "%ProgramData%\ReimaginedOS\Scripts\" & exit /b 0
+    runas: System
+    exeDir: true
+    timeout: 300000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Measuring temperatures and tuning (physical hardware only, about 3-4 minutes)'}
+  - !cmd:
+      command: powershell -NoProfile -ExecutionPolicy Bypass -File "%ProgramData%\ReimaginedOS\Scripts\hardware-autotune.ps1"
+      runas: System
+      timeout: 1800000
+      errorAction: Ignore

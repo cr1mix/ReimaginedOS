@@ -1,0 +1,50 @@
+---
+title: ReimaginedOS
+description: Windows performance, gaming and privacy playbook with explicit user choices
+privilege: TrustedInstaller
+actions:
+  - !cmd: {command: 'powershell -NoProfile -ExecutionPolicy Bypass -File ".\Scripts\backup-services.ps1"', runas: SYSTEM, exeDir: true, timeout: 120000, wait: true, errorAction: Ignore}
+  - !task: {path: 'Tasks\start.yml'}
+  - !task: {path: 'Tasks\stop-processes.yml'}
+  - !task: {path: 'Tasks\packages\appx.yml'}
+  - !task: {path: 'Tasks\packages\onedrive.yml'}
+  - !task: {path: 'Tasks\packages\xbox.yml', option: 'remove-xbox'}
+  - !task: {path: 'Tasks\packages\browsers.yml'}
+  - !task: {path: 'Tasks\packages\edge.yml', option: 'remove-edge'}
+  - !task: {path: 'Tasks\packages\runtimes.yml'}
+  - !task: {path: 'Tasks\packages\open-shell.yml'}
+  - !task: {path: 'Tasks\packages\remove-accessibility.yml', option: 'remove-accessibility'}
+  - !task: {path: 'Tasks\services\svc-light.yml', option: 'svc-light'}
+  - !task: {path: 'Tasks\services\svc-balanced.yml', option: 'svc-balanced'}
+  - !task: {path: 'Tasks\services\svc-extreme.yml', option: 'svc-extreme'}
+  - !task: {path: 'Tasks\services\choices.yml'}
+  - !task: {path: 'Tasks\services\disable.yml', option: 'svc-balanced'}
+  - !task: {path: 'Tasks\services\disable.yml', option: 'svc-extreme'}
+  - !task: {path: 'Tasks\services\extra-services.yml', option: 'svc-extreme'}
+  - !task: {path: 'Tasks\services\service-baseline.yml'}
+  - !task: {path: 'Tasks\services\disable-defender.yml', option: 'disable-defender'}
+  - !task: {path: 'Tasks\services\delete-defender.yml', option: 'delete-defender'}
+  - !task: {path: 'Tasks\services\restore-defender.yml', option: 'keep-defender'}
+  - !task: {path: 'Tasks\registry\registry.yml'}
+  - !task: {path: 'Tasks\registry\telemetry-hardening.yml'}
+  - !task: {path: 'Tasks\registry\ifeo-hardening.yml'}
+  - !task: {path: 'Tasks\registry\kernel-shell.yml'}
+  - !task: {path: 'Tasks\registry\advanced-privacy.yml'}
+  - !task: {path: 'Tasks\registry\boot-shutdown-speed.yml'}
+  - !task: {path: 'Tasks\registry\maintenance.yml', option: 'disable-maintenance'}
+  - !task: {path: 'Tasks\scripts.yml'}
+  - !task: {path: 'Tasks\scripts\disable-pnp.yml', option: 'cpu-max'}
+  - !task: {path: 'Tasks\boot-mitigations.yml', option: 'mitigations-off'}
+  - !task: {path: 'Tasks\security\kernel-protection.yml', option: 'mitigations-standard'}
+  - !task: {path: 'Tasks\scheduled-tasks.yml'}
+  - !task: {path: 'Tasks\scheduled-tasks-extra.yml', option: 'task-cleanup-full'}
+  - !task: {path: 'Tasks\optimize.yml', option: 'cpu-max'}
+  - !task: {path: 'Tasks\tuning\device-latency.yml', option: 'cpu-max'}
+  - !task: {path: 'Tasks\tuning\core-tuning.yml', option: 'cpu-max'}
+  - !task: {path: 'Tasks\tuning\cpu-automation.yml', option: 'cpu-max'}
+  - !task: {path: 'Tasks\tuning\throttlestop.yml', option: 'auto-tune-on'}
+  - !task: {path: 'Tasks\tuning\msi-mode.yml', option: 'msi-on'}
+  - !task: {path: 'Tasks\registry\mitigations-off.yml', option: 'mitigations-off'}
+  - !task: {path: 'Tasks\cleanup.yml'}
+  - !task: {path: 'Tasks\final.yml'}
+  - !task: {path: 'Tasks\security\boot-drivers.yml'}

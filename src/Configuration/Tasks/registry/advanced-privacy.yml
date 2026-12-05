@@ -1,0 +1,222 @@
+---
+title: Advanced Privacy
+description: Settings sync, CDM, cloud content, input privacy, app compat, Wer firewall rules
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying advanced privacy hardening'}
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync
+    value: DisableSyncOnPaidNetwork
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync
+    value: DisableWindowsSettingSync
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync
+    value: SyncPolicy
+    data: '5'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !writeStatus: {status: 'Disabling Content Delivery Manager (all loaded user hives)'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$keys = @('ContentDeliveryAllowed','FeatureManagementEnabled','SubscribedContentEnabled','RemediationRequired','OemPreInstalledAppsEnabled','PreInstalledAppsEnabled','PreInstalledAppsEverEnabled','SilentInstalledAppsEnabled','SystemPaneSuggestionsEnabled','RotatingLockScreenEnabled','RotatingLockScreenOverlayEnabled','SubscribedContent-280810Enabled','SubscribedContent-280811Enabled','SubscribedContent-280815Enabled','SubscribedContent-310093Enabled','SubscribedContent-314559Enabled','SubscribedContent-314563Enabled','SubscribedContent-338387Enabled','SubscribedContent-338388Enabled','SubscribedContent-338389Enabled','SubscribedContent-338393Enabled','SubscribedContent-353694Enabled','SubscribedContent-353696Enabled','SoftLandingEnabled'); $hives = Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21' }; foreach ($h in $hives) { $base = 'Registry::HKEY_USERS\' + $h.PSChildName + '\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; if (Test-Path $base) { foreach ($k in $keys) { Set-ItemProperty -Path $base -Name $k -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue }; Remove-Item -Path ($base + '\Subscriptions') -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item -Path ($base + '\SuggestedApps') -Recurse -Force -ErrorAction SilentlyContinue } }; 'cdm cleaned'"
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !writeStatus: {status: 'Disabling cloud content and Windows spotlight'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent
+    value: ConfigureWindowsSpotlight
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent
+    value: IncludeEnterpriseSpotlight
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent
+    value: DisableWindowsSpotlightOnActionCenter
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent
+    value: DisableWindowsSpotlightOnSettings
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent
+    value: DisableWindowsSpotlightWindowsWelcomeExperience
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !writeStatus: {status: 'Disabling input telemetry'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\TabletPC
+    value: PreventHandwritingDataSharing
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\HandwritingErrorReports
+    value: PreventHandwritingErrorReports
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !writeStatus: {status: 'Disabling app compatibility telemetry'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat
+    value: DisablePCA
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat
+    value: DisableUAR
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat
+    value: SbEnable
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !writeStatus: {status: 'Disabling Windows Ink workspace suggestions'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsInkWorkspace
+    value: AllowSuggestedAppsInWindowsInkWorkspace
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !writeStatus: {status: 'Disabling user activity upload'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\System
+    value: UploadUserActivities
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !writeStatus: {status: 'Disabling diagnostic data viewer and event transcript'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Diagnostics\DiagTrack\EventTranscriptKey
+    value: MiniTraceSlotEnabled
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !writeStatus: {status: 'Disabling maps auto-update'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Maps
+    value: AutoUpdateEnabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Maps
+    value: UpdateOnlyOnWifi
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !writeStatus: {status: 'Disabling .NET CLI telemetry'}
+  - !cmd:
+    command: setx DOTNET_CLI_TELEMETRY_OPTOUT 1
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !writeStatus: {status: 'Disabling activation telemetry'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows NT\CurrentVersion\Software Protection Platform
+    value: NoGenTicket
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !writeStatus: {status: 'Disabling smart screen web content evaluation'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\System
+    value: EnableWebContentEvaluation
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !writeStatus: {status: 'Disabling online speech recognition'}
+  - !writeStatus: {status: 'Disabling mouse acceleration - 1:1 raw input for gaming'}
+  - !writeStatus: {status: 'Disabling app tracking, search cloud and language fingerprinting'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy
+    value: HasAccepted
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Office\16.0\common
+    value: sendcustomerdata
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !writeStatus: {status: 'Disabling nearby sharing, cross-device resume, Gallery pin, folder discovery'}

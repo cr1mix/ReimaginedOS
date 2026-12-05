@@ -1,0 +1,840 @@
+---
+title: Network
+description: Network actions
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Optimizing network and TCP stack'}
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer
+    value: SvcHostSplitDisable
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\LanmanWorkstation
+    value: SvcHostSplitDisable
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\WcmSvc\wifinetworkmanager\config
+    value: AutoConnectAllowedOEM
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: remove-wifi
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient
+    value: EnableMulticast
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters
+    value: EnableConnFailover
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\NetBT\Parameters
+    value: EnableLMHOSTS
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient
+    value: DisableSmartProtocolReordering
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters
+    value: Size
+    data: 3
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters
+    value: SizReqBuf
+    data: 16384
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters
+    value: EnableOplocks
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters
+    value: DisableStrictNameChecking
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters
+    value: KeepConn
+    data: 60
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters
+    value: MaxCmds
+    data: 50
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters
+    value: EnableOplocks
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters
+    value: AutoShareWks
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Disabling NetBIOS over TCP/IP'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces' -ErrorAction SilentlyContinue | ForEach-Object { Set-ItemProperty -Path $_.PSPath -Name NetbiosOptions -Value 2 -Type DWord -ErrorAction SilentlyContinue }"
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Skipped per-interface TcpAckFrequency (gaming myth, increases CPU overhead)'}
+  - !writeStatus: {status: 'Disabling SMB bandwidth throttling and LLTD discovery'}
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters
+    value: DisableBandwidthThrottling
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\WcmSvc\GroupPolicy
+    value: fMinimizeConnections
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: remove-wifi
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters
+    value: EnableLLTDIO
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters
+    value: EnableRspndr
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\NDIS\Parameters
+    value: EnableNicAutoPowerSaverInSleepStudy
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Tuning TCP globals (latency-friendly)'}
+  - !cmd:
+    command: netsh int tcp set global timestamps=disabled & netsh int tcp set global fastopen=enabled & netsh int tcp set global fastopenfallback=enabled & netsh int tcp set global prr=enabled & netsh int tcp set global autotuninglevel=normal & netsh int tcp set global rss=enabled
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: cpu-max
+  - !cmd:
+    command: netsh int tcp set heuristics wsh=disabled & netsh int tcp set security mpp=disabled & netsh int tcp set security profiles=disabled & netsh int ipv4 set gl loopbacklargemtu=disabled
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\NetBT\Parameters
+    value: EnableLMHOSTS
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces
+    value: NetbiosOptions
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters
+    value: EnableMulticast
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !cmd:
+    command: ipconfig /flushdns
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Prioritizing game traffic (DSCP for top shooters)'}
+  - !powerShell:
+    command: |-
+      foreach ($g in @(('CS2','cs2.exe'),('Valorant','VALORANT-Win64-Shipping.exe'),('Fortnite','FortniteClient-Win64-Shipping.exe'),('CoD','cod.exe'),('Apex','r5apex_dx12.exe'),('Overwatch2','Overwatch.exe'),('LoL','League of Legends.exe'),('R6Siege','RainbowSix.exe'))) {
+        try { New-NetQosPolicy -Name $g[0] -AppPathNameMatchCondition $g[1] -DSCPAction 46 -Precedence 127 -ErrorAction SilentlyContinue | Out-Null } catch {}
+      }
+      Write-Output 'game QoS policies set'
+      exit 0
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: cpu-max
+  - !cmd:
+    command: netsh int tcp set supplemental internet congestionprovider=default & netsh int tcp set heuristics forcews=disabled
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: cpu-max
+  - !cmd:
+    command: netsh int tcp set global maxsynretransmissions=2 & netsh int tcp set global initialRto=2000
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: cpu-max
+  - !cmd:
+    command: netsh int udp set global uro=disabled & netsh int udp set global uso=enabled & netsh int ipv4 set global taskoffload=enabled & netsh int ipv4 set global defaultcurhoplimit=64 & netsh int ipv6 set global defaultcurhoplimit=64
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: cpu-max
+  - !cmd:
+    command: netsh interface teredo set state disabled
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: remove-xbox
+  - !writeStatus: {status: 'Tuning congestion window, tunneling and DNS cache'}
+  - !cmd:
+    command: netsh int tcp set supplemental template=custom icw=10 & netsh int tcp set supplemental template=custom rack=enabled taillossprobe=enabled & netsh int tcp set security mpp=disabled profiles=disabled & netsh interface isatap set state disabled & netsh interface 6to4 set state disabled
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: cpu-max
+  - !writeStatus: {status: 'Prioritizing game traffic (DSCP expedited forwarding per game)'}
+  - !powerShell:
+    command: |-
+      foreach ($g in @(@('CS2','cs2.exe'),@('Valorant','VALORANT-Win64-Shipping.exe'),@('Apex','r5apex_dx12.exe'),@('Fortnite','FortniteClient-Win64-Shipping.exe'),@('CoD','cod.exe'),@('Overwatch2','Overwatch.exe'),@('R6Siege','RainbowSix.exe'),@('Dota2','dota2.exe'),@('League','League of Legends.exe'),@('PUBG','TslGame.exe'),@('EFT','EscapeFromTarkov.exe'),@('Rust','RustClient.exe'),@('Minecraft','javaw.exe'),@('TheFinals','Discovery.exe'),@('Battlefield','BF2042.exe'))) { try { if (-not (Get-NetQosPolicy -Name $g[0] -ErrorAction SilentlyContinue)) { New-NetQosPolicy -Name $g[0] -AppPathNameMatchCondition $g[1] -DSCPAction 46 -Precedence 127 -ErrorAction SilentlyContinue } } catch {} }
+      exit 0
+    runas: System
+    timeout: 180000
+    wait: true
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters
+    value: DisableCoalescing
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WcmSvc\Local
+    value: fDisablePowerManagement
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WcmSvc\GroupPolicy
+    value: fDisablePowerManagement
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Remove-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters' -Name 'TcpTimedWaitDelay' -Force -ErrorAction SilentlyContinue"
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: cpu-max
+  - !writeStatus: {status: 'Adding QoS policies for gaming'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\CS2
+    value: Application Name
+    data: 'cs2.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\CS2
+    value: Percent Rate Limit
+    data: '0'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\CS2
+    value: DSCP Value
+    data: '46'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\CS2
+    value: Throttle Rate
+    data: '-1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Valorant
+    value: Application Name
+    data: 'valorant.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Valorant
+    value: Percent Rate Limit
+    data: '0'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Valorant
+    value: DSCP Value
+    data: '46'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Valorant
+    value: Throttle Rate
+    data: '-1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Fortnite
+    value: Application Name
+    data: 'fortniteclient-win64-shipping.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Fortnite
+    value: Percent Rate Limit
+    data: '0'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Fortnite
+    value: DSCP Value
+    data: '46'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Fortnite
+    value: Throttle Rate
+    data: '-1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Apex
+    value: Application Name
+    data: 'r5apex.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Apex
+    value: Percent Rate Limit
+    data: '0'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Apex
+    value: DSCP Value
+    data: '46'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Apex
+    value: Throttle Rate
+    data: '-1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\COD
+    value: Application Name
+    data: 'cod.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\COD
+    value: Percent Rate Limit
+    data: '0'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\COD
+    value: DSCP Value
+    data: '46'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\COD
+    value: Throttle Rate
+    data: '-1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Overwatch2
+    value: Application Name
+    data: 'Overwatch.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Overwatch2
+    value: Percent Rate Limit
+    data: '0'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Overwatch2
+    value: DSCP Value
+    data: '46'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Overwatch2
+    value: Throttle Rate
+    data: '-1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\RocketLeague
+    value: Application Name
+    data: 'RocketLeague.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\RocketLeague
+    value: Percent Rate Limit
+    data: '0'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\RocketLeague
+    value: DSCP Value
+    data: '46'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\RocketLeague
+    value: Throttle Rate
+    data: '-1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\LoL
+    value: Application Name
+    data: 'League of Legends.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\LoL
+    value: Percent Rate Limit
+    data: '0'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\LoL
+    value: DSCP Value
+    data: '46'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\LoL
+    value: Throttle Rate
+    data: '-1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Dota2
+    value: Application Name
+    data: 'dota2.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Dota2
+    value: Percent Rate Limit
+    data: '0'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Dota2
+    value: DSCP Value
+    data: '46'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Dota2
+    value: Throttle Rate
+    data: '-1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\PUBG
+    value: Application Name
+    data: 'TslGame.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\PUBG
+    value: Percent Rate Limit
+    data: '0'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\PUBG
+    value: DSCP Value
+    data: '46'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\PUBG
+    value: Throttle Rate
+    data: '-1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Rust
+    value: Application Name
+    data: 'RustClient.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Rust
+    value: Percent Rate Limit
+    data: '0'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Rust
+    value: DSCP Value
+    data: '46'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Rust
+    value: Throttle Rate
+    data: '-1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Siege
+    value: Application Name
+    data: 'RainbowSix.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Siege
+    value: Percent Rate Limit
+    data: '0'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Siege
+    value: DSCP Value
+    data: '46'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Siege
+    value: Throttle Rate
+    data: '-1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Tarkov
+    value: Application Name
+    data: 'EscapeFromTarkov.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Tarkov
+    value: Percent Rate Limit
+    data: '0'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Tarkov
+    value: DSCP Value
+    data: '46'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Tarkov
+    value: Throttle Rate
+    data: '-1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\GTA5
+    value: Application Name
+    data: 'GTA5.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\GTA5
+    value: Percent Rate Limit
+    data: '0'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\GTA5
+    value: DSCP Value
+    data: '46'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\GTA5
+    value: Throttle Rate
+    data: '-1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Roblox
+    value: Application Name
+    data: 'RobloxPlayerBeta.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Roblox
+    value: Percent Rate Limit
+    data: '0'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Roblox
+    value: DSCP Value
+    data: '46'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\QoS\Roblox
+    value: Throttle Rate
+    data: '-1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: cpu-max
+  - !writeStatus: {status: 'Completing QoS policy fields (protocol, ports, version)'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$q='HKLM:\SOFTWARE\Policies\Microsoft\Windows\QoS'; foreach ($p in @('CS2','Valorant','Fortnite','Apex','COD','Overwatch2','RocketLeague','LoL','Dota2','PUBG','Rust','Siege','Tarkov','GTA5','Roblox')) { $k = $q + '\' + $p; if (Test-Path $k) { $f = @(('Version','1.0'),('Protocol','*'),('Local Port','*'),('Local IP','*'),('Local IP Prefix Length','*'),('Remote Port','*'),('Remote IP','*'),('Remote IP Prefix Length','*')); foreach ($v in $f) { Set-ItemProperty -Path $k -Name $v[0] -Value $v[1] -Type String -Force -ErrorAction SilentlyContinue } } }"
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: cpu-max
+  - !writeStatus: {status: 'Disabling network adapter power management'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$phys = Get-NetAdapter -Physical -ErrorAction SilentlyContinue; foreach ($p in $phys) { @('ULPMode','EEE','EEELinkAdvertisement','AdvancedEEE','EnableGreenEthernet','EeePhyEnable','EnablePowerManagement','EnableSavePowerNow','PowerSaveMode','PowerSavingMode','SelectiveSuspend') | ForEach-Object { try { $prop = Get-NetAdapterAdvancedProperty -Name $p.Name -RegistryKeyword $_ -ErrorAction SilentlyContinue; if ($prop) { Set-NetAdapterAdvancedProperty -Name $p.Name -RegistryKeyword $_ -RegistryValue 0 -ErrorAction SilentlyContinue } } catch {} } }"
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+  - !writeStatus: {status: 'LLTD/RSPNDR discovery policies (all network profiles)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD
+    value: AllowLLTDIOOnDomain
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD
+    value: AllowLLTDIOOnPublicNet
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD
+    value: ProhibitLLTDIOOnPrivateNet
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD
+    value: AllowRspndrOnDomain
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD
+    value: AllowRspndrOnPublicNet
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD
+    value: ProhibitRspndrOnPrivateNet
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD
+    value: EnableLLTDIO
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD
+    value: EnableRspndr
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient
+    value: EnableMulticast
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters
+    value: DisableBandwidthThrottling
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore

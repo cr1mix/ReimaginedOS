@@ -1,0 +1,64 @@
+<!-- ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | Licensed under the GNU General Public License v3.0 or later - see LICENSE.txt -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RootNamespace>ReimaginedOS.ToolBox</RootNamespace>
+    <AssemblyName>reimaginedos_toolbox</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\toolbox.ico</ApplicationIcon>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishTrimmed>false</PublishTrimmed>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <Version>0.2.0</Version>
+    <Product>ReimaginedOS ToolBox</Product>
+    <Company>ReimaginedOS</Company>
+    <Copyright>Copyright (C) ReimaginedOS and cr1mix - GPLv3</Copyright>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackPostInstall>$(MSBuildThisFileDirectory)..\..\Executables\PostInstall</PackPostInstall>
+    <PackExtras>$(MSBuildThisFileDirectory)Extras</PackExtras>
+    <PackKernelScript>$(MSBuildThisFileDirectory)..\..\Executables\Scripts\restore-kernel-protection.ps1</PackKernelScript>
+    <PackImporter>$(MSBuildThisFileDirectory)Build\Import-Pack.ps1</PackImporter>
+    <PackOut>$(MSBuildThisFileDirectory)$(BaseIntermediateOutputPath)pack\</PackOut>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.7.250310001" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.1742" />
+    <PackageReference Include="System.Management" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\toolbox.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\logo.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Remove="Extras\**" />
+    <None Remove="Build\**" />
+    <PackInput Include="$(PackPostInstall)\**\*;$(PackExtras)\**\*;$(PackKernelScript);$(PackImporter)" />
+  </ItemGroup>
+
+  <Target Name="ImportPack" BeforeTargets="BeforeBuild" Inputs="@(PackInput)" Outputs="$(PackOut)pack.zip;$(PackOut)PackCatalog.g.cs">
+    <Exec Command="powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(PackImporter)&quot; -PostInstall &quot;$(PackPostInstall)&quot; -Extras &quot;$(PackExtras)&quot; -KernelScript &quot;$(PackKernelScript)&quot; -OutDir &quot;$(PackOut).&quot;" />
+  </Target>
+
+  <Target Name="AddPack" BeforeTargets="BeforeBuild" AfterTargets="ImportPack">
+    <ItemGroup>
+      <Compile Include="$(PackOut)PackCatalog.g.cs" />
+      <EmbeddedResource Include="$(PackOut)pack.zip" LogicalName="pack.zip" />
+    </ItemGroup>
+  </Target>
+</Project>

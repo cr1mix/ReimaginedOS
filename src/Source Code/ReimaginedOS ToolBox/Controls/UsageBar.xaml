@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later -->
+<UserControl
+    x:Class="ReimaginedOS.ToolBox.Controls.UsageBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+    <Grid Height="6" CornerRadius="3" Background="{ThemeResource MeterTrackBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="UsedColumn" Width="0*" />
+            <ColumnDefinition x:Name="FreeColumn" Width="1*" />
+        </Grid.ColumnDefinitions>
+        <Border x:Name="Used" CornerRadius="3" Background="{ThemeResource AccentFillColorDefaultBrush}" />
+        <Border x:Name="UsedWarn" CornerRadius="3" Background="{ThemeResource SystemFillColorCautionBrush}" Visibility="Collapsed" />
+    </Grid>
+</UserControl>

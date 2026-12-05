@@ -1,0 +1,1186 @@
+---
+title: Telemetry hardening
+description: 'Deep telemetry, diagnostics, maintenance, sync and location hardening (registry only, boot-safe)'
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Disabling telemetry event logs'}
+  - !cmd:
+    command: wevtutil sl Microsoft-Windows-DistributedCOM/Diagnostic /e:false
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+    option: block-telemetry
+  - !cmd:
+    command: wevtutil sl Microsoft-Windows-WLAN-AutoConfig/Diagnostic /e:false
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+    option: block-telemetry
+  - !cmd:
+    command: wevtutil sl Microsoft-Windows-Bluetooth-BthLECompat/Diagnostic /e:false
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+    option: block-telemetry
+  - !cmd:
+    command: wevtutil sl Microsoft-Windows-NlaSvc/Diagnostic /e:false
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+    option: block-telemetry
+  - !cmd:
+    command: wevtutil sl Microsoft-Windows-GroupPolicy/Diagnostic /e:false
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+    option: block-telemetry
+  - !writeStatus: {status: 'Applying deep telemetry hardening'}
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\ScheduledDiagnostics
+    value: EnabledExecution
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\ScriptedDiagnostics
+    value: EnableDiagnostics
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\ScriptedDiagnosticsProvider\Policy
+    value: EnableQueryRemoteServer
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{9c5a40da-b965-4fc3-8781-88dd50a6299d}
+    value: ScenarioExecutionEnabled
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\SQMClient\Windows
+    value: CEIPEnable
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Wow6432Node\Policies\Microsoft\AppV\CEIP
+    value: CEIPEnable
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\PCHealth\ErrorReporting
+    value: DoReport
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment
+    value: DOTNET_TRY_CLI_TELEMETRY_OPTOUT
+    data: '1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment
+    value: CLOUDSDK_CORE_DISABLE_PROMPTS
+    data: '1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment
+    value: DOCKER_CLI_TELEMETRY_OPTOUT
+    data: '1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment
+    value: VS_TELEMETRY_OPT_OUT
+    data: '1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors
+    value: DisableLocation
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors
+    value: DisableWindowsLocationProvider
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors
+    value: DisableLocationScripting
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors
+    value: DisableSensors
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\System
+    value: AllowLocation
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\lfsvc\Service\Configuration
+    value: Status
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}
+    value: SensorPermissionState
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\Maps
+    value: AutoUpdateEnabled
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\System
+    value: EnableActivityFeed
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\System
+    value: PublishUserActivities
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\Software\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsRunInBackground
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync
+    value: DisableSettingSync
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync
+    value: DisableSettingSyncUserOverride
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: ConnectedSearchUseWeb
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: AllowSearchToUseLocation
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: AllowCortanaAboveLock
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: AllowCortanaInAAD
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: AllowCortanaInAADPathOOBE
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat
+    value: DisableAPISamping
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: DisableWebSearch
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot
+    value: TurnOffWindowsCopilot
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: remove-ai
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Communications
+    value: ConfigureChatAutoInstall
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: remove-teams
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications
+    value: NoCloudApplicationNotification
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\PolicyManager\default\NewsAndInterests\AllowNewsAndInterests
+    value: AllowNewsAndInterests
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Dsh
+    value: AllowNewsAndInterests
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SearchIndexer.exe\PerfOptions
+    value: CpuPriorityClass
+    data: '5'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: CoalescingTimerInterval
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: EnergyEstimationEnabled
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: PerfCalculateActualUtilization
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: EventProcessorEnabled
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: ThermalTelemetryVerbosity
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: SleepstudyAccountingEnabled
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: CoalescingFlushInterval
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: DeepIoCoalescingEnabled
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: FxAccountingTelemetryDisabled
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: MSDisabled
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: DisableIdleStatesAtBoot
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+    value: DisableAutomaticRestartSignOn
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Wow6432Node\Policies\Microsoft\Windows\Kernel DMA Protection
+    value: DeviceEnumerationPolicy
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SoftwareProtectionPlatform
+    value: InactivityShutdownDelay
+    data: '4294967295'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+
+
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Wdf
+    value: WdfGlobalLogsDisabled
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Wdf
+    value: WdfGlobalSleepStudyDisabled
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\WMI\Autologger\Diaglog
+    value: Start
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\WMI\Autologger\CloudExperienceHostOOBE
+    value: Start
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat
+    value: AITEnable
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat
+    value: DisableInventory
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat
+    value: DisableAPISampling
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\VSCode
+    value: TelemetryLevel
+    data: 'off'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\VSCode
+    value: EnableFeedback
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !writeStatus: {status: 'Hardening app-compat telemetry, MDM, autorun and WinRM'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat
+    value: DisableApplicationFootprint
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat
+    value: DisableInstallTracing
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat
+    value: DisableWin32AppBackup
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\VisualStudio\SQM
+    value: OptIn
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+    value: NoAutorun
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\MDM
+    value: DisableRegistration
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Lsa
+    value: NoLMHash
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\WinRM\Client
+    value: AllowBasic
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\FindMyDevice
+    value: AllowFindMyDevice
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !writeStatus: {status: 'Denying extra app-capability access (voice, sync, graphics capture)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsActivateWithVoice
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsActivateWithVoiceAboveLock
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsSyncWithDevices
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessGraphicsCaptureProgrammatic
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessGraphicsCaptureWithoutBorder
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !writeStatus: {status: 'Denying app access to personal data (account, contacts, location, comms)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessAccountInfo
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessCalendar
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessCallHistory
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessContacts
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessEmail
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessGazeInput
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessMessaging
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessLocation
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessMotion
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessNotifications
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessPhone
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessTasks
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsGetDiagnosticInfo
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !writeStatus: {status: 'Denying app access to sensors, radios and system data'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessActivity
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessAppDiagnostics
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessBackgroundSpatialPerception
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessBluetooth
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessBluetoothSync
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessCellularData
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessEyeTracker
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessHumanInterfaceDevice
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessHumanPresence
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessRadios
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessSpatialPerception
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessTextAndImageGeneration
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessTrustedDevices
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessUserAccountInformation
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessUserDataTasks
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessUserNotificationListener
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+    value: LetAppsAccessVoiceActivation
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !writeStatus: {status: 'Mirroring consent denies to DeviceAccess (per-capability GUIDs, all hives)'}
+  - !powerShell:
+    command: |-
+      try {
+        $allowCaps = @('webcam','microphone')
+        $skipCaps = @('radios','bluetoothSync','bluetooth','wifiData','cellularData','wifiDirect','nearShareLegacy','otherDevices')
+        $discoveredCaps = @()
+        try { $discoveredCaps = Get-ChildItem -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore' -ErrorAction SilentlyContinue | ForEach-Object { $_.PSChildName } } catch {}
+        $knownCaps = @('userAccountInformation','contacts','appointments','phoneCall','phoneCallHistory','email','userDataTasks','voiceActivation','userNotificationListener','chat','appDiagnostics','automaticFileDownloads','documentsLibrary','downloadsFolder','musicLibrary','picturesLibrary','videosLibrary','broadFileSystemAccess','generativeAi','credentialAccess','location','activity','humanPresence','eyeTracker','gazeInput','sensors.custom','phoneCallHistoryPublic','sms','textAndImageGeneration','screenshotsAndScreenRecording','screenshotBorders','passkeys','voipCall')
+        $allCaps = @($discoveredCaps + $knownCaps | Sort-Object -Unique)
+        $denyCaps = @($allCaps | Where-Object { $_ -notin $allowCaps -and $_ -notin $skipCaps })
+        $capToGuids = @{}
+        try {
+          Get-ChildItem -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\CapabilityMappings' -ErrorAction SilentlyContinue | ForEach-Object {
+            $capName = $_.PSChildName
+            $guids = @(Get-ChildItem -Path $_.PSPath -ErrorAction SilentlyContinue | ForEach-Object { $_.PSChildName } | Where-Object { $_ -match '^\{[0-9A-Fa-f-]+\}$' })
+            if ($guids.Count -gt 0) { $capToGuids[$capName] = $guids }
+          }
+        } catch {}
+        $roots = @('HKLM:\SOFTWARE')
+        try {
+          if (Test-Path 'Registry::HKEY_USERS\.DEFAULT\SOFTWARE') { $roots += 'Registry::HKEY_USERS\.DEFAULT\SOFTWARE' }
+          Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21-' -and $_.PSChildName -notmatch '_Classes$' } | ForEach-Object { $roots += ('Registry::HKEY_USERS\' + $_.PSChildName + '\SOFTWARE') }
+        } catch {}
+        foreach ($rb in ($roots | Select-Object -Unique)) {
+          $csBase = Join-Path $rb 'Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore'
+          $daBase = Join-Path $rb 'Microsoft\Windows\CurrentVersion\DeviceAccess\Global'
+          foreach ($c in $denyCaps) {
+            try {
+              $cp = Join-Path $csBase $c
+              if (-not (Test-Path -LiteralPath $cp)) { New-Item -Path $cp -Force -ErrorAction SilentlyContinue | Out-Null }
+              Set-ItemProperty -Path $cp -Name 'Value' -Value 'Deny' -Type String -Force -ErrorAction SilentlyContinue
+              $np = Join-Path $cp 'NonPackaged'
+              if (-not (Test-Path -LiteralPath $np)) { New-Item -Path $np -Force -ErrorAction SilentlyContinue | Out-Null }
+              Set-ItemProperty -Path $np -Name 'Value' -Value 'Deny' -Type String -Force -ErrorAction SilentlyContinue
+            } catch {}
+            if ($capToGuids.ContainsKey($c)) {
+              foreach ($g in $capToGuids[$c]) {
+                try {
+                  $gp = Join-Path $daBase $g
+                  if (-not (Test-Path -LiteralPath $gp)) { New-Item -Path $gp -Force -ErrorAction SilentlyContinue | Out-Null }
+                  Set-ItemProperty -Path $gp -Name 'Value' -Value 'Deny' -Type String -Force -ErrorAction SilentlyContinue
+                } catch {}
+              }
+            }
+          }
+          foreach ($c in $allowCaps) {
+            try {
+              $cp = Join-Path $csBase $c
+              if (-not (Test-Path -LiteralPath $cp)) { New-Item -Path $cp -Force -ErrorAction SilentlyContinue | Out-Null }
+              Set-ItemProperty -Path $cp -Name 'Value' -Value 'Allow' -Type String -Force -ErrorAction SilentlyContinue
+            } catch {}
+            if ($capToGuids.ContainsKey($c)) {
+              foreach ($g in $capToGuids[$c]) {
+                try {
+                  $gp = Join-Path $daBase $g
+                  if (-not (Test-Path -LiteralPath $gp)) { New-Item -Path $gp -Force -ErrorAction SilentlyContinue | Out-Null }
+                  Set-ItemProperty -Path $gp -Name 'Value' -Value 'Allow' -Type String -Force -ErrorAction SilentlyContinue
+                } catch {}
+              }
+            }
+          }
+        }
+        try { Restart-Service -Name 'camsvc' -Force -ErrorAction SilentlyContinue } catch {}
+        Write-Output 'consent mirrored to DeviceAccess (mic/cam allowed, rest denied)'
+      } catch { Write-Output 'consent mirror skipped' }
+      exit 0
+    runas: System
+    timeout: 180000
+    errorAction: Ignore
+    option: block-telemetry
+  - !writeStatus: {status: 'Disabling .NET CLI telemetry'}
+  - !cmd:
+    command: setx DOTNET_CLI_TELEMETRY_OPTOUT 1 /M
+    runas: System
+    timeout: 30000
+    errorAction: Ignore
+    option: block-telemetry
+  - !writeStatus: {status: 'Search privacy extras + typing data collection off'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: AllowCloudSearch
+    data: 2
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: PreventRemoteQueries
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: AlwaysUseAutoLangDetection
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Search
+    value: CortanaInAmbientMode
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: PreventUnwantedAddIns
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\UIPI
+    value: EnableMessageSQM
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Input\Settings
+    value: DisablePersonalizationGTKM
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: PreventIndexingOutlook
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: DisableRemovableDriveIndexing
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !writeStatus: {status: 'Finishing location-service disable (config + triggers)'}
+  - !powerShell:
+    command: |-
+      try {
+        Stop-Service -Name 'lfsvc' -Force -ErrorAction SilentlyContinue
+        $t = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-11D4-AE90-0060B0CBAEFD}'
+        if (Test-Path -LiteralPath $t) { Set-ItemProperty -LiteralPath $t -Name 'SensorPermissionState' -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue }
+        if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\lfsvc\Service\Configuration')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\lfsvc\Service\Configuration' -Force -ErrorAction SilentlyContinue | Out-Null }
+        Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\lfsvc\Service\Configuration' -Name 'Status' -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\lfsvc\TriggerInfo' -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Output 'lfsvc finished'
+      } catch { Write-Output 'lfsvc finish skipped' }
+      exit 0
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\Global\Startup
+    value: SendTelemetryData
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\NVIDIA Corporation\Global\FTS
+    value: EnableRID44231
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\NVIDIA Corporation\Global\FTS
+    value: EnableRID64640
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\NVIDIA Corporation\Global\FTS
+    value: EnableRID66610
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: ConnectedSearchPrivacy
+    data: 3
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: ConnectedSearchUseWebOverMeteredConnections
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: EnableDynamicContentInWSB
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Speech_OneCore\Preferences
+    value: VoiceActivationEnableAboveLockscreen
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\TabletTip\1.7
+    value: EnableAutocorrection
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\TabletTip\1.7
+    value: EnableSpellchecking
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\TabletTip\1.7
+    value: EnableTextPrediction
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\TabletTip\1.7
+    value: EnablePredictionSpaceInsertion
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\TabletTip\1.7
+    value: EnableDoubleTapSpace
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Input\Settings
+    value: InsightsEnabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Input\Settings
+    value: EnableHwkbTextPrediction
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Input\Settings
+    value: EnableHwkbAutocorrection
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Input\Settings
+    value: MultilingualEnabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: block-telemetry

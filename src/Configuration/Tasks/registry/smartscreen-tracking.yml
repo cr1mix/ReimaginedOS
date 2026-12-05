@@ -1,0 +1,97 @@
+---
+title: SmartScreen and tracking
+description: ReimaginedOS SmartScreen / Maps / tracking policies (option max-privacy)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying SmartScreen and tracking policies'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\System
+    value: EnableSmartScreen
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\System
+    value: ShellSmartScreenLevel
+    data: Warn
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer
+    value: SmartScreenEnabled
+    data: Off
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Attachments
+    value: ScanWithAntiVirus
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppHost
+    value: Enabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppHost
+    value: PreventOverride
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer
+    value: SettingsPageVisibility
+    data: 'hide:windowsdefender'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Maps
+    value: AllowUntriggeredNetworkTrafficOnSettingsPage
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Maps
+    value: AutoDownloadAndUpdateMapData
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'SmartScreen launcher (blocked only when Defender is disabled)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\smartscreen.exe
+    value: Debugger
+    data: '%SYSTEMROOT%\System32\taskkill.exe'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+    option: disable-defender
+  - !cmd:
+    command: taskkill /f /im smartscreen.exe
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
+    option: disable-defender

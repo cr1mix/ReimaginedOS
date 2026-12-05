@@ -1,0 +1,321 @@
+---
+title: Privacy Hard
+description: ReimaginedOS maximum privacy hardening (option max-privacy)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying maximum privacy hardening'}
+
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\AppV\Client
+    value: Enabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Start
+    value: HideHibernate
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Start
+    value: HideSleep
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\PolicyManager\default\NewsAndInterests\AllowNewsAndInterests
+    value: value
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\userNotificationListener
+    value: Value
+    data: 'Deny'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\credentialAccess
+    value: Value
+    data: 'Deny'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\downloadsFolder
+    value: Value
+    data: 'Deny'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\musicLibrary
+    value: Value
+    data: 'Deny'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Channels\Microsoft-Windows-Superfetch/Main
+    value: Enable
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Channels\Microsoft-Windows-Superfetch/PfApLog
+    value: Enable
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Channels\Microsoft-Windows-Superfetch/StoreLog
+    value: Enable
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\AppV\Client
+    value: Enabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\UEV\Agent\Configuration
+    value: SyncEnabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\DWM
+    value: DisallowAnimations
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\FileHistory
+    value: Disabled
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Kernel DMA Protection
+    value: DeviceEnumerationPolicy
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\ScPnP
+    value: EnableScPnP
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync
+    value: DisableCredentialsSettingSync
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync
+    value: DisablePersonalizationSettingSync
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\Software\Policies\Microsoft\Windows\System
+    value: HiberbootEnabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\UEV\Agent
+    value: Enabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Wow6432Node\Microsoft\VSCommon\15.0\SQM
+    value: OptIn
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SOFTWARE\Wow6432Node\Policies\Microsoft\DeviceHealthAttestationService
+    value: EnableDeviceHealthAttestationService
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Lsa
+    value: RestrictAnonymous
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters
+    value: RestrictNullSessAccess
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment
+    value: POWERSHELL_TELEMETRY_OPTOUT
+    data: '1'
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+
+  - !registryValue:
+    path: HKLM\System\CurrentControlSet\Control\WMI\Autologger\WiFiSession
+    value: Start
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Disabling biometric enrollment (Hello/fingerprint policies)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Biometrics
+    value: Enabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Wow6432Node\Policies\Microsoft\Biometrics
+    value: Enabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !writeStatus: {status: 'Disabling typing prediction and autocorrect data (input latency pack)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Input\Settings
+    value: BluebirdDTWMultiplier
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Input\Settings
+    value: DynamicAutocorrectionAllowed
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\TabletTip\1.7
+    value: EnableAutocorrection
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\TabletTip\1.7
+    value: EnableSpellchecking
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\TabletTip\1.7
+    value: EnableTextPrediction
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Input\Settings
+    value: InsightsEnabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Input\Settings
+    value: EnableHwkbTextPrediction
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Input\Settings
+    value: EnableHwkbAutocorrection
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Input\Settings
+    value: MultilingualEnabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKU\.DEFAULT\Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers
+    value: DisableAutoplay
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync
+    value: DisableSettingSync
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync
+    value: DisableWebBrowserSettingSync
+    data: '2'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore

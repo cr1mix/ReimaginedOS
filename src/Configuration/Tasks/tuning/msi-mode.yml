@@ -1,0 +1,12 @@
+---
+title: MSI Mode
+description: Enable Message Signaled Interrupts (MSI) on PCI/USB devices for lower DPC latency.
+privilege: Admin
+actions:
+  - !writeStatus: {status: 'Enabling MSI interrupt mode'}
+  - !cmd:
+      command: powershell -NoProfile -ExecutionPolicy Bypass -File ".\msi-mode.ps1"
+      runas: System
+      exeDir: true
+      timeout: 300000
+      errorAction: Ignore

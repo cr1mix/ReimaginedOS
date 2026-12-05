@@ -1,0 +1,107 @@
+---
+title: Extra Services
+description: Extreme-only service debloat (runs on svc-extreme via main.yml). May break file sharing (server), SSTP VPN, RDP, Phone Link, smart cards, EFS-encrypted files, hotspot sharing. Shell, notification, capture, TRIM, ISO, NAS and BitLocker services are never touched (they only start on demand - disabling them saved nothing and broke things)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Extreme: disabling extra services'}
+  - !service: {name: 'jhi_service', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'lms', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'rzactionsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'lghubupdaterservice', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'logi_lamparray', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'ibtsiva', operation: change, startup: 4, errorAction: Ignore, option: remove-bt}
+  - !service: {name: 'cortexlauncherservice', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'dsaupdateservice', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'hapticservice', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'vwifibus', operation: change, startup: 4, errorAction: Ignore, option: remove-wifi}
+  - !service: {name: 'vwififlt', operation: change, startup: 4, errorAction: Ignore, option: remove-wifi}
+  - !service: {name: 'vwifimp', operation: change, startup: 4, errorAction: Ignore, option: remove-wifi}
+  - !service: {name: 'appvvemgr', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'hidir', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'usbcir', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'rdpbus', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'synth3dvsc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'aueplauncher', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WebClient', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'FDResPub', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'upnphost', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'ADPSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'AppMgmt', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'dcsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'DmEnrollmentSvc', operation: change, startup: 4, errorAction: Ignore}
+
+  - !service: {name: 'lltdsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'NaturalAuthentication', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'PerfHost', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'pla', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'sstpsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WFDSConMgrSvc', operation: change, startup: 4, errorAction: Ignore, option: remove-wifi}
+  - !service: {name: 'wlpasvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'logi_lamparray_service', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'SCardSvr', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'ScDeviceEnum', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'EFS', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'srv', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'wcnfs', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'sgrmbroker', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'PNRPAutoReg', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'RpcLocator', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'smphost', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'SNMPTrap', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'ssh-agent', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WiaRpc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'wcncsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'TieringEngineService', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'UevAgentService', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'workfolderssvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WidgetUserService', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'SharedPC', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'scfilter', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'RDPDR', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'RdpVideominiport', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'terminpt', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'TsUsbFlt', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'TsUsbGD', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'tsusbhub', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'bowser', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'lltdio', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'rspndr', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'MsLldp', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'NdisCap', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'Filetrace', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'VerifierExt', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'buttonconverter', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'circlass', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'CSC', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'amdfendr', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'amdfendrmgr', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'wuqisvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'LocalKdc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'refsdedupsvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'hpatchmon', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'McmSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'WManSvc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'MSRDC-Infrastructure', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'lmhosts', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'serial', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'serenum', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'sermouse', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'fdc', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'flpydisk', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'sfloppy', operation: change, startup: 4, errorAction: Ignore}
+
+  - !writeStatus: {status: 'Extreme: disabling RDP, VPN, backup, biometrics, network discovery'}
+  - !service: {name: 'LanmanServer', operation: change, startup: 4, errorAction: Ignore}
+  - !writeStatus: {status: 'Extreme: disabling per-user service instances (24H2 suffixed instances)'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$bases = @('OneSyncSvc','MessagingService','PimIndexMaintenanceSvc','BcastDVRUserService','UserDataSvc','UserDataService','GraphicsPerfSvc','OneCoreSvcInstanceSvc','SmsRouterSvc'); Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services' -ErrorAction SilentlyContinue | Where-Object { $n = $_.PSChildName; (@($bases | Where-Object { $n -like ($_ + '_*') })).Count -gt 0 } | ForEach-Object { Set-ItemProperty -LiteralPath $_.PSPath -Name Start -Value 4 -Type DWord -Force -ErrorAction SilentlyContinue }; 'per-user instances disabled'"
+    runas: System
+    timeout: 120000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Extreme: consolidating svchost (fewer processes, Xbox excluded - GipSvc breaks split)'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -File ".\Scripts\consolidate-svchost.ps1"
+    runas: System
+    exeDir: true
+    timeout: 180000
+    errorAction: Ignore

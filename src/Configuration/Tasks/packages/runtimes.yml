@@ -1,0 +1,13 @@
+---
+title: Runtimes
+description: Runtimes actions
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Installing Visual C++ runtimes (2005-2026)'}
+  - !run:
+    exe: Runtimes\install_all.bat
+    exeDir: true
+    runas: System
+    timeout: 1800000
+    errorAction: Ignore
+    option: install-runtimes

@@ -1,0 +1,227 @@
+---
+title: Scheduled Tasks Extra
+description: 'Disabling unnecessary scheduled tasks (gaming/extreme presets)'
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Disabling unnecessary scheduled tasks'}
+  - !scheduledTask:
+    path: \Microsoft\Windows\ApplicationExperience\StartupAppTask
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\CrossDevice\CleanupResumeTimelineData
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\SystemUptime\Resume on Boot
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\ApplicationData\DsSvcCleanup
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\Workplace Join\Automatic-Device-Join
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\CloudExperienceHost\CreateObjectTask
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\FileHistory\File History (maintenance mode)
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\Maintenance\WinSAT
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\Maps\MapsUpdateTask
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\MemoryDiagnostic\ProcessMemoryDiagnosticEvents
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\MemoryDiagnostic\RunFullMemoryDiagnostic
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\NetTrace\GatherNetworkInfo
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\Power Efficiency Diagnostics\AnalyzeSystem
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\RetailDemo\CleanupOfflineContent
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\Shell\FamilySafetyMonitor
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\Shell\FamilySafetyRefreshTask
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\Speech\SpeechModelTask
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\Windows Media Sharing\UpdateLibrary
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\Windows\Work Folders\Work Folders Maintenance
+    operation: disable
+    errorAction: Ignore
+  - !scheduledTask:
+    path: \Microsoft\XblGameSave\XblGameSaveTask
+    operation: disable
+    option: remove-xbox
+    errorAction: Ignore
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\StartOobeAppsScan_LicenseAccepted', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Diagnosis\UnexpectedCodepath', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Data Integrity Scan\Data Integrity Check And Scan', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SettingSync\BackgroundUploadTask', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\AccountHealth\RecoverabilityToastTask', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Hotpatch\Monitoring', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\MemoryDiagnostic\AutomaticOfflineMemoryDiagnostic', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\PerformanceTrace\RequestTrace', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\PerformanceTrace\WhesvcToast', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsAI\ClickToDo\ModelCachingIdle', operation: disable, option: remove-ai, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsAI\ClickToDo\ModelCachingLimit', operation: disable, option: remove-ai, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsAI\ClickToDo\ModelCachingUpdate', operation: disable, option: remove-ai, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Sustainability\PowerGridForecastTask', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsUpdate\Scheduled Start', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsUpdate\Scheduled Start With Network', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsUpdate\AUScheduledInstall', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsUpdate\AUSessionConnect', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsUpdate\Automatic App Update', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsUpdate\RUXIM\PLUGScheduler', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsUpdate\sih', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsUpdate\sihboot', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsUpdate\sihpostreboot', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WaaSMedic\PerformRemediation', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Report policies', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Schedule Maintenance Work', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Schedule Scan', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Schedule Scan Static Task', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Schedule Wake To Work', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Schedule Work', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\UIEOrchestrator', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\UpdateModelTask', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Start Oobe Expedite Work', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\StartOobeAppsScan_OobeAppReady', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\StartOobeAppsScan', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\StartOobeAppsScanAfterUpdate', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\UUS Failover Task', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\AC Power Download', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\AC Power Install', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Backup Scan', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Battery Saver Deferred Install', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Driver Install', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Maintenance Install', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\MusUx_LogonUpdateResults', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\MusUx_UpdateInterval', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Policy Install', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Reboot', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Reboot_AC', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Reboot_Battery', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Refresh Settings', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Resume On Boot', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Schedule Retry Scan', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\USO_Broker_Display', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\USO_UxBroker_Display', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\USO_UxBroker_ReadyToReboot', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Universal Orchestrator Start', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\Universal Orchestrator Idle Start', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\WakeToWork', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\OobeExpedite', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\UpdateAssistant', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\UpdateAssistantAllUsersRun', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\UpdateAssistantCalendarRun', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\UpdateAssistantWakeupRun', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !powerShell:
+    command: |-
+      try {
+        $uo = Join-Path $env:SystemRoot 'System32\Tasks\Microsoft\Windows\UpdateOrchestrator'
+        if (Test-Path -LiteralPath $uo) {
+          Get-ChildItem -LiteralPath $uo -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(MusUx|UpdateAssistant|Reboot|USO|StartOobe|OobeExpedite|WakeToWork|Universal Orchestrator)' } | ForEach-Object {
+            try {
+              & takeown.exe /F $_.FullName 2>&1 | Out-Null
+              & icacls.exe $_.FullName /grant 'administrators:F' /C /Q 2>&1 | Out-Null
+              Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop
+              Write-Output ('update task file deleted: ' + $_.Name)
+            } catch {}
+          }
+        } else { Write-Output 'no UpdateOrchestrator task dir' }
+      } catch { Write-Output 'update task file sweep skipped' }
+      exit 0
+    runas: System
+    timeout: 180000
+    wait: true
+    errorAction: Ignore
+    option: disable-wu
+  - !scheduledTask: {path: '\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticResolver', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Printing\PrinterCleanupTask', operation: disable, option: remove-printing, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Printing\PrintJobCleanupTask', operation: disable, option: remove-printing, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Printing\EduPrintProv', operation: disable, option: remove-printing, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\ExploitGuard\ExploitGuard MDM policy Refresh', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\MicrosoftEdgeUpdateTaskMachineCore', operation: delete, option: remove-edge, errorAction: Ignore}
+  - !scheduledTask: {path: '\MicrosoftEdgeUpdateTaskMachineUA', operation: delete, option: remove-edge, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Application Experience\MareBackup', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\CertificateServicesClient\AikCertEnrollTask', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\CertificateServicesClient\KeyPreGenTask', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\DiskCleanup\SilentCleanup', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\DiskFootprint\StorageSense', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Defrag\ScheduledDefrag', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SoftwareProtectionPlatform\SvcRestartTaskLogon', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SoftwareProtectionPlatform\SvcRestartTaskNetwork', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Clip\License Validation', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsBackup\ConfigNotification', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsBackup\AutomaticBackup', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Power Efficiency Diagnostics\AnalyzeSystem', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\User Profile Service\HiveUploadTask', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SideShow\AutoWake', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SideShow\GadgetManager', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SideShow\SessionAgent', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SideShow\SystemDataProviders', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Ras\MobilityManager', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\NetCfg\BindingWorkItemQueueHandler', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\MUI\LPRemove', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Mobile Broadband Accounts\MNO Metadata Parser', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SpacePort\SpaceAgentTask', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Storage Tiers Management\Storage Tiers Management Initialization', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Task Manager\Interactive', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\PI\Sqm-Tasks', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\International\Synchronize Language Settings', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Security\Pwdless\IntelligentPwdlessTask', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Shell\IndexerAutomaticMaintenance', operation: disable, option: no-search, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SysMain\ResPriStaticDbSync', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SysMain\WsSwapAssessmentTask', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WinINet\CacheTask', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Windows Filtering Platform\BfeOnServiceStartTypeChange', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\UpdateOrchestrator\USO_UxBroker', operation: disable, option: disable-wu, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Windows Defender\Windows Defender Cache Maintenance', operation: disable, option: disable-defender, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Windows Defender\Windows Defender Cleanup', operation: disable, option: disable-defender, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Windows Defender\Windows Defender Scheduled Scan', operation: disable, option: disable-defender, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Windows Defender\Windows Defender Verification', operation: disable, option: disable-defender, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Windows Defender\Windows Defender Cache Maintenance', operation: enable, option: keep-defender, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Windows Defender\Windows Defender Cleanup', operation: enable, option: keep-defender, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Windows Defender\Windows Defender Scheduled Scan', operation: enable, option: keep-defender, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\.NET Framework\.NET Framework NGEN v4.0.30319', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\.NET Framework\.NET Framework NGEN v4.0.30319 64', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\.NET Framework\.NET Framework NGEN v4.0.30319 Critical', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\.NET Framework\.NET Framework NGEN v4.0.30319 64 Critical', operation: disable, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Windows Defender\Windows Defender Verification', operation: enable, option: keep-defender, errorAction: Ignore}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Disable-ScheduledTask -TaskPath '\Microsoft\Windows\AppxDeploymentClient' -TaskName 'UCPD velocity' -ErrorAction SilentlyContinue | Out-Null"
+    runas: System
+    timeout: 300000
+    errorAction: Ignore

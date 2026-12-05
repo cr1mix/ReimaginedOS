@@ -1,0 +1,147 @@
+﻿---
+title: Multi-user tweaks
+description: Per-user privacy, telemetry, search and UX tweaks applied to every profile
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying per-user privacy and UX tweaks to all profiles'}
+  - !powerShell:
+    command: '& .\Scripts\apply-user-tweaks.ps1'
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $p = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System'
+      if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+      Set-ItemProperty -Path $p -Name 'DisableOneDriveFileSync' -Value 1 -Type DWord -Force
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $p = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent'
+      if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+      Set-ItemProperty -Path $p -Name 'DisableSoftLanding' -Value 1 -Type DWord -Force
+      Set-ItemProperty -Path $p -Name 'DisableWindowsSpotlightFeatures' -Value 1 -Type DWord -Force
+      Set-ItemProperty -Path $p -Name 'DisableCloudOptimizedContent' -Value 1 -Type DWord -Force
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $p = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection'
+      if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+      Set-ItemProperty -Path $p -Name 'AllowTelemetry' -Value 0 -Type DWord -Force
+      Set-ItemProperty -Path $p -Name 'DisableTelemetry' -Value 1 -Type DWord -Force
+      Set-ItemProperty -Path $p -Name 'DoNotShowFeedbackNotifications' -Value 1 -Type DWord -Force
+      Set-ItemProperty -Path $p -Name 'AllowDeviceNameInTelemetry' -Value 0 -Type DWord -Force
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $p = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Diagnostics\DiagTrack'
+      if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+      Set-ItemProperty -Path $p -Name 'DiagTrackAllowed' -Value 0 -Type DWord -Force
+      $p2 = 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\System'
+      if (-not (Test-Path $p2)) { New-Item -Path $p2 -Force | Out-Null }
+      Set-ItemProperty -Path $p2 -Name 'AllowTelemetry' -Value 0 -Type DWord -Force
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $p = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo'
+      if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+      Set-ItemProperty -Path $p -Name 'DisabledByGroupPolicy' -Value 1 -Type DWord -Force
+      $p2 = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AdvertisingInfo'
+      if (-not (Test-Path $p2)) { New-Item -Path $p2 -Force | Out-Null }
+      Set-ItemProperty -Path $p2 -Name 'Enabled' -Value 0 -Type DWord -Force
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $p = 'HKLM:\SOFTWARE\Policies\Microsoft\Office\16.0\common\Privacy'
+      if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+      Set-ItemProperty -Path $p -Name 'DisconnectedState' -Value 1 -Type DWord -Force
+      Set-ItemProperty -Path $p -Name 'UserSignedIn' -Value 0 -Type DWord -Force
+      Set-ItemProperty -Path $p -Name 'SendTelemetry' -Value 0 -Type DWord -Force
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $p = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
+      if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+      Set-ItemProperty -Path $p -Name 'SetDisablePauseUXAccess' -Value 0 -Type DWord -Force
+      Set-ItemProperty -Path $p -Name 'AllowMUUpdateService' -Value 0 -Type DWord -Force
+      Set-ItemProperty -Path $p -Name 'DeferFeatureUpdates' -Value 1 -Type DWord -Force
+      Set-ItemProperty -Path $p -Name 'DeferFeatureUpdatesPeriodInDays' -Value 30 -Type DWord -Force
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $p = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer'
+      if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+      Set-ItemProperty -Path $p -Name 'NoRecentDocsHistory' -Value 1 -Type DWord -Force
+      Set-ItemProperty -Path $p -Name 'HideRecentJumplists' -Value 1 -Type DWord -Force
+      Set-ItemProperty -Path $p -Name 'NoInstrumentation' -Value 1 -Type DWord -Force
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $p = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\CompatTelRunner.exe'
+      if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+      Set-ItemProperty -Path $p -Name 'Debugger' -Value '%SystemRoot%\System32\taskkill.exe' -Type String -Force
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $p = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection'
+      if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+      Set-ItemProperty -Path $p -Name 'AllowTelemetry' -Value 0 -Type DWord -Force
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $p = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\SystemProtectedUserData\S-1-5-21-0-0-0-0\AnyRead'
+      if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $p = 'HKLM:\SOFTWARE\Microsoft\PolicyManager\default\Settings'
+      if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+      Set-ItemProperty -Path $p -Name 'AllowSignInOptions' -Value 1 -Type DWord -Force
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+  - !powerShell:
+    command: |
+      $p = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Personalization'
+      if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+      Set-ItemProperty -Path $p -Name 'NoChangingStartMenu' -Value 0 -Type DWord -Force
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore

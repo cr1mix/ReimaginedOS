@@ -1,0 +1,12 @@
+param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
+$ErrorActionPreference = 'SilentlyContinue'
+if ($Mode -eq 'Status') {
+    try { $v=(Get-ItemProperty 'HKLM:\SOFTWARE\NVIDIA Corporation\Global\FTS' -ErrorAction Stop).EnableRID66610_20160715_152522477 } catch { $v=1 }; 'DET|gpu_nvtelemetry|' + $(if($v -eq 0){'on'}else{'off'})
+    exit 0
+}
+if ($Mode -eq 'On') {
+    if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\NVIDIA Corporation\Global\FTS')) { New-Item -Path 'HKLM:\SOFTWARE\NVIDIA Corporation\Global\FTS' -Force -ErrorAction SilentlyContinue | Out-Null }; foreach($n in 'EnableRID44231_20160715_152522477','EnableRID64640_20160715_152522477','EnableRID66610_20160715_152522477'){ Set-ItemProperty -Path 'HKLM:\SOFTWARE\NVIDIA Corporation\Global\FTS' -Name $n -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue }; if (-not (Test-Path -LiteralPath 'HKCU:\Software\NVIDIA Corporation\NVControlPanel2\Client')) { New-Item -Path 'HKCU:\Software\NVIDIA Corporation\NVControlPanel2\Client' -Force -ErrorAction SilentlyContinue | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\NVIDIA Corporation\NVControlPanel2\Client' -Name 'OptInOrOutPreference' -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue; Get-ScheduledTask -TaskName 'NvTmMon_*' -ErrorAction SilentlyContinue | Disable-ScheduledTask -ErrorAction SilentlyContinue | Out-Null; foreach ($d in @((Join-Path $env:ProgramFiles 'NVIDIA Corporation\DisplayDriverRAS'),(Join-Path $env:ProgramData 'NVIDIA Corporation\DisplayDriverRAS'))) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }; Write-Output 'NVIDIA telemetry tasks, reporting and RAS folders disabled'
+} else {
+    foreach($n in 'EnableRID44231_20160715_152522477','EnableRID64640_20160715_152522477','EnableRID66610_20160715_152522477'){ Remove-ItemProperty -Path 'HKLM:\SOFTWARE\NVIDIA Corporation\Global\FTS' -Name $n -ErrorAction SilentlyContinue }; Remove-ItemProperty -Path 'HKCU:\Software\NVIDIA Corporation\NVControlPanel2\Client' -Name 'OptInOrOutPreference' -ErrorAction SilentlyContinue; Get-ScheduledTask -TaskName 'NvTmMon_*' -ErrorAction SilentlyContinue | Enable-ScheduledTask -ErrorAction SilentlyContinue | Out-Null; Write-Output 'NVIDIA telemetry restored'
+}
+exit 0

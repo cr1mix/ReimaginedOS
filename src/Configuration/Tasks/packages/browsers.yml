@@ -1,0 +1,159 @@
+﻿---
+title: Browsers
+description: Browser installers downloaded from the official vendor endpoints (internet required)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Downloading and installing the chosen browser'}
+  - !download:
+    url: 'https://download.mozilla.org/?product=firefox-latest&os=win64&lang=en-US'
+    destination: 'FirefoxInstaller.exe'
+    overwrite: true
+    errorAction: Ignore
+    option: browser-firefox
+  - !download:
+    url: 'https://github.com/brave/brave-browser/releases/latest/download/BraveBrowserStandaloneSetup.exe'
+    destination: 'BraveBrowserSetup.exe'
+    overwrite: true
+    errorAction: Ignore
+    option: browser-brave
+  - !download:
+    url: 'https://dl.google.com/chrome/install/latest/chrome_installer.exe'
+    destination: 'ChromeSetup.exe'
+    overwrite: true
+    errorAction: Ignore
+    option: browser-chrome
+  - !cmd:
+    command: if exist "FirefoxInstaller.exe" (start /wait "" "FirefoxInstaller.exe" /S & if errorlevel 1 (echo Firefox install FAILED - installer kept for manual retry) else (del /q "FirefoxInstaller.exe" 2>nul))
+    option: browser-firefox
+    runas: System
+    timeout: 900000
+    exeDir: true
+    errorAction: Ignore
+  - !powerShell:
+    command: '& .\Scripts\browser-config.ps1 -Firefox -UBlock'
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+    option: browser-firefox
+  - !cmd:
+    command: if exist "BraveBrowserSetup.exe" (start /wait "" "BraveBrowserSetup.exe" /silent /install & if errorlevel 1 (echo Brave install FAILED - installer kept for manual retry) else (del /q "BraveBrowserSetup.exe" 2>nul))
+    option: browser-brave
+    runas: System
+    timeout: 900000
+    exeDir: true
+    errorAction: Ignore
+  - !powerShell:
+    command: '& .\Scripts\browser-config.ps1 -Brave -UBlock'
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+    option: browser-brave
+  - !writeStatus: {status: 'Debloating Brave (rewards, wallet, VPN, Leo AI, P3A, news)'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\BraveSoftware\Brave
+    value: BraveRewardsDisabled
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: browser-brave
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\BraveSoftware\Brave
+    value: BraveWalletDisabled
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: browser-brave
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\BraveSoftware\Brave
+    value: BraveVPNDisabled
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: browser-brave
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\BraveSoftware\Brave
+    value: BraveAIChatEnabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: browser-brave
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\BraveSoftware\Brave
+    value: BraveStatsPingEnabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: browser-brave
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\BraveSoftware\Brave
+    value: BraveNewsDisabled
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: browser-brave
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\BraveSoftware\Brave
+    value: BraveTalkDisabled
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: browser-brave
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\BraveSoftware\Brave
+    value: TorDisabled
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: browser-brave
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\BraveSoftware\Brave
+    value: BraveP3AEnabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: browser-brave
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\BraveSoftware\Brave
+    value: MetricsReportingEnabled
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: browser-brave
+  - !cmd:
+    command: if exist "ChromeSetup.exe" (start /wait "" "ChromeSetup.exe" /silent /install & if errorlevel 1 (echo Chrome install FAILED - installer kept for manual retry) else (del /q "ChromeSetup.exe" 2>nul))
+    option: browser-chrome
+    runas: System
+    timeout: 900000
+    exeDir: true
+    errorAction: Ignore
+  - !powerShell:
+    command: '& .\Scripts\browser-config.ps1 -Chrome -UBlock'
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+    option: browser-chrome
+  - !powerShell:
+    command: '& .\Scripts\ensure-desktop.ps1'
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+
+

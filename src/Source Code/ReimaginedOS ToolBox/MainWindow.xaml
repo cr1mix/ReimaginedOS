@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later -->
+<Window
+    x:Class="ReimaginedOS.ToolBox.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:m="using:ReimaginedOS.ToolBox.Models"
+    Title="ReimaginedOS ToolBox">
+
+    <Grid x:Name="RootGrid">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Modifiers="Control" Key="F" Invoked="FocusSearch_Invoked" />
+        </Grid.KeyboardAccelerators>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Padding="16,0,140,0" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Image Source="ms-appx:///Assets/logo.png" Width="18" Height="18" VerticalAlignment="Center" />
+            <TextBlock x:Name="TitleText" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" Text="ReimaginedOS ToolBox" />
+        </Grid>
+
+        <NavigationView
+            x:Name="Nav"
+            Grid.Row="1"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            PaneDisplayMode="Auto"
+            OpenPaneLength="280"
+            ItemInvoked="Nav_ItemInvoked">
+            <NavigationView.AutoSuggestBox>
+                <AutoSuggestBox x:Name="Search" PlaceholderText="Find a tweak" QueryIcon="Find" TextMemberPath="Title"
+                                AutomationProperties.Name="Find a tweak" ToolTipService.ToolTip="Find a tweak (Ctrl+F)"
+                                QuerySubmitted="Search_QuerySubmitted" TextChanged="Search_TextChanged">
+                    <AutoSuggestBox.ItemTemplate>
+                        <DataTemplate x:DataType="m:TweakItem">
+                            <StackPanel Padding="0,6">
+                                <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{x:Bind CategoryName}" Style="{StaticResource SecondaryCaption}" TextWrapping="NoWrap" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </AutoSuggestBox.ItemTemplate>
+                </AutoSuggestBox>
+            </NavigationView.AutoSuggestBox>
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="Home" Tag="home">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Anticheat check" Tag="anticheat">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7FC;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Profiles" Tag="profiles">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE8F1;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Tuning &amp; Recovery" Tag="recovery">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE777;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItemHeader Content="Tweaks" />
+            </NavigationView.MenuItems>
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem Content="Log" Tag="log">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Settings" Tag="settings">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid Padding="36,0,36,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="{StaticResource PageMaxWidth}" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <InfoBar x:Name="ReadOnlyBar" Margin="0,12,0,0" Visibility="Collapsed" IsOpen="False" IsClosable="False" Severity="Warning"
+                                 Title="Read-only" Message="You can look at everything; changes need administrator rights.">
+                            <InfoBar.ActionButton>
+                                <Button Content="Restart as administrator" Click="Elevate_Click" />
+                            </InfoBar.ActionButton>
+                        </InfoBar>
+                        <InfoBar x:Name="PackBar" Margin="0,12,0,0" Visibility="Collapsed" IsOpen="False" IsClosable="True" Severity="Error" Title="Scripts could not be unpacked"
+                                 Message="The tweaks are listed, but turning them on or off will not work until the ToolBox can write its scripts folder. The Log page has the reason." />
+                        <InfoBar x:Name="OtherUserBar" Margin="0,12,0,0" Visibility="Collapsed" IsOpen="False" IsClosable="True" Severity="Warning" Title="Different account" />
+                        <InfoBar x:Name="Notice" Margin="0,12,0,0" Visibility="Collapsed" IsOpen="False" IsClosable="True" />
+                    </StackPanel>
+                </Grid>
+                <Frame x:Name="ContentFrame" Grid.Row="1" />
+            </Grid>
+        </NavigationView>
+    </Grid>
+</Window>

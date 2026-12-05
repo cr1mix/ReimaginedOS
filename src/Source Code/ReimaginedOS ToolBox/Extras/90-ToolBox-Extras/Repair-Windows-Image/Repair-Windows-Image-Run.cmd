@@ -1,0 +1,6 @@
+@echo off
+echo DISM RestoreHealth (needs internet, can sit at 20%% for minutes)...
+DISM.exe /Online /Cleanup-Image /RestoreHealth
+echo SFC scan...
+sfc.exe /scannow
+exit /b 0

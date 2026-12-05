@@ -1,0 +1,55 @@
+﻿---
+title: Sync, clipboard and file associations
+description: 'Sync, clipboard, input and file-association tweaks'
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying sync, clipboard and file-association tweaks'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync
+    value: DisablePersonalizationSettingSyncUserOverride
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\System
+    value: AllowCrossDeviceClipboard
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\InputPersonalization
+    value: AllowInputPersonalization
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKCR\.psm1
+    value: ''
+    data: Microsoft.PowerShellModule.1
+    type: REG_SZ
+    operation: add
+    errorAction: Ignore
+  - !registryKey:
+    path: HKCR\.psm1\OpenWithProgids
+    errorAction: Ignore
+  - !registryKey:
+    path: HKCR\.ps1\OpenWithProgids
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\PolicyManager\default\Connectivity\DisableCrossDeviceResume
+    value: value
+    data: 1
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+    value: AllowIndexingEncryptedStoresOrItems
+    data: 0
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+

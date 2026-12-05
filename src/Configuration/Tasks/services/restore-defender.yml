@@ -1,0 +1,59 @@
+---
+title: Restore Defender
+description: Re-arm Defender service start types and cancel pending removal (cannot resurrect deleted binaries - that needs a Windows repair install)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Restoring Defender services to factory start types'}
+  - !powerShell:
+    command: |-
+      $mpBin = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
+      $defKey = 'HKLM:\SOFTWARE\Microsoft\Windows Defender'
+      if ((-not (Test-Path -LiteralPath $mpBin)) -and (-not (Test-Path -LiteralPath $defKey))) {
+        Write-Output 'DEFENDER-WAS-DELETED: binaries and registration were removed by delete-defender. Service keys are re-armed below where they still exist, but the Windows Security app cannot run without its files. Full restore needs a Windows repair install (in-place upgrade keeping files).'
+      }
+      $map = @{ 'WinDefend' = 2; 'WdNisSvc' = 3; 'SecurityHealthService' = 2; 'wscsvc' = 2; 'Sense' = 3; 'SecurityHealthSystray' = 2; 'MDCoreSvc' = 3; 'MsSecCore' = 2; 'MsSecWfp' = 2; 'MsSecFlt' = 2; 'SgrmBroker' = 2; 'SgrmAgent' = 3; 'wtd' = 2; 'webthreatdefusersvc' = 2; 'webthreatdefsvc' = 2 }
+      foreach ($n in $map.Keys) {
+        $p = 'HKLM:\SYSTEM\CurrentControlSet\Services\' + $n
+        if (Test-Path -LiteralPath $p) {
+          $cur = (Get-ItemProperty -LiteralPath $p -Name Start -ErrorAction SilentlyContinue).Start
+          if ($null -ne $cur -and $cur -ne $map[$n]) { Set-ItemProperty -LiteralPath $p -Name Start -Value $map[$n] -Type DWord -Force -ErrorAction SilentlyContinue }
+        }
+      }
+      Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^(MDCoreSvc|webthreatdefusersvc)_[0-9a-f]+$' } | ForEach-Object { Set-ItemProperty -LiteralPath $_.PSPath -Name Start -Value 3 -Type DWord -Force -ErrorAction SilentlyContinue }
+      Write-Output 'Defender services restored where needed'
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Restoring SecurityHealth autorun and re-registering Security app'}
+  - !powerShell:
+    command: |-
+      try {
+        New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name 'SecurityHealth' -Value '%windir%\system32\SecurityHealthSystray.exe' -PropertyType ExpandString -Force -ErrorAction SilentlyContinue | Out-Null
+        $man = @(Get-AppxPackage -AllUsers -Name 'Microsoft.SecHealthUI' -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.InstallLocation 'AppXManifest.xml' } | Where-Object { Test-Path -LiteralPath $_ })
+        foreach ($m in $man) { try { Add-AppxPackage -Register $m -DisableDevelopmentMode -ErrorAction SilentlyContinue | Out-Null; Write-Output ('SecHealthUI re-registered: ' + $m) } catch {} }
+        Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\Dism.exe') -ArgumentList '/Online','/Cleanup-Image','/RestoreHealth','/NoRestart' -WindowStyle Hidden -ErrorAction SilentlyContinue | Out-Null
+        Write-Output 'security health restored (DISM repair launched detached)'
+      } catch { Write-Output 'security health restore skipped' }
+      exit 0
+    runas: System
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+  - !writeStatus: {status: 'Cancelling any pending Defender boot cleanup'}
+  - !powerShell:
+    command: |-
+      Unregister-ScheduledTask -TaskName 'ReimaginedOSDefenderCleanup' -Confirm:$false -ErrorAction SilentlyContinue
+      $k = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager'
+      $cur = (Get-ItemProperty -Path $k -Name PendingFileRenameOperations -ErrorAction SilentlyContinue).PendingFileRenameOperations
+      if ($cur) {
+        $kept = @($cur | Where-Object { $_ -notmatch '(?i)Windows Defender|Windows Security Health|Microsoft\\Scanner' })
+        if ($kept.Count -ne @($cur).Count) { Set-ItemProperty -Path $k -Name PendingFileRenameOperations -Value $kept -Type MultiString -Force -ErrorAction SilentlyContinue }
+      }
+      Write-Output 'pending Defender cleanup cancelled'
+      exit 0
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore

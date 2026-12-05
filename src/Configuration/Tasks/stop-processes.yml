@@ -1,0 +1,115 @@
+---
+title: Stop bloat processes
+description: Stop bloat processes before changes (explorer and shell hosts are never touched)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Stopping background bloat processes'}
+  - !taskKill: {name: "SearchApp", errorAction: Ignore}
+  - !taskKill: {name: "SearchHost", errorAction: Ignore}
+  - !taskKill: {name: "mobsync", errorAction: Ignore}
+  - !taskKill: {name: "Widgets", errorAction: Ignore}
+  - !taskKill: {name: "wsappx", errorAction: Ignore}
+  - !taskKill: {name: "OneDrive*", errorAction: Ignore, option: remove-onedrive}
+  - !taskKill: {name: "Teams", errorAction: Ignore, option: remove-teams}
+  - !taskKill: {name: "msedge", errorAction: Ignore, option: remove-edge}
+  - !taskKill: {name: "MicrosoftEdgeUpdate", errorAction: Ignore, option: remove-edge}
+  - !taskKill: {name: "MicrosoftEdge*", errorAction: Ignore, option: remove-edge}
+  - !taskKill: {name: "setup", errorAction: Ignore, pathContains: "\\Edge", option: remove-edge}
+  - !taskKill: {name: "ms-teamsupdate", errorAction: Ignore, option: remove-teams}
+  - !taskKill: {name: "ms-teams", errorAction: Ignore, option: remove-teams}
+  - !taskKill: {name: "msteams", errorAction: Ignore, option: remove-teams}
+  - !taskKill: {name: "TeamsBackground", errorAction: Ignore, option: remove-teams}
+  - !taskKill: {name: "Outlook", errorAction: Ignore, option: remove-apps}
+  - !taskKill: {name: "OneDriveStandaloneUpdater", errorAction: Ignore, option: remove-onedrive}
+  - !taskKill: {name: "wslservice", errorAction: Ignore, option: remove-wsl}
+  - !taskKill: {name: "wsl", errorAction: Ignore, option: remove-wsl}
+  - !taskKill: {name: "wslg", errorAction: Ignore, option: remove-wsl}
+  - !taskKill: {name: "wslhost", errorAction: Ignore, option: remove-wsl}
+  - !taskKill: {name: "moUsoCoreWorker", errorAction: Ignore, option: disable-wu}
+  - !taskKill: {name: "wuauclt", errorAction: Ignore, option: disable-wu}
+  - !taskKill:
+    name: WidgetService
+    errorAction: Ignore
+  - !taskKill:
+    name: SearchIndexer
+    errorAction: Ignore
+    option: svc-extreme
+  - !taskKill:
+    name: Widgets
+    errorAction: Ignore
+    option: svc-extreme
+
+  - !taskKill:
+    name: SkypeApp
+    errorAction: Ignore
+    option: remove-apps
+  - !taskKill:
+    name: XboxApp
+    errorAction: Ignore
+    option: remove-xbox
+  - !taskKill:
+    name: XboxGameBar
+    errorAction: Ignore
+    option: remove-xbox
+  - !taskKill:
+    name: XboxGameBarOverlay
+    errorAction: Ignore
+    option: remove-xbox
+  - !taskKill:
+    name: XboxGipSvc
+    errorAction: Ignore
+    option: remove-xbox
+  - !taskKill:
+    name: YourPhone
+    errorAction: Ignore
+    option: remove-apps
+  - !taskKill:
+    name: Cortana
+    errorAction: Ignore
+  - !taskKill:
+    name: PeopleExperienceHost
+    errorAction: Ignore
+  - !taskKill:
+    name: WidgetsService
+    errorAction: Ignore
+  - !taskKill:
+    name: GameBarPresenceWriter
+    errorAction: Ignore
+  - !taskKill:
+    name: PhoneLink
+    errorAction: Ignore
+    option: remove-apps
+  - !taskKill:
+    name: PhoneExperienceHost
+    errorAction: Ignore
+    option: remove-apps
+  - !taskKill:
+    name: Copilot
+    errorAction: Ignore
+    option: remove-ai
+  - !taskKill:
+    name: aixhost
+    errorAction: Ignore
+    option: remove-ai
+  - !taskKill:
+    name: aihost
+    errorAction: Ignore
+    option: remove-ai
+  - !taskKill:
+    name: aicontext
+    errorAction: Ignore
+    option: remove-ai
+  - !taskKill:
+    name: ClickToDo
+    errorAction: Ignore
+    option: remove-ai
+  - !taskKill:
+    name: WorkloadsSessionHost
+    errorAction: Ignore
+    option: remove-ai
+  - !taskKill: {name: "StartMenuExperienceHost", errorAction: Ignore}
+  - !taskKill: {name: "ShellExperienceHost", errorAction: Ignore}
+  - !taskKill: {name: "TextInputHost", errorAction: Ignore}
+  - !taskKill: {name: "backgroundTaskHost", errorAction: Ignore}
+  - !taskKill: {name: "CrossDeviceResume", errorAction: Ignore}
+  - !taskKill: {name: "GameBarPresenceWriter", errorAction: Ignore, option: remove-gamebar}

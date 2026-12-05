@@ -1,0 +1,21 @@
+---
+title: Maintenance
+description: Disable Automatic Maintenance and scheduled diagnostics (opt-in)
+privilege: TrustedInstaller
+option: disable-maintenance
+actions:
+  - !writeStatus: {status: 'Disabling Automatic Maintenance'}
+  - !registryValue:
+    path: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance
+    value: MaintenanceDisabled
+    data: '1'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+  - !registryValue:
+    path: HKLM\SOFTWARE\Policies\Microsoft\Windows\ScheduledDiagnostics
+    value: EnabledExecution
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore

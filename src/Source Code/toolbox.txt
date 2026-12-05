@@ -1,0 +1,63 @@
+ReimaginedOS ToolBox - source code
+===================================
+The native WinUI 3 ToolBox lives in this folder:
+
+  Source Code\ReimaginedOS ToolBox\
+
+Build (needs the .NET 8 SDK; NuGet restores the Windows App SDK):
+
+  dotnet publish -c Release -p:Platform=x64 -r win-x64 --self-contained -o "..\..\Executables\ReimaginedOS ToolBox"
+
+Output: Executables\ReimaginedOS ToolBox\reimaginedos_toolbox.exe (+ .dll).
+Self-contained: no .NET / Windows App Runtime needed on the target PC (~210 MB,
+precompiled with ReadyToRun so it starts fast in VMs and on slow CPUs).
+Delete the bin\ and obj\ folders afterwards so they are not packed into the .apbx.
+
+Install (wired into the playbook):
+- Tasks\start.yml runs Executables\main-general\deploy-toolbox.bat, which copies
+  the build to C:\Program Files\ReimaginedOS ToolBox\.
+- Scripts\ensure-desktop.ps1 then puts "ReimaginedOS ToolBox" on the desktop and in
+  Start > ReimaginedOS. The PostInstall folder moves to Start > ReimaginedOS as the
+  no-GUI fallback; it only goes back on the desktop if the ToolBox failed to install.
+- Rebuild + republish before packaging the playbook, or the old build ships.
+
+What it does
+- The tweaks are built in. Build\Import-Pack.ps1 runs during the build: it
+  reads Executables\PostInstall and the ToolBox Extras folder and writes the
+  tweak list as C# (obj\pack\PackCatalog.g.cs) plus a zip of the scripts, both
+  compiled into the exe. Nothing is read from a PostInstall folder at run time.
+  The scripts are unpacked to %ProgramData%\ReimaginedOS\ToolBox\Scripts and
+  checked against the built-in copy at every start; On / Off / mode buttons
+  run the same scripts AME uses.
+- Live states are read natively (Services\NativeStatus.cs: registry, power
+  plan, WMI, DISM API, bcdedit) in about 50 ms. Each reader is a port of its
+  script's Status branch and stores a fingerprint of it; when a Status branch
+  changes, that tweak is read by its script until the reader is updated.
+- Every card shows its live state as text ("Windows default" / "Changed from
+  Windows default") and what On and Off really do (taken from the script's own
+  messages). Section headers count how many toggles differ from the Windows
+  default; Home links to a list of every changed toggle.
+- Anticheat check (read-only) + "Fix boot + kernel protection", which runs
+  Executables\Scripts\restore-kernel-protection.ps1 -Force (embedded at build).
+  bcdedit booleans are read language-independently.
+- Tuning & Recovery: what the hardware auto-tune measured and decided
+  (%ProgramData%\ReimaginedOS\hardware.json, autotune-report.txt), the undervolt
+  watchdog's rollback notice, every backup / snapshot the playbook writes and
+  whether it is on disk, and one-click Undo tuning / Repair stability / Restore
+  default services / Create restore point.
+- Profiles: save / load / diff / apply sets of toggle states.
+- ToolBox Extras: restore point, DISM+SFC, flush DNS, restart to UEFI,
+  re-import default services backup, RTC-in-UTC toggle.
+- Log page + %LocalAppData%\ReimaginedOS ToolBox\toolbox.log.
+- Uses the ReimaginedOS red accent for toggles, accent buttons and focus,
+  whatever the Windows accent colour is. Ctrl+F jumps to search.
+
+Command line
+  --simulate       never change anything; every apply only logs the command
+  --no-elevate     do not ask for admin (read-only mode)
+  --page <name>    open on a page: home, anticheat, profiles, recovery, log,
+                   settings, or a section folder name such as 3-Gaming
+  --screenshot     show "Your PC name" and "Disk 1", "Disk 2" on Home
+  --dump-catalog   write catalog.json (the built-in tweak list) and exit
+  --verify-status  read every state natively and with its script, write
+                   status-check.txt next to the settings and exit
