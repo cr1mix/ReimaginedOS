@@ -18,8 +18,40 @@
 
                 <InfoBar x:Name="RollbackBar" Margin="0,16,0,0" IsOpen="False" IsClosable="False" Severity="Warning" Title="The watchdog removed the undervolt" />
 
+                <TextBlock Text="Clock check" Style="{StaticResource GroupHeader}" />
+                <Border Style="{StaticResource CardBorder}">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid Width="24" VerticalAlignment="Center">
+                                <ProgressRing x:Name="ClockBusy" IsActive="False" Width="22" Height="22" />
+                                <FontIcon x:Name="ClockIcon" FontSize="20" Glyph="&#xE9D9;" />
+                            </Grid>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="ClockState" Text="Does turbo work?" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                                <TextBlock x:Name="ClockSub" Text="Loads the processor for about 20 seconds and measures the real clock. Close games first. Nothing is changed." Style="{StaticResource SecondaryCaption}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button x:Name="ClockButton" Grid.Column="2" Content="Measure" MinWidth="96" Click="Clock_Click" VerticalAlignment="Center" AutomationProperties.Name="Measure the processor clock" />
+                        </Grid>
+                        <Grid x:Name="ClockRows" ColumnSpacing="24" RowSpacing="8" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" MinWidth="120" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
                 <TextBlock Text="Undo and repair" Style="{StaticResource GroupHeader}" />
                 <StackPanel x:Name="RepairCards" Spacing="{StaticResource CardSpacing}">
+                    <c:SettingsCard Glyph="&#xE945;" Header="Repair Intel turbo"
+                                    Description="For a processor stuck at its base clock after ReimaginedOS 0.2.0. Puts the earlier power plan (or Balanced) back with the Windows defaults for this processor, turns Intel Dynamic Tuning back on and measures the clock. The old plans are saved first.">
+                        <Button Tag="Repair/Repair-Power-Plan" Content="Repair" MinWidth="96" Click="RunAction_Click" AutomationProperties.Name="Repair Intel turbo" />
+                    </c:SettingsCard>
                     <c:SettingsCard Glyph="&#xE7A7;" Header="Undo performance tuning"
                                     Description="Puts back the power plan values, auto-tune, undervolt tasks, network and device power saving, MSI mode and boot timers from the backups below. Restart afterwards.">
                         <Button Tag="Repair/Repair-Tuning" Content="Undo" MinWidth="96" Click="RunAction_Click" AutomationProperties.Name="Undo performance tuning" />

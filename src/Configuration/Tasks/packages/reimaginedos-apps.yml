@@ -1,0 +1,46 @@
+---
+title: ReimaginedOS apps
+description: Installs the ReimaginedOS apps you picked next to the Windows ones (Program Files\ReimaginedOS\Apps). Remove them in the ToolBox under Apps
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Installing the ReimaginedOS apps you picked'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -File ".\PostInstall\16-Apps\ReimaginedOS-App.ps1" -App notepad -Mode On -Source ".\ReimaginedOS ToolBox\Apps\apps.zip"
+    runas: System
+    exeDir: true
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+    option: app-notepad
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -File ".\PostInstall\16-Apps\ReimaginedOS-App.ps1" -App calc -Mode On -Source ".\ReimaginedOS ToolBox\Apps\apps.zip"
+    runas: System
+    exeDir: true
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+    option: app-calc
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -File ".\PostInstall\16-Apps\ReimaginedOS-App.ps1" -App viewer -Mode On -Source ".\ReimaginedOS ToolBox\Apps\apps.zip"
+    runas: System
+    exeDir: true
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+    option: app-viewer
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -File ".\PostInstall\16-Apps\ReimaginedOS-App.ps1" -App taskmgr -Mode On -Source ".\ReimaginedOS ToolBox\Apps\apps.zip"
+    runas: System
+    exeDir: true
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+    option: app-taskmgr
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -File ".\PostInstall\16-Apps\ReimaginedOS-App.ps1" -App snip -Mode On -Source ".\ReimaginedOS ToolBox\Apps\apps.zip"
+    runas: System
+    exeDir: true
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
+    option: app-snip

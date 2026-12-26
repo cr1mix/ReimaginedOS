@@ -1,0 +1,18 @@
+[package]
+name = "ros-calc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "reimaginedos_calc"
+path = "src/main.rs"
+
+[dependencies]
+slint = { workspace = true }
+windows = { workspace = true }
+ros-common = { workspace = true }
+
+[build-dependencies]
+slint-build = { workspace = true }
+ros-build = { workspace = true }

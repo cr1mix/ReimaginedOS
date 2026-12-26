@@ -1,0 +1,19 @@
+[package]
+name = "ros-taskmgr"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "reimaginedos_taskmgr"
+path = "src/main.rs"
+
+[dependencies]
+slint = { workspace = true }
+windows = { workspace = true }
+ros-common = { workspace = true }
+winreg = "0.55"
+
+[build-dependencies]
+slint-build = { workspace = true }
+ros-build = { workspace = true }

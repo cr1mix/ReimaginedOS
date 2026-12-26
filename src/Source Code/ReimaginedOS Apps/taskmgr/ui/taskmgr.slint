@@ -1,0 +1,600 @@
+// ReimaginedOS Task Manager - UI. Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
+import { M3, Icons, Icon, IconButton, IconButtonKind, Button, ButtonKind, TextField, MenuSurface, MenuRow, Divider, Dialog,
+         ScrollArea, Snackbar, StateLayer, Switch } from "../../ui-kit/m3.slint";
+
+export struct ProcRow {
+    kind: int,          // 0 section header, 1 process / group, 2 child of an expanded group
+    key: string,        // selection key: "g:<path>" for groups, "p:<pid>" for processes
+    name: string,
+    icon: image,
+    has-icon: bool,
+    count: int,         // processes in the group (1 = single)
+    expanded: bool,
+    cpu: string,
+    cpu-load: float,    // 0..1 for the heat tint
+    mem: string,
+    mem-load: float,
+    disk: string,
+    disk-load: float,
+    pid: string,
+}
+
+export struct StartupRow { name: string, command: string, source: string, enabled: bool, icon: image, has-icon: bool }
+export struct ServiceRow { name: string, display: string, state: string, running: bool, pid: string, start: string }
+export struct PerfCard { title: string, value: string, sub: string, values: [float], color: color }
+export struct Stat { label: string, value: string }
+
+component NavItem inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> active;
+    callback clicked;
+    height: 68px;
+    width: 80px;
+    accessible-role: tab;
+    accessible-label: label;
+    VerticalLayout {
+        alignment: center;
+        spacing: 4px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 56px;
+                height: 32px;
+                border-radius: 16px;
+                background: root.active ? M3.secondary-container : transparent;
+                animate background { duration: M3.medium; }
+                StateLayer { border-radius: 16px; hovered: ta.has-hover; pressed: ta.pressed; }
+                Icon { source: root.icon; colorize: root.active ? M3.on-secondary-container : M3.on-surface-variant; }
+            }
+        }
+        Text {
+            text: root.label;
+            horizontal-alignment: center;
+            font-size: M3.label-medium;
+            font-weight: root.active ? 700 : 500;
+            color: root.active ? M3.on-surface : M3.on-surface-variant;
+        }
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+component HeaderCell inherits Rectangle {
+    in property <string> label;
+    in property <string> total;
+    in property <bool> sorted;
+    in property <bool> desc: true;
+    in property <bool> left: false;
+    callback clicked;
+    StateLayer { hovered: ta.has-hover; pressed: ta.pressed; }
+    VerticalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        alignment: center;
+        Text {
+            text: root.total;
+            font-size: M3.title-medium;
+            font-weight: 600;
+            color: M3.on-surface;
+            horizontal-alignment: root.left ? TextHorizontalAlignment.left : TextHorizontalAlignment.right;
+        }
+        HorizontalLayout {
+            alignment: root.left ? LayoutAlignment.start : LayoutAlignment.end;
+            spacing: 2px;
+            Text { text: root.label; font-size: M3.label-medium; color: root.sorted ? M3.primary : M3.on-surface-variant; }
+            if root.sorted: Icon { source: root.desc ? Icons.arrow-downward : Icons.arrow-upward; size: 14px; colorize: M3.primary; }
+        }
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+// value cell with a heat tint that follows the load (like Windows Task Manager, in the M3 primary tone)
+component LoadCell inherits Rectangle {
+    in property <string> text;
+    in property <float> load;
+    background: M3.primary-container.with-alpha(min(0.85, root.load * 0.85));
+    Text {
+        x: 12px;
+        width: parent.width - 24px;
+        text: root.text;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        font-size: M3.body-medium;
+        color: M3.on-surface;
+    }
+}
+
+// 60 s history: one column per sample (values 0..1, newest right) with a line along the tops. Columns instead of a
+// Path: a Path keeps its viewbox's aspect ratio and cannot stretch to a wide graph.
+component Graph inherits Rectangle {
+    in property <[float]> values;
+    in property <color> line-color: M3.primary;
+    property <length> step: self.width / 60;
+    property <int> first: 60 - root.values.length;
+    background: M3.surface-container-lowest;
+    border-radius: M3.shape-md;
+    clip: true;
+    for i in [1, 2, 3]: Rectangle {
+        y: parent.height * i / 4;
+        height: 1px;
+        width: parent.width;
+        background: M3.outline-variant.with-alpha(0.45);
+    }
+    for v[i] in root.values: Rectangle {
+        x: (root.first + i) * root.step;
+        width: root.step + 1px;
+        y: parent.height * (1 - v);
+        height: parent.height * v;
+        background: root.line-color.with-alpha(0.18);
+    }
+    // the line: a cap on each column and a joint up or down to the previous one
+    for v[i] in root.values: Rectangle {
+        x: (root.first + i) * root.step;
+        width: root.step + 1px;
+        y: min(parent.height - 1.5px, parent.height * (1 - v));
+        height: 1.5px;
+        background: root.line-color;
+    }
+    for v[i] in root.values: Rectangle {
+        property <float> prev: i == 0 ? v : root.values[i - 1];
+        x: (root.first + i) * root.step;
+        width: 1.5px;
+        y: min(parent.height - 1.5px, parent.height * (1 - max(v, self.prev)));
+        height: max(1.5px, parent.height * abs(v - self.prev));
+        background: root.line-color;
+    }
+}
+export component TaskManagerWindow inherits Window {
+    title: "Task Manager";
+    icon: @image-url("../app.svg");
+    // initial size: set from Rust (ros_common::fit_to_screen) - a preferred size here makes Slint resize the window back
+    min-width: 640px;
+    min-height: 420px;
+    background: M3.surface;
+    default-font-family: M3.font;
+    default-font-size: M3.body-medium;
+
+    in-out property <int> page: 0;      // 0 processes, 1 performance, 2 startup, 3 services
+    in-out property <string> search;
+    in property <bool> elevated;
+
+    // processes
+    in property <[ProcRow]> procs;
+    in-out property <string> selected;
+    in property <string> selected-name;
+    in-out property <int> sort-col: 1;  // 0 name, 1 cpu, 2 memory, 3 disk, 4 pid
+    in-out property <bool> sort-desc: true;
+    in property <string> total-cpu;
+    in property <string> total-mem;
+    in property <string> total-disk;
+    in property <int> proc-count;
+
+    // performance
+    in property <[PerfCard]> cards;
+    in-out property <int> perf-sel: 0;
+    in property <[Stat]> perf-stats;
+    in property <string> perf-title;
+    in property <string> perf-model;
+
+    // startup / services
+    in property <[StartupRow]> startup;
+    in property <[ServiceRow]> services;
+    in-out property <int> service-sel: -1;
+
+    in-out property <string> snackbar;
+    property <length> menu-x;
+    property <length> menu-y;
+    in-out property <bool> run-dialog;
+    in-out property <string> run-text;
+
+    callback page-changed(int);
+    callback sort-by(int);
+    callback toggle-group(string);
+    callback end-task();
+    callback open-location();
+    callback run-task(string, bool);
+    callback restart-elevated();
+    callback startup-toggled(int, bool);
+    callback service-action(int, string);   // "start", "stop", "restart"
+    callback search-changed(string);
+
+    function go(p: int) { root.page = p; root.page-changed(p); }
+
+    FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Delete && root.page == 0 && root.selected != "") { root.end-task(); return accept; }
+            if (e.modifiers.control && e.text == "f") { search-field.focus-input(); return accept; }
+            if (e.text == Key.F5) { root.page-changed(root.page); return accept; }
+            return reject;
+        }
+
+        HorizontalLayout {
+            // ---- navigation rail ----
+            VerticalLayout {
+                width: 88px;
+                padding-top: 12px;
+                padding-left: 4px;
+                padding-right: 4px;
+                spacing: 4px;
+                alignment: start;
+                NavItem { icon: Icons.apps; label: "Processes"; active: root.page == 0; clicked => { root.go(0); } }
+                NavItem { icon: Icons.monitoring; label: "Performance"; active: root.page == 1; clicked => { root.go(1); } }
+                NavItem { icon: Icons.rocket-launch; label: "Startup"; active: root.page == 2; clicked => { root.go(2); } }
+                NavItem { icon: Icons.developer-board; label: "Services"; active: root.page == 3; clicked => { root.go(3); } }
+            }
+
+            VerticalLayout {
+                padding-right: 8px;
+                padding-bottom: 8px;
+                // ---- top app bar ----
+                Rectangle {
+                    height: 64px;
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 4px;
+                        spacing: 8px;
+                        Text {
+                            text: root.page == 0 ? "Processes" : root.page == 1 ? "Performance" : root.page == 2 ? "Startup apps" : "Services";
+                            font-size: M3.title-large;
+                            font-family: M3.font-display;
+                            color: M3.on-surface;
+                            vertical-alignment: center;
+                            min-width: 160px;
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        VerticalLayout {
+                            alignment: center;
+                            visible: root.page == 0 || root.page == 3;
+                            search-field := TextField {
+                                width: 280px;
+                                placeholder: root.page == 3 ? "Search services" : "Search processes";
+                                show-leading: true;
+                                leading-icon: Icons.search;
+                                text <=> root.search;
+                                edited(t) => { root.search-changed(t); }
+                            }
+                        }
+                        if !root.elevated: VerticalLayout {
+                            alignment: center;
+                            IconButton { icon: Icons.lock; tooltip: "Restart as administrator"; clicked => { root.restart-elevated(); } }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Button { kind: ButtonKind.tonal; show-icon: true; icon: Icons.add; text: "Run new task"; clicked => { root.run-text = ""; root.run-dialog = true; } }
+                        }
+                        if root.page == 0: VerticalLayout {
+                            alignment: center;
+                            Button { kind: ButtonKind.filled; show-icon: true; icon: Icons.stop-circle; text: "End task"; enabled: root.selected != ""; clicked => { root.end-task(); } }
+                        }
+                    }
+                }
+
+                // ---- content card ----
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: M3.surface-container-low;
+                    border-radius: M3.shape-lg;
+                    clip: true;
+
+                    // ======== processes ========
+                    if root.page == 0: VerticalLayout {
+                        Rectangle {
+                            height: 56px;
+                            HorizontalLayout {
+                                HeaderCell { horizontal-stretch: 1; left: true; label: "Name"; total: root.proc-count + " processes"; sorted: root.sort-col == 0; desc: root.sort-desc; clicked => { root.sort-by(0); } }
+                                HeaderCell { width: 96px; label: "CPU"; total: root.total-cpu; sorted: root.sort-col == 1; desc: root.sort-desc; clicked => { root.sort-by(1); } }
+                                HeaderCell { width: 112px; label: "Memory"; total: root.total-mem; sorted: root.sort-col == 2; desc: root.sort-desc; clicked => { root.sort-by(2); } }
+                                HeaderCell { width: 104px; label: "Disk"; total: root.total-disk; sorted: root.sort-col == 3; desc: root.sort-desc; clicked => { root.sort-by(3); } }
+                                HeaderCell { width: 80px; label: "PID"; total: ""; sorted: root.sort-col == 4; desc: root.sort-desc; clicked => { root.sort-by(4); } }
+                                Rectangle { width: 10px; }
+                            }
+                        }
+                        Divider { }
+                        psa := ScrollArea {
+                            vertical-stretch: 1;
+                            viewport-width: self.visible-width;
+                            viewport-height: plist.preferred-height;
+                            plist := VerticalLayout {
+                                width: psa.visible-width;
+                                for r in root.procs: Rectangle {
+                                    height: r.kind == 0 ? 44px : 38px;
+                                    background: r.key == root.selected && r.kind != 0 ? M3.secondary-container : transparent;
+                                    if r.kind != 0: StateLayer { hovered: rta.has-hover; pressed: rta.pressed; }
+                                    rta := TouchArea {
+                                        enabled: r.kind != 0;
+                                        clicked => { root.selected = r.key; }
+                                        double-clicked => { if (r.count > 1) { root.toggle-group(r.key); } }
+                                        pointer-event(e) => {
+                                            if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up && r.kind != 0) {
+                                                root.selected = r.key;
+                                                root.menu-x = self.absolute-position.x + self.mouse-x - root.absolute-position.x; root.menu-y = self.absolute-position.y + self.mouse-y - root.absolute-position.y; ctx.show();
+                                            }
+                                        }
+                                    }
+                                    if r.kind == 0: Text {
+                                        x: 16px;
+                                        text: r.name;
+                                        font-size: M3.title-small;
+                                        font-weight: 600;
+                                        color: M3.primary;
+                                        vertical-alignment: bottom;
+                                        height: parent.height - 8px;
+                                    }
+                                    if r.kind != 0: HorizontalLayout {
+                                        Rectangle {
+                                            horizontal-stretch: 1;
+                                            HorizontalLayout {
+                                                padding-left: r.kind == 2 ? 48px : 8px;
+                                                spacing: 6px;
+                                                Rectangle {
+                                                    width: 24px;
+                                                    if r.count > 1: Rectangle {
+                                                        width: 24px;
+                                                        height: 24px;
+                                                        border-radius: 12px;
+                                                        StateLayer { border-radius: 12px; hovered: eta.has-hover; pressed: eta.pressed; }
+                                                        Icon { source: r.expanded ? Icons.expand-more : Icons.chevron-right; size: 18px; }
+                                                        eta := TouchArea { clicked => { root.toggle-group(r.key); } }
+                                                    }
+                                                }
+                                                VerticalLayout {
+                                                    alignment: center;
+                                                    Rectangle {
+                                                        width: 20px;
+                                                        height: 20px;
+                                                        if r.has-icon: Image { source: r.icon; width: 20px; height: 20px; image-rendering: smooth; }
+                                                        if !r.has-icon: Icon { source: Icons.apps; size: 20px; }
+                                                    }
+                                                }
+                                                Text {
+                                                    text: r.name + (r.count > 1 ? " (" + r.count + ")" : "");
+                                                    color: M3.on-surface;
+                                                    font-size: M3.body-medium;
+                                                    vertical-alignment: center;
+                                                    overflow: elide;
+                                                    horizontal-stretch: 1;
+                                                }
+                                            }
+                                        }
+                                        LoadCell { width: 96px; text: r.cpu; load: r.cpu-load; }
+                                        LoadCell { width: 112px; text: r.mem; load: r.mem-load; }
+                                        LoadCell { width: 104px; text: r.disk; load: r.disk-load; }
+                                        Text { width: 80px; text: r.pid; horizontal-alignment: right; vertical-alignment: center; color: M3.on-surface-variant; font-size: M3.body-medium; }
+                                        Rectangle { width: 10px; }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ======== performance ========
+                    if root.page == 1: HorizontalLayout {
+                        padding: 12px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            width: 232px;
+                            spacing: 6px;
+                            alignment: start;
+                            for c[i] in root.cards: Rectangle {
+                                height: 76px;
+                                border-radius: M3.shape-md;
+                                background: i == root.perf-sel ? M3.secondary-container : transparent;
+                                StateLayer { border-radius: M3.shape-md; hovered: cta.has-hover; pressed: cta.pressed; }
+                                cta := TouchArea { clicked => { root.perf-sel = i; root.page-changed(1); } }
+                                HorizontalLayout {
+                                    padding: 8px;
+                                    spacing: 10px;
+                                    Graph { width: 72px; values: c.values; line-color: c.color; }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Text { text: c.title; font-size: M3.title-small; font-weight: 600; color: M3.on-surface; }
+                                        Text { text: c.value; font-size: M3.body-small; color: M3.on-surface-variant; overflow: elide; }
+                                        Text { text: c.sub; font-size: M3.body-small; color: M3.on-surface-variant; overflow: elide; }
+                                    }
+                                }
+                            }
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 12px;
+                            HorizontalLayout {
+                                Text { text: root.perf-title; font-size: M3.headline-small; font-family: M3.font-display; color: M3.on-surface; }
+                                Rectangle { horizontal-stretch: 1; }
+                                Text { text: root.perf-model; font-size: M3.body-medium; color: M3.on-surface-variant; vertical-alignment: center; overflow: elide; }
+                            }
+                            Graph {
+                                vertical-stretch: 1;
+                                min-height: 160px;
+                                values: root.cards.length > root.perf-sel ? root.cards[root.perf-sel].values : [];
+                                line-color: root.cards.length > root.perf-sel ? root.cards[root.perf-sel].color : M3.primary;
+                            }
+                            Text { text: "60 seconds"; font-size: M3.label-small; color: M3.on-surface-variant; }
+                            // stats grid: 3 per row
+                            VerticalLayout {
+                                spacing: 10px;
+                                for row in [0, 1, 2]: HorizontalLayout {
+                                    spacing: 24px;
+                                    for col in [0, 1, 2]: VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        visible: row * 3 + col < root.perf-stats.length;
+                                        Text { text: row * 3 + col < root.perf-stats.length ? root.perf-stats[row * 3 + col].label : ""; font-size: M3.label-medium; color: M3.on-surface-variant; }
+                                        Text { text: row * 3 + col < root.perf-stats.length ? root.perf-stats[row * 3 + col].value : ""; font-size: M3.title-large; color: M3.on-surface; }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ======== startup apps ========
+                    if root.page == 2: VerticalLayout {
+                        Rectangle {
+                            height: 44px;
+                            HorizontalLayout {
+                                padding-left: 52px;
+                                padding-right: 16px;
+                                Text { text: "Name"; horizontal-stretch: 1; font-size: M3.label-medium; color: M3.on-surface-variant; vertical-alignment: center; }
+                                Text { text: "Source"; width: 200px; font-size: M3.label-medium; color: M3.on-surface-variant; vertical-alignment: center; }
+                                Text { text: "Starts with Windows"; width: 140px; horizontal-alignment: right; font-size: M3.label-medium; color: M3.on-surface-variant; vertical-alignment: center; }
+                            }
+                        }
+                        Divider { }
+                        ssa := ScrollArea {
+                            vertical-stretch: 1;
+                            viewport-width: self.visible-width;
+                            viewport-height: slist.preferred-height;
+                            slist := VerticalLayout {
+                                width: ssa.visible-width;
+                                if root.startup.length == 0: Text { height: 80px; text: "No startup apps."; color: M3.on-surface-variant; horizontal-alignment: center; vertical-alignment: center; }
+                                for s[i] in root.startup: Rectangle {
+                                    height: 64px;
+                                    HorizontalLayout {
+                                        padding-left: 16px;
+                                        padding-right: 16px;
+                                        spacing: 16px;
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Rectangle {
+                                                width: 20px;
+                                                height: 20px;
+                                                if s.has-icon: Image { source: s.icon; width: 20px; height: 20px; }
+                                                if !s.has-icon: Icon { source: Icons.rocket-launch; size: 20px; }
+                                            }
+                                        }
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            alignment: center;
+                                            Text { text: s.name; color: M3.on-surface; font-size: M3.body-large; overflow: elide; }
+                                            Text { text: s.command; color: M3.on-surface-variant; font-size: M3.body-small; overflow: elide; }
+                                        }
+                                        Text { width: 200px; text: s.source; color: M3.on-surface-variant; font-size: M3.body-small; vertical-alignment: center; overflow: elide; }
+                                        VerticalLayout {
+                                            width: 140px;
+                                            alignment: center;
+                                            HorizontalLayout {
+                                                alignment: end;
+                                                Switch { checked: s.enabled; toggled(v) => { root.startup-toggled(i, v); } }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ======== services ========
+                    if root.page == 3: VerticalLayout {
+                        Rectangle {
+                            height: 44px;
+                            HorizontalLayout {
+                                padding-left: 16px;
+                                padding-right: 16px;
+                                spacing: 12px;
+                                Text { text: "Name"; width: 180px; font-size: M3.label-medium; color: M3.on-surface-variant; vertical-alignment: center; }
+                                Text { text: "Description"; horizontal-stretch: 1; font-size: M3.label-medium; color: M3.on-surface-variant; vertical-alignment: center; }
+                                Text { text: "Status"; width: 96px; font-size: M3.label-medium; color: M3.on-surface-variant; vertical-alignment: center; }
+                                Text { text: "Startup"; width: 96px; font-size: M3.label-medium; color: M3.on-surface-variant; vertical-alignment: center; }
+                                Text { text: "PID"; width: 56px; horizontal-alignment: right; font-size: M3.label-medium; color: M3.on-surface-variant; vertical-alignment: center; }
+                            }
+                        }
+                        Divider { }
+                        vsa := ScrollArea {
+                            vertical-stretch: 1;
+                            viewport-width: self.visible-width;
+                            viewport-height: vlist.preferred-height;
+                            vlist := VerticalLayout {
+                                width: vsa.visible-width;
+                                for s[i] in root.services: Rectangle {
+                                    height: 40px;
+                                    background: i == root.service-sel ? M3.secondary-container : transparent;
+                                    StateLayer { hovered: vta.has-hover; pressed: vta.pressed; }
+                                    vta := TouchArea {
+                                        clicked => { root.service-sel = i; }
+                                        pointer-event(e) => {
+                                            if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up) {
+                                                root.service-sel = i;
+                                                root.menu-x = self.absolute-position.x + self.mouse-x - root.absolute-position.x; root.menu-y = self.absolute-position.y + self.mouse-y - root.absolute-position.y; sctx.show();
+                                            }
+                                        }
+                                    }
+                                    HorizontalLayout {
+                                        padding-left: 16px;
+                                        padding-right: 16px;
+                                        spacing: 12px;
+                                        Text { width: 180px; text: s.name; color: M3.on-surface; vertical-alignment: center; overflow: elide; }
+                                        Text { horizontal-stretch: 1; text: s.display; color: M3.on-surface-variant; vertical-alignment: center; overflow: elide; }
+                                        VerticalLayout {
+                                            width: 96px;
+                                            alignment: center;
+                                            HorizontalLayout {
+                                                alignment: start;
+                                                Rectangle {
+                                                    height: 24px;
+                                                    width: st.preferred-width + 16px;
+                                                    border-radius: M3.shape-sm;
+                                                    background: s.running ? M3.tertiary-container : transparent;
+                                                    border-width: s.running ? 0px : 1px;
+                                                    border-color: M3.outline-variant;
+                                                    st := Text { text: s.state; font-size: M3.label-medium; color: s.running ? M3.on-tertiary-container : M3.on-surface-variant; }
+                                                }
+                                            }
+                                        }
+                                        Text { width: 96px; text: s.start; color: M3.on-surface-variant; vertical-alignment: center; }
+                                        Text { width: 56px; text: s.pid; horizontal-alignment: right; color: M3.on-surface-variant; vertical-alignment: center; }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    ctx := PopupWindow {
+        x: min(root.menu-x, root.width - 248px);
+        y: min(root.menu-y, root.height - 120px);
+        width: 240px;
+        MenuSurface {
+            MenuRow { icon: Icons.stop-circle; text: "End task"; shortcut: "Del"; activated => { root.end-task(); } }
+            MenuRow { icon: Icons.folder-open; text: "Open file location"; activated => { root.open-location(); } }
+        }
+    }
+    sctx := PopupWindow {
+        x: min(root.menu-x, root.width - 208px);
+        y: min(root.menu-y, root.height - 160px);
+        width: 200px;
+        MenuSurface {
+            MenuRow { icon: Icons.bolt; text: "Start"; enabled: root.service-sel >= 0 && !root.services[root.service-sel].running; activated => { root.service-action(root.service-sel, "start"); } }
+            MenuRow { icon: Icons.stop-circle; text: "Stop"; enabled: root.service-sel >= 0 && root.services[root.service-sel].running; activated => { root.service-action(root.service-sel, "stop"); } }
+            MenuRow { icon: Icons.restart-alt; text: "Restart"; enabled: root.service-sel >= 0 && root.services[root.service-sel].running; activated => { root.service-action(root.service-sel, "restart"); } }
+        }
+    }
+
+    if root.run-dialog: Dialog {
+        width: root.width;
+        height: root.height;
+        title: "Run new task";
+        body: "Type the name of a program, folder, document or website.";
+        dismissed => { root.run-dialog = false; }
+        TextField {
+            placeholder: "Open";
+            text <=> root.run-text;
+            accepted => { root.run-task(root.run-text, false); }
+            init => { self.focus-input(); }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button { kind: ButtonKind.text; text: "Cancel"; clicked => { root.run-dialog = false; } }
+            Button { kind: ButtonKind.tonal; text: "Run as administrator"; clicked => { root.run-task(root.run-text, true); } }
+            Button { kind: ButtonKind.filled; text: "Run"; clicked => { root.run-task(root.run-text, false); } }
+        }
+    }
+
+    if root.snackbar != "": Snackbar {
+        x: (root.width - self.width) / 2;
+        y: root.height - 80px;
+        max-width-px: root.width - 32px;
+        text: root.snackbar;
+    }
+}

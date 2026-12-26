@@ -9,7 +9,7 @@ whoami /groups 2>nul | findstr /c:"S-1-16-12288" /c:"S-1-16-16384" >nul || (
     exit /b
 )
 :main
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Anticheat-Fix.ps1"
+if "%~1"=="/silent" (powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Anticheat-Fix.ps1" -Silent) else (powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Anticheat-Fix.ps1")
 if "%~1"=="/silent" exit /b %errorlevel%
 echo.
 pause

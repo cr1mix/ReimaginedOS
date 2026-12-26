@@ -35,9 +35,17 @@ actions:
     errorAction: Ignore
     option: svc-extreme
   - !taskKill:
+    name: SearchIndexer
+    errorAction: Ignore
+    option: svc-baremetal
+  - !taskKill:
     name: Widgets
     errorAction: Ignore
     option: svc-extreme
+  - !taskKill:
+    name: Widgets
+    errorAction: Ignore
+    option: svc-baremetal
 
   - !taskKill:
     name: SkypeApp

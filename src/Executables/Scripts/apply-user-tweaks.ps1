@@ -109,7 +109,7 @@ Set-HiveReg 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowN
 Set-HiveReg 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Start_TrackProbes' 0 'DWord'
 Set-HiveReg 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Start_ShowRecommended' 0 'DWord'
 Set-HiveReg 'Software\Microsoft\DirectX\UserGpuPreferences' 'DirectXUserGlobalSettings' 'VRROptimizeEnable=0;SwapEffectUpgradeEnable=1;' 'String'
-Set-HiveReg 'Software\Microsoft\Windows\CurrentVersion\Explorer' 'LaunchTo' 1 'DWord'
+Set-HiveReg 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'LaunchTo' 1 'DWord'
 Set-HiveReg 'SOFTWARE\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy' '01' 1
 Set-HiveReg 'SOFTWARE\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy' '1024' 1
 Set-HiveReg 'SOFTWARE\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy' '2048' 30
@@ -563,7 +563,7 @@ try {
         } catch {}
     }
 } catch {}
-if (($playOpts -contains 'install-open-shell') -or ($playOpts -contains 'svc-extreme')) {
+if (($playOpts -contains 'install-open-shell') -or ($playOpts -contains 'svc-extreme') -or ($playOpts -contains 'svc-baremetal')) {
     Set-HiveReg 'Software\OpenShell\StartMenu' 'ShowedStyle2' 1
     Set-HiveReg 'Software\OpenShell\StartMenu\Settings' 'RecentPrograms' 'None' 'String'
     Set-HiveReg 'Software\OpenShell\StartMenu\Settings' 'RecentMetroApps' 0

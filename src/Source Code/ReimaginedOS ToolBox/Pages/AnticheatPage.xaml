@@ -7,6 +7,27 @@
     xmlns:m="using:ReimaginedOS.ToolBox.Models"
     xmlns:c="using:ReimaginedOS.ToolBox.Controls">
 
+    <Page.Resources>
+        <DataTemplate x:Key="CheckCard" x:DataType="m:CheckResult">
+            <Border Style="{StaticResource CardBorder}" Padding="16,12" MinHeight="68">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="{x:Bind Glyph}" Style="{x:Bind c:Ui.CheckIcon(State)}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind Detail}" Style="{StaticResource SecondaryCaption}" IsTextSelectionEnabled="True" />
+                        <TextBlock Text="{x:Bind Hint}" Visibility="{x:Bind HasHint}" Style="{StaticResource TertiaryCaption}" IsTextSelectionEnabled="True" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{x:Bind StateText}" Style="{x:Bind c:Ui.CheckText(State)}" TextWrapping="NoWrap" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Page.Resources>
+
     <ScrollViewer Padding="{StaticResource PagePadding}">
         <Grid>
             <Grid.ColumnDefinitions>
@@ -41,35 +62,31 @@
                 </Border>
 
                 <TextBlock Text="Checks" Style="{StaticResource GroupHeader}" />
-                <ItemsRepeater x:Name="List">
+                <ItemsRepeater x:Name="List" ItemTemplate="{StaticResource CheckCard}">
                     <ItemsRepeater.Layout><StackLayout Spacing="4" /></ItemsRepeater.Layout>
-                    <ItemsRepeater.ItemTemplate>
-                        <DataTemplate x:DataType="m:CheckResult">
-                            <Border Style="{StaticResource CardBorder}" Padding="16,12" MinHeight="68">
-                                <Grid ColumnSpacing="16">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <FontIcon Glyph="{x:Bind Glyph}" Style="{x:Bind c:Ui.CheckIcon(State)}" VerticalAlignment="Top" Margin="0,2,0,0" />
-                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
-                                        <TextBlock Text="{x:Bind Detail}" Style="{StaticResource SecondaryCaption}" IsTextSelectionEnabled="True" />
-                                        <TextBlock Text="{x:Bind Hint}" Visibility="{x:Bind HasHint}" Style="{StaticResource TertiaryCaption}" IsTextSelectionEnabled="True" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="2" Text="{x:Bind StateText}" Style="{x:Bind c:Ui.CheckText(State)}" TextWrapping="NoWrap" VerticalAlignment="Center" />
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+
+                <TextBlock Text="Fortnite and Easy Anti-Cheat" Style="{StaticResource GroupHeader}" />
+                <TextBlock Style="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="1,0,0,8"
+                           Text="Find the message Fortnite shows you. The ToolBox can only put Windows back to its real, valid state; Secure Boot, TPM and IOMMU are BIOS settings. Epic decides who can play, so a clean result is no guarantee." />
+                <ItemsRepeater x:Name="EacMessages" ItemTemplate="{StaticResource CheckCard}">
+                    <ItemsRepeater.Layout><StackLayout Spacing="4" /></ItemsRepeater.Layout>
+                </ItemsRepeater>
+                <TextBlock Text="What Easy Anti-Cheat looks at" Style="{StaticResource GroupHeader}" />
+                <ItemsRepeater x:Name="EacList" ItemTemplate="{StaticResource CheckCard}">
+                    <ItemsRepeater.Layout><StackLayout Spacing="4" /></ItemsRepeater.Layout>
                 </ItemsRepeater>
 
                 <TextBlock Text="Fix" Style="{StaticResource GroupHeader}" />
                 <c:SettingsCard Glyph="&#xE90F;" Header="Restore boot and kernel protection"
-                                Description="Puts boot integrity, test signing, debugging, DEP, the hypervisor, VBS and exploit protection back to the Windows defaults. It does not turn on Memory integrity and does not change Defender or Secure Boot. Restart afterwards.">
+                                Description="Removes everything the playbook can have changed: boot values in all three boot stores, DEP, hypervisor, VBS, Memory integrity and IOMMU overrides, exploit protection, the early-launch driver, and drivers from tuning tools. A backup is saved first. Restart afterwards.">
                     <Button x:Name="FixButton" Style="{StaticResource AccentButtonStyle}" Content="Restore" MinWidth="96" Click="Fix_Click"
                             AutomationProperties.Name="Restore boot and kernel protection" />
+                </c:SettingsCard>
+
+                <c:SettingsCard Glyph="&#xE7E8;" Header="Restart To UEFI" Margin="0,4,0,0"
+                                Description="Restarts straight into the BIOS, where Secure Boot, TPM and IOMMU are.">
+                    <Button x:Name="UefiButton" Content="Restart" MinWidth="96" Click="Uefi_Click" AutomationProperties.Name="Restart to UEFI" />
                 </c:SettingsCard>
 
                 <TextBlock Text="Related" Style="{StaticResource GroupHeader}" />
@@ -78,6 +95,8 @@
                                     IsClickEnabled="True" ActionGlyph="&#xE8A7;" Click="CoreIsolation_Click" />
                     <c:SettingsCard Glyph="&#xE72E;" Header="Turn on Secure Boot" Description="Secure Boot and TPM are firmware settings. EA's guide shows how to turn them on; Restart To UEFI in ToolBox Extras opens the firmware."
                                     IsClickEnabled="True" ActionGlyph="&#xE8A7;" Click="SecureBootHelp_Click" />
+                    <c:SettingsCard Glyph="&#xE897;" Header="Epic's help page" Description="Epic's current requirements and steps for the Secure Boot and attestation messages"
+                                    IsClickEnabled="True" ActionGlyph="&#xE8A7;" Click="EpicHelp_Click" />
                 </StackPanel>
             </StackPanel>
         </Grid>

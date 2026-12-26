@@ -25,6 +25,8 @@ public static class Program
 
         if (argv.Contains("--dump-catalog")) return DumpCatalog();
         if (argv.Contains("--verify-status")) return VerifyStatus();
+        if (argv.Contains("--selftest")) return SelfTest.Run(argv);
+        if (argv.Contains("--record-state")) return Baseline.RecordFromTask();
 
         if (Elevation.AnotherInstanceRunning()) return 0;
 

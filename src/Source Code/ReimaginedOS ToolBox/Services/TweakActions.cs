@@ -54,16 +54,37 @@ public static class TweakActions
         if (confirm && !await GuardAsync(t, what, toDefault)) return false;
         if (!confirm && !ScriptRunner.CanApply) return false;
         t.IsBusy = true;
+        Baseline.BeforeChange();
         try
         {
             var r = await ScriptRunner.ApplyScriptAsync(t.ScriptPath, t.ParamName, on ? "On" : "Off", $"{t.Title} -> {(on ? "On" : "Off")}");
             if (r.Simulated) { t.IsOn = on; t.Simulated = true; t.Status = on ? "on" : "off"; return true; }
             await StatusService.RefreshAsync(new[] { t }, reuseInFlight: false);
-            if (t.NeedsReboot && r.Ok) App.Window?.ShowNotice(t.Title, "Done. Restart the PC to finish.", InfoBarSeverity.Informational);
-            else if (!r.Ok) App.Window?.ShowNotice(t.Title, $"The script ended with exit code {r.ExitCode}. The Log page has its output.", InfoBarSeverity.Warning);
+            var said = ScriptText.LastLine(r.Output);
+            if (r.Ok && t.HasStatus && t.Status != "unknown" && t.IsOn != on)
+                App.Window?.ShowNotice(t.Title, said.Length > 0 ? said : "The setting did not change. The Log page has the script's output.", InfoBarSeverity.Warning);
+            else if (t.NeedsReboot && r.Ok) App.Window?.ShowNotice(t.Title, "Done. Restart the PC to finish.", InfoBarSeverity.Informational);
+            else if (!r.Ok) App.Window?.ShowNotice(t.Title, Failure(r), InfoBarSeverity.Warning);
             return r.Ok && t.IsOn == on;
         }
-        finally { t.IsBusy = false; }
+        finally { t.IsBusy = false; Baseline.AfterChange(); }
+    }
+
+    private static string Failure(RunResult r)
+    {
+        var said = ScriptText.LastLine(r.Output);
+        return (said.Length > 0 ? said + " " : "") + $"(exit code {r.ExitCode}, details on the Log page)";
+    }
+
+    /// <summary>One button of a profile the user already confirmed.</summary>
+    public static async Task<bool> RunStepAsync(ActionItem a)
+    {
+        if (!ScriptRunner.CanApply) return false;
+        var t = a.Owner!;
+        t.IsBusy = true;
+        Baseline.BeforeChange();
+        try { return (await ScriptRunner.ApplyCmdAsync(a.Path, a.SupportsSilent, $"{t.Title} > {a.Label}")).Ok; }
+        finally { t.IsBusy = false; Baseline.AfterChange(); }
     }
 
     public static async Task RunActionAsync(ActionItem a)
@@ -74,6 +95,7 @@ public static class TweakActions
         if (a.IsInteractive) { await Pack.EnsureAsync(); ScriptRunner.OpenInteractive(a.Path, $"{t.Title} > {a.Label}"); return; }
 
         t.IsBusy = true;
+        Baseline.BeforeChange();
         try
         {
             RunResult r;
@@ -84,10 +106,10 @@ public static class TweakActions
 
             if (r.Simulated) { if (a.Arg != null) { t.Status = a.Arg; t.Simulated = true; } return; }
             if (t.Kind == TweakKind.Modes) await StatusService.RefreshAsync(new[] { t }, reuseInFlight: false);
-            App.Window?.ShowNotice(label, r.Ok ? (t.NeedsReboot ? "Done. Restart the PC to finish." : "Done.") : $"The script ended with exit code {r.ExitCode}. The Log page has its output.",
+            App.Window?.ShowNotice(label, r.Ok ? (t.NeedsReboot ? "Done. Restart the PC to finish." : "Done.") : Failure(r),
                 r.Ok ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
         }
-        finally { t.IsBusy = false; }
+        finally { t.IsBusy = false; Baseline.AfterChange(); }
     }
 
     public static bool Exists(string? p) => p != null && File.Exists(p);

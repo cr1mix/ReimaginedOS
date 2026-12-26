@@ -25,8 +25,8 @@ try {
     foreach ($ck in @('HKLM:\SYSTEM\CurrentControlSet\Control\ComputerName\ComputerName','HKLM:\SYSTEM\CurrentControlSet\Control\ComputerName\ActiveComputerName')) {
         try { Set-ItemProperty -Path $ck -Name 'ComputerName' -Value 'REIMAGINEDOS' -Type String -Force} catch {}
     }
-    try { bcdedit /set description 'ReimaginedOS Beta Test v0.2V' 2>&1 | Out-Null} catch {}
-reg add 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation' /v Manufacturer /t REG_SZ /d 'ReimaginedOS 0.2V' /f | Out-Null
+    try { bcdedit /set description 'ReimaginedOS Beta Test v0.3V' 2>&1 | Out-Null} catch {}
+reg add 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation' /v Manufacturer /t REG_SZ /d 'ReimaginedOS 0.3V' /f | Out-Null
 reg add 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation' /v Model /t REG_SZ /d 'made by cr1mix' /f | Out-Null
     reg add 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation' /v SupportHours /t REG_SZ /d '24/7' /f | Out-Null
     reg add 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation' /v SupportURL /t REG_SZ /d 'https://discord.com/invite/NjkgT7vXBb' /f | Out-Null

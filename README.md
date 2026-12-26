@@ -5,7 +5,7 @@
 
   <p>
     <a href="https://github.com/cr1mix/ReimaginedOS/releases">
-      <img src="https://img.shields.io/badge/RELEASE-0.2V-E5484D?style=for-the-badge&logo=windows11&logoColor=white" alt="Release 0.2V">
+      <img src="https://img.shields.io/badge/RELEASE-0.3V-E5484D?style=for-the-badge&logo=windows11&logoColor=white" alt="Release 0.3V">
     </a>
     <img src="https://img.shields.io/badge/WINDOWS-10%20%2F%2011-0d0d10?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows">
     <img src="https://img.shields.io/badge/ARCH-AMD64-E5484D?style=for-the-badge" alt="Architecture">
@@ -57,16 +57,19 @@ A reboot is required after applying.
 
 ---
 
-## What's new in 0.2v
+## What's new in 0.3v
 
-- **The ToolBox is here**: first release. Every tweak as a switch with its real state, anticheat check, profiles and one-click undo.
-- **Fixed Alt+Tab** and other bugs.
-- **Better auto-tune**: tests your CPU first and rolls back if it gets too hot.
+- **Games**: start your games from the ToolBox. Background apps quiet down while you play, and afterwards you see your average FPS, 1% low, load, temperature and ping.
+- **Live monitor, Cleanup and a new Home** in the ToolBox, plus many new switches.
+- **Separate Intel and AMD tuning** that measures the clock before and after, and rolls back if turbo is lost.
+- **Fortnite / Easy Anti-Cheat check** with the exact BIOS setting to change.
+- **Baremetal preset** (not for beginners) and **five optional apps**, off by default.
+- **Fixed on Windows 10**: the Start menu, installing apps without winget, and Defender scan settings.
 
 > [!NOTE]
 > **Balanced is still the best choice overall.**
 
-Full list in the [0.2v release notes](https://github.com/cr1mix/ReimaginedOS/releases/tag/0.2v).
+Full list in the [0.3v release notes](https://github.com/cr1mix/ReimaginedOS/releases/tag/0.3v).
 
 ---
 
@@ -78,7 +81,7 @@ Full list in the [0.2v release notes](https://github.com/cr1mix/ReimaginedOS/rel
 - **Gaming**: optional power, timer, network and background-process settings.
 - **Per-hardware tuning**: CPU, chassis and temperatures are measured at apply time. Laptops and desktops get different power plans.
 - **NVIDIA**: low latency driver profile, separate for desktops and laptops.
-- **ToolBox**: every tweak as a switch, with its real state and a way back.
+- **ToolBox**: every tweak as a switch, with its real state and a way back. Also your games, a live monitor and a cleanup page.
 
 ---
 
@@ -103,10 +106,12 @@ Every tweak shows whether it is on, off or the Windows default, and can be switc
 
 ## Getting started
 
-1. Download `ReimaginedOS-0.2.0.apbx` from the [0.2v release](https://github.com/cr1mix/ReimaginedOS/releases/tag/0.2v) and [AME Wizard](https://download.ameliorated.io/AME%20Beta.zip). Password if asked: `malte`.
+1. Download `ReimaginedOS-0.3.0.apbx` from the [0.3v release](https://github.com/cr1mix/ReimaginedOS/releases/tag/0.3v) and [AME Wizard](https://download.ameliorated.io/AME%20Beta.zip). Password if asked: `malte`.
 2. Open AME Wizard and drag the `.apbx` into it.
 3. Choose your options and apply.
 4. Reboot.
+
+Coming from 0.2? Apply 0.3 over it; your original service backups are kept.
 
 Something broke? Tell us on [Discord](https://discord.gg/NjkgT7vXBb).
 

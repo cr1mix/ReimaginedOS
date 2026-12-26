@@ -1,0 +1,380 @@
+// ReimaginedOS Image Viewer - UI. Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
+import { M3, Icons, Icon, IconButton, IconButtonKind, Button, ButtonKind, MenuSurface, MenuRow, Divider, Dialog, Snackbar,
+         StateLayer } from "../../ui-kit/m3.slint";
+
+export struct InfoRow { label: string, value: string }
+
+// round floating button over the picture (previous / next)
+component NavButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    callback clicked;
+    width: 48px;
+    height: 48px;
+    border-radius: 24px;
+    background: M3.surface-container-high.with-alpha(0.88);
+    accessible-role: button;
+    accessible-label: label;
+    StateLayer { border-radius: 24px; hovered: ta.has-hover; pressed: ta.pressed; }
+    Icon { source: root.icon; colorize: M3.on-surface; }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component ViewerWindow inherits Window {
+    title: root.file-name == "" ? "Image Viewer" : root.file-name + " - Image Viewer";
+    icon: @image-url("../app.svg");
+    // initial size: set from Rust (ros_common::fit_to_screen) - a preferred size here makes Slint resize the window back
+    min-width: 480px;
+    min-height: 360px;
+    background: root.full-screen ? #000000 : M3.surface;
+    default-font-family: M3.font;
+    default-font-size: M3.body-medium;
+
+    // picture: the shown pixels (may be a downscaled copy); orig-*: real size in pixels (after rotation)
+    in property <image> picture;
+    in property <float> orig-w;
+    in property <float> orig-h;
+    in property <bool> has-image;
+    in property <bool> loading;
+    in property <string> error;
+    in property <string> file-name;
+    in property <string> position;      // "3 / 24"
+    in property <bool> can-prev;
+    in property <bool> can-next;
+    in property <[InfoRow]> info;
+    in-out property <bool> info-open;
+    in-out property <bool> confirm-delete;
+    in-out property <string> snackbar;
+
+    in-out property <bool> fit: true;
+    in-out property <float> zoom: 1;
+    in-out property <length> off-x;
+    in-out property <length> off-y;
+    property <bool> dragging;
+    property <length> drag-x;
+    property <length> drag-y;
+    property <length> drag-ox;
+    property <length> drag-oy;
+
+    // fit: whole picture in view, never above 100%
+    property <length> cw: canvas.width;
+    property <length> ch: canvas.height;
+    out property <float> fit-zoom: root.orig-w <= 0 || root.orig-h <= 0 ? 1 : min(1, min(root.cw / (root.orig-w * 1phx), root.ch / (root.orig-h * 1phx)));
+    out property <float> eff-zoom: root.fit ? root.fit-zoom : root.zoom;
+
+    callback open();
+    callback prev();
+    callback next();
+    callback first();
+    callback last();
+    callback rotate(int);                  // +1 right, -1 left
+    callback delete-file();
+    callback copy-image();
+    callback set-wallpaper();
+    callback show-in-folder();
+    callback zoom-changed(float);          // Rust picks the full or the downscaled copy
+    callback files-dropped();
+
+    changed eff-zoom => { root.zoom-changed(root.eff-zoom); }
+
+    // keep a zoomed picture inside the view; centre it on an axis where it is smaller than the view
+    function clamp() {
+        if (root.fit) { return; }
+        let w = root.orig-w * root.zoom * 1phx;
+        let h = root.orig-h * root.zoom * 1phx;
+        root.off-x = w <= root.cw ? (root.cw - w) / 2 : max(root.cw - w, min(0px, root.off-x));
+        root.off-y = h <= root.ch ? (root.ch - h) / 2 : max(root.ch - h, min(0px, root.off-y));
+    }
+    // zoom by factor f keeping the point (mx, my) of the view still
+    public function zoom-at(f: float, mx: length, my: length) {
+        if (!root.has-image) { return; }
+        if (root.fit) {
+            root.zoom = root.fit-zoom;
+            root.off-x = (root.cw - root.orig-w * root.zoom * 1phx) / 2;
+            root.off-y = (root.ch - root.orig-h * root.zoom * 1phx) / 2;
+            root.fit = false;
+        }
+        let nz = max(0.02, min(32, root.zoom * f));
+        root.off-x = mx - (mx - root.off-x) * nz / root.zoom;
+        root.off-y = my - (my - root.off-y) * nz / root.zoom;
+        root.zoom = nz;
+        root.clamp();
+    }
+    public function actual-size(mx: length, my: length) { root.zoom-at(1 / root.eff-zoom, mx, my); }
+    public function fit-view() { root.fit = true; }
+    public function focus-canvas() { keys.focus(); }
+
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (e.modifiers.alt) { return reject; }   // Alt+Space (window menu) must not page to the next picture
+            if (e.modifiers.control) {
+                if (e.text == "o") { root.open(); return accept; }
+                if (e.text == "c") { root.copy-image(); return accept; }
+                if (e.text == "r") { root.rotate(1); return accept; }
+                if (e.text == "+" || e.text == "=") { root.zoom-at(1.25, root.cw / 2, root.ch / 2); return accept; }
+                if (e.text == "-") { root.zoom-at(0.8, root.cw / 2, root.ch / 2); return accept; }
+                if (e.text == "0") { root.fit-view(); return accept; }
+                if (e.text == "1") { root.actual-size(root.cw / 2, root.ch / 2); return accept; }
+                if (e.text == "w") { root.hide(); return accept; }
+                return reject;
+            }
+            if (e.text == Key.LeftArrow || e.text == Key.PageUp) { root.prev(); return accept; }
+            if (e.text == Key.RightArrow || e.text == Key.PageDown || e.text == " ") { root.next(); return accept; }
+            if (e.text == Key.Home) { root.first(); return accept; }
+            if (e.text == Key.End) { root.last(); return accept; }
+            if (e.text == "+" || e.text == "=") { root.zoom-at(1.25, root.cw / 2, root.ch / 2); return accept; }
+            if (e.text == "-") { root.zoom-at(0.8, root.cw / 2, root.ch / 2); return accept; }
+            if (e.text == "0") { root.fit-view(); return accept; }
+            if (e.text == "1") { root.actual-size(root.cw / 2, root.ch / 2); return accept; }
+            if (e.text == "r") { root.rotate(1); return accept; }
+            if (e.text == "R") { root.rotate(-1); return accept; }
+            if (e.text == "i") { root.info-open = !root.info-open; return accept; }
+            if (e.text == Key.Delete && root.has-image) { root.confirm-delete = true; return accept; }
+            if (e.text == Key.F11) { root.full-screen = !root.full-screen; return accept; }
+            if (e.text == Key.Escape) {
+                if (root.confirm-delete) { root.confirm-delete = false; return accept; }
+                if (root.full-screen) { root.full-screen = false; return accept; }
+                return reject;
+            }
+            return reject;
+        }
+
+        VerticalLayout {
+            // ---- top app bar (hidden in full screen) ----
+            if !root.full-screen: Rectangle {
+                height: 64px;
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 8px;
+                    spacing: 4px;
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        Text {
+                            text: root.file-name == "" ? "Image Viewer" : root.file-name;
+                            font-size: M3.title-large;
+                            font-family: M3.font-display;
+                            color: M3.on-surface;
+                            overflow: elide;
+                        }
+                        if root.position != "": Text { text: root.position; font-size: M3.body-small; color: M3.on-surface-variant; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        HorizontalLayout {
+                            spacing: 2px;
+                            IconButton { icon: Icons.zoom-out; tooltip: "Zoom out (-)"; enabled: root.has-image; clicked => { root.zoom-at(0.8, root.cw / 2, root.ch / 2); keys.focus(); } }
+                            // zoom pill: click toggles fit / 100%
+                            Rectangle {
+                                width: 72px;
+                                height: 40px;
+                                border-radius: 20px;
+                                StateLayer { border-radius: 20px; hovered: zta.has-hover; pressed: zta.pressed; }
+                                // fixed geometry: the label must not size the bar (zoom depends on the canvas size)
+                                Text {
+                                    x: 0;
+                                    y: 0;
+                                    width: parent.width;
+                                    height: parent.height;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    text: root.has-image ? round(root.eff-zoom * 100) + "%" : "";
+                                    color: root.fit ? M3.on-surface-variant : M3.primary;
+                                    font-size: M3.label-large;
+                                }
+                                zta := TouchArea {
+                                    clicked => {
+                                        if (root.fit) { root.actual-size(root.cw / 2, root.ch / 2); } else { root.fit-view(); }
+                                        keys.focus();
+                                    }
+                                }
+                            }
+                            IconButton { icon: Icons.zoom-in; tooltip: "Zoom in (+)"; enabled: root.has-image; clicked => { root.zoom-at(1.25, root.cw / 2, root.ch / 2); keys.focus(); } }
+                            IconButton { icon: Icons.fit-screen; tooltip: "Fit to window (0)"; enabled: root.has-image && !root.fit; clicked => { root.fit-view(); keys.focus(); } }
+                            Rectangle { width: 8px; }
+                            IconButton { icon: Icons.rotate-left; tooltip: "Rotate left (Shift+R)"; enabled: root.has-image; clicked => { root.rotate(-1); keys.focus(); } }
+                            IconButton { icon: Icons.rotate-right; tooltip: "Rotate right (R)"; enabled: root.has-image; clicked => { root.rotate(1); keys.focus(); } }
+                            IconButton { icon: Icons.delete; tooltip: "Delete (Del)"; enabled: root.has-image; clicked => { root.confirm-delete = true; } }
+                            IconButton {
+                                icon: Icons.info;
+                                tooltip: "File info (I)";
+                                kind: root.info-open ? IconButtonKind.tonal : IconButtonKind.standard;
+                                enabled: root.has-image;
+                                clicked => { root.info-open = !root.info-open; keys.focus(); }
+                            }
+                            IconButton { icon: Icons.fullscreen; tooltip: "Full screen (F11)"; clicked => { root.full-screen = true; keys.focus(); } }
+                            IconButton { icon: Icons.more-vert; tooltip: "More"; clicked => { menu.show(); } }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                vertical-stretch: 1;
+                padding-left: root.full-screen ? 0px : 8px;
+                padding-right: root.full-screen ? 0px : 8px;
+                padding-bottom: root.full-screen ? 0px : 8px;
+                spacing: 8px;
+
+                // ---- picture ----
+                canvas := Rectangle {
+                    horizontal-stretch: 1;
+                    background: root.full-screen ? #000000 : M3.surface-container-lowest;
+                    border-radius: root.full-screen ? 0px : M3.shape-lg;
+                    clip: true;
+
+                    if root.has-image: Image {
+                        source: root.picture;
+                        width: root.orig-w * root.eff-zoom * 1phx;
+                        height: root.orig-h * root.eff-zoom * 1phx;
+                        x: root.fit ? (parent.width - self.width) / 2 : root.off-x;
+                        y: root.fit ? (parent.height - self.height) / 2 : root.off-y;
+                        image-fit: fill;
+                        // pixel-exact when zoomed in a lot, smooth otherwise
+                        image-rendering: root.eff-zoom >= 3 ? ImageRendering.pixelated : ImageRendering.smooth;
+                    }
+
+                    ta := TouchArea {
+                        mouse-cursor: root.dragging ? MouseCursor.grabbing : (!root.fit && root.has-image ? MouseCursor.grab : MouseCursor.default);
+                        pointer-event(e) => {
+                            if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) {
+                                root.dragging = !root.fit && root.has-image;
+                                root.drag-x = self.mouse-x;
+                                root.drag-y = self.mouse-y;
+                                root.drag-ox = root.off-x;
+                                root.drag-oy = root.off-y;
+                                keys.focus();
+                            }
+                            if (e.kind == PointerEventKind.up) { root.dragging = false; }
+                            if (e.button == PointerEventButton.back && e.kind == PointerEventKind.up) { root.prev(); }
+                            if (e.button == PointerEventButton.forward && e.kind == PointerEventKind.up) { root.next(); }
+                        }
+                        moved => {
+                            if (root.dragging) {
+                                root.off-x = root.drag-ox + self.mouse-x - root.drag-x;
+                                root.off-y = root.drag-oy + self.mouse-y - root.drag-y;
+                                root.clamp();
+                            }
+                        }
+                        double-clicked => {
+                            if (!root.has-image) { root.open(); return; }
+                            if (root.fit && root.fit-zoom < 0.999) { root.actual-size(self.mouse-x, self.mouse-y); } else { root.fit-view(); }
+                        }
+                        scroll-event(e) => {
+                            if (!root.has-image) { return reject; }
+                            // wheel zooms at the pointer (like Windows Photo Viewer); Ctrl+wheel too
+                            if (e.delta-y > 0) { root.zoom-at(1.2, self.mouse-x, self.mouse-y); }
+                            else if (e.delta-y < 0) { root.zoom-at(1 / 1.2, self.mouse-x, self.mouse-y); }
+                            return accept;
+                        }
+                    }
+
+                    // empty / error / loading states
+                    if !root.has-image && !root.loading: VerticalLayout {
+                        alignment: center;
+                        spacing: 16px;
+                        HorizontalLayout {
+                            alignment: center;
+                            Icon { source: root.error != "" ? Icons.hide-image : Icons.image; size: 56px; colorize: M3.on-surface-variant; }
+                        }
+                        Text {
+                            text: root.error != "" ? root.error : "Open a picture to view it here";
+                            horizontal-alignment: center;
+                            font-size: M3.title-medium;
+                            color: M3.on-surface-variant;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            alignment: center;
+                            Button { kind: ButtonKind.tonal; show-icon: true; icon: Icons.folder-open; text: "Open"; clicked => { root.open(); } }
+                        }
+                    }
+                    if root.loading && !root.has-image: Text { text: "Loading..."; color: M3.on-surface-variant; font-size: M3.title-medium; }
+
+                    if root.can-prev && ta.has-hover: NavButton {
+                        x: 16px;
+                        y: (parent.height - self.height) / 2;
+                        icon: Icons.chevron-left;
+                        label: "Previous";
+                        clicked => { root.prev(); keys.focus(); }
+                    }
+                    if root.can-next && ta.has-hover: NavButton {
+                        x: parent.width - self.width - 16px;
+                        y: (parent.height - self.height) / 2;
+                        icon: Icons.chevron-right;
+                        label: "Next";
+                        clicked => { root.next(); keys.focus(); }
+                    }
+                    if root.full-screen && ta.has-hover: Rectangle {
+                        x: parent.width - self.width - 16px;
+                        y: 16px;
+                        width: 48px;
+                        height: 48px;
+                        border-radius: 24px;
+                        background: M3.surface-container-high.with-alpha(0.88);
+                        StateLayer { border-radius: 24px; hovered: fta.has-hover; pressed: fta.pressed; }
+                        Icon { source: Icons.fullscreen-exit; colorize: M3.on-surface; }
+                        fta := TouchArea { clicked => { root.full-screen = false; keys.focus(); } }
+                    }
+                }
+
+                // ---- file info sheet ----
+                if root.info-open && root.has-image && !root.full-screen: Rectangle {
+                    width: 300px;
+                    background: M3.surface-container-low;
+                    border-radius: M3.shape-lg;
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 14px;
+                        HorizontalLayout {
+                            Text { text: "File info"; font-size: M3.title-medium; font-weight: 600; color: M3.on-surface; vertical-alignment: center; horizontal-stretch: 1; }
+                            IconButton { icon: Icons.close; tooltip: "Close"; clicked => { root.info-open = false; keys.focus(); } }
+                        }
+                        for r in root.info: VerticalLayout {
+                            spacing: 2px;
+                            Text { text: r.label; font-size: M3.label-medium; color: M3.on-surface-variant; }
+                            Text { text: r.value; font-size: M3.body-medium; color: M3.on-surface; wrap: word-wrap; }
+                        }
+                        Rectangle { vertical-stretch: 1; }
+                        Button { kind: ButtonKind.outlined; show-icon: true; icon: Icons.folder-open; text: "Show in folder"; clicked => { root.show-in-folder(); } }
+                    }
+                }
+            }
+        }
+    }
+
+    menu := PopupWindow {
+        x: root.width - 268px;
+        y: 56px;
+        width: 260px;
+        MenuSurface {
+            MenuRow { icon: Icons.folder-open; text: "Open"; shortcut: "Ctrl+O"; activated => { root.open(); } }
+            MenuRow { icon: Icons.content-copy; text: "Copy picture"; shortcut: "Ctrl+C"; enabled: root.has-image; activated => { root.copy-image(); } }
+            MenuRow { icon: Icons.wallpaper; text: "Set as desktop background"; enabled: root.has-image; activated => { root.set-wallpaper(); } }
+            MenuRow { icon: Icons.open-in-new; text: "Show in folder"; enabled: root.has-image; activated => { root.show-in-folder(); } }
+            Divider { }
+            MenuRow { icon: Icons.fullscreen; text: "Full screen"; shortcut: "F11"; activated => { root.full-screen = true; } }
+        }
+    }
+
+    if root.confirm-delete: Dialog {
+        width: root.width;
+        height: root.height;
+        title: "Delete this picture?";
+        body: root.file-name + " goes to the Recycle Bin.";
+        dismissed => { root.confirm-delete = false; keys.focus(); }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button { kind: ButtonKind.text; text: "Cancel"; clicked => { root.confirm-delete = false; keys.focus(); } }
+            Button { kind: ButtonKind.filled; text: "Delete"; clicked => { root.confirm-delete = false; root.delete-file(); keys.focus(); } }
+        }
+    }
+
+    if root.snackbar != "": Snackbar {
+        x: (root.width - self.width) / 2;
+        y: root.height - 80px;
+        max-width-px: root.width - 32px;
+        text: root.snackbar;
+    }
+}

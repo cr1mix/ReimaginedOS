@@ -239,8 +239,6 @@ sc.exe stop PerfHost >nul 2>&1
 sc.exe config PerfHost start= disabled >nul 2>&1
 sc.exe stop pla >nul 2>&1
 sc.exe config pla start= disabled >nul 2>&1
-sc.exe stop sstpsvc >nul 2>&1
-sc.exe config sstpsvc start= disabled >nul 2>&1
 sc.exe stop sgrmbroker >nul 2>&1
 sc.exe config sgrmbroker start= disabled >nul 2>&1
 sc.exe stop PNRPAutoReg >nul 2>&1
@@ -279,8 +277,6 @@ sc.exe stop TsUsbGD >nul 2>&1
 sc.exe config TsUsbGD start= disabled >nul 2>&1
 sc.exe stop tsusbhub >nul 2>&1
 sc.exe config tsusbhub start= disabled >nul 2>&1
-sc.exe stop bowser >nul 2>&1
-sc.exe config bowser start= disabled >nul 2>&1
 sc.exe stop lltdio >nul 2>&1
 sc.exe config lltdio start= disabled >nul 2>&1
 sc.exe stop rspndr >nul 2>&1
@@ -364,7 +360,7 @@ sc.exe config synth3dvsc start= disabled >nul 2>&1
 sc.exe stop aueplauncher >nul 2>&1
 sc.exe config aueplauncher start= disabled >nul 2>&1
 echo.
-echo EXTREME preset applied (170 services) - reboot recommended.
+echo EXTREME preset applied (168 services) - reboot recommended.
 reg add "HKLM\SOFTWARE\ReimaginedOS\State" /v "svc-tier" /t REG_SZ /d "extreme" /f >nul 2>&1
 reg add "HKLM\SOFTWARE\ReimaginedOS\State" /v "playbook-services" /t REG_SZ /d "extreme" /f >nul 2>&1
 echo Finished - press Enter to exit.

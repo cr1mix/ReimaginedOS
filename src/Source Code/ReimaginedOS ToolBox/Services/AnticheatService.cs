@@ -15,6 +15,8 @@ public static class AnticheatService
         "아니요", "Hayır", "Ne", "Όχι", "לא", "لا", "Tidak", "Không", "Nu", "Nem", "ไม่",
     };
 
+    public static bool IsNo(string v) => NoWords.Contains(v.Trim());
+
     public static List<CheckResult> Evaluate(JsonElement e)
     {
         var list = new List<CheckResult>();
@@ -25,6 +27,8 @@ public static class AnticheatService
         var sb = e.Int("secureBoot");
         list.Add(sb == 1
             ? new CheckResult { Name = "Secure Boot", State = CheckState.Pass, Detail = "Enabled" }
+            : sb == null && !e.Str("firmware").Equals("Legacy", StringComparison.OrdinalIgnoreCase)
+            ? new CheckResult { Name = "Secure Boot", State = CheckState.Unknown, Detail = "Windows does not report it" }
             : new CheckResult { Name = "Secure Boot", State = CheckState.Fail, Detail = sb == 0 ? "Disabled in firmware" : "Not available (legacy BIOS / CSM boot)",
                 Hint = "Required by Battlefield 6 (EA Javelin) and Valorant on Windows 11. Turn it on in UEFI setup (ToolBox Extras > Restart To UEFI). Needs a GPT disk and CSM off." });
         var fwt = e.Str("firmware");
@@ -38,6 +42,7 @@ public static class AnticheatService
         var tpmPresent = e.Bool("tpmPresent");
         var spec = e.Str("tpmSpec");
         if (!admin) list.Add(new CheckResult { Name = "TPM 2.0", State = CheckState.Unknown, Detail = needAdmin });
+        else if (tpmPresent == null) list.Add(new CheckResult { Name = "TPM 2.0", State = CheckState.Unknown, Detail = "Windows does not report it" });
         else if (tpmPresent != true) list.Add(new CheckResult { Name = "TPM 2.0", State = CheckState.Fail, Detail = "No TPM found", Hint = "Battlefield 6 needs TPM 2.0: enable fTPM (AMD) or PTT (Intel) in UEFI setup." });
         else if (!spec.StartsWith("2.")) list.Add(new CheckResult { Name = "TPM 2.0", State = CheckState.Warn, Detail = "TPM spec " + spec, Hint = "TPM 1.2 is not accepted by Battlefield 6." });
         else list.Add(new CheckResult { Name = "TPM 2.0", State = e.Bool("tpmReady") == true ? CheckState.Pass : CheckState.Warn, Detail = e.Bool("tpmReady") == true ? "Present and ready" : "Present but not ready", Hint = e.Bool("tpmReady") == true ? "" : "Open tpm.msc and prepare the TPM." });
@@ -109,7 +114,7 @@ public static class AnticheatService
         var bad = e.List("badDrivers");
         list.Add(bad.Count > 0
             ? new CheckResult { Name = "Known vulnerable drivers loaded", State = CheckState.Fail, Detail = string.Join("; ", bad),
-                Hint = "WinRing0 and similar drivers (ThrottleStop, older LibreHardwareMonitor or FanControl, RGB tools) are on Microsoft's blocklist, and EA Javelin and Vanguard refuse while one is loaded. Close the tool or use a version without it. Auto-tune installs ThrottleStop on Intel PCs." }
+                Hint = "WinRing0 and similar drivers (ThrottleStop, older LibreHardwareMonitor or FanControl, RGB tools) are on Microsoft's blocklist, and EA Javelin and Vanguard refuse while one is loaded. Close the tool or use a version without it. Restore boot and kernel protection below removes the ones the playbook installed." }
             : new CheckResult { Name = "Known vulnerable drivers loaded", State = CheckState.Pass, Detail = "None found" });
 
         if (e.Int("rtcUtc") == 1)

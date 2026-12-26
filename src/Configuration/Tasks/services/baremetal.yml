@@ -1,0 +1,13 @@
+---
+title: Baremetal extras
+description: Services Baremetal turns off on top of Extreme. Runs after the baseline. Sign-in (PIN, fingerprint, face), smart cards, network drives, VPNs and network printers that are in use are detected and stay on
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Baremetal: turning off more services (what this PC uses stays on)'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -File ".\PostInstall\12-Services\Service-Presets\Baremetal-Services.ps1" -Action Apply
+    runas: SYSTEM
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore

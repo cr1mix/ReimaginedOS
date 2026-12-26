@@ -16,7 +16,7 @@ namespace ReimaginedOS.ToolBox;
 public sealed partial class MainWindow : Window
 {
     private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(8) };
-    private static readonly string[] PageTags = { "home", "anticheat", "profiles", "recovery", "log", "settings" };
+    private static readonly string[] PageTags = { "home", "games", "monitor", "cleanup", "anticheat", "profiles", "changes", "recovery", "diagnostics", "log", "settings" };
 
     public MainWindow()
     {
@@ -43,6 +43,8 @@ public sealed partial class MainWindow : Window
         _ = ShowPackStateAsync();
         BuildCategoryMenu();
         _ = StatusService.WarmUpAsync();
+        _ = Baseline.EnsureAsync();
+        _ = System.Threading.Tasks.Task.Run(GameSession.RecoverAfterCrash);
 
         var start = App.ArgPage;
         var cat = start == null ? null : Catalog.Categories.FirstOrDefault(c => c.Key.Equals(start, StringComparison.OrdinalIgnoreCase));
@@ -114,6 +116,16 @@ public sealed partial class MainWindow : Window
             }
             return;
         }
+        if (GameSession.State != GameSession.Phase.Idle)
+        {
+            args.Cancel = true;
+            if (await TweakActions.ConfirmAsync("A game session is running", "If you close the ToolBox now, the background apps go back to normal and this session gets no more readings. The game keeps running.", "Close anyway"))
+            {
+                await GameSession.EndAsync();
+                Close();
+            }
+            return;
+        }
         WindowPlacement.Save(sender);
     }
 
@@ -122,15 +134,35 @@ public sealed partial class MainWindow : Window
         var header = Nav.MenuItems.OfType<NavigationViewItemHeader>().First();
         var idx = Nav.MenuItems.IndexOf(header);
         while (Nav.MenuItems.Count > idx + 1) Nav.MenuItems.RemoveAt(idx + 1);
-        foreach (var c in Catalog.Categories)
+        var left = Catalog.Categories.ToList();
+        foreach (var (name, glyph, sections) in Groups)
         {
-            Nav.MenuItems.Add(new NavigationViewItem
+            var group = new NavigationViewItem { Content = name, SelectsOnInvoked = false, Icon = new FontIcon { Glyph = glyph } };
+            // anything the list above does not name still gets a place: in the last group
+            foreach (var c in sections.Length > 0 ? sections.Select(s => left.FirstOrDefault(c => c.Name.Equals(s, StringComparison.OrdinalIgnoreCase))).OfType<Category>().ToList() : left.ToList())
             {
-                Content = c.Name,
-                Tag = "cat:" + c.Key,
-                Icon = new FontIcon { Glyph = c.Glyph },
-            });
+                left.Remove(c);
+                group.MenuItems.Add(new NavigationViewItem { Content = c.Name, Tag = "cat:" + c.Key, Icon = new FontIcon { Glyph = c.Glyph } });
+            }
+            if (group.MenuItems.Count > 0) Nav.MenuItems.Add(group);
         }
+    }
+
+    private static readonly (string Name, string Glyph, string[] Sections)[] Groups =
+    {
+        ("Performance", "\uE945", new[] { "CPU", "GPU", "Gaming", "Network", "Power", "Storage" }),
+        ("Look and feel", "\uE790", new[] { "Taskbar", "Explorer", "Windows" }),
+        ("Privacy and security", "\uE72E", new[] { "Privacy", "Telemetry", "Security", "Updates" }),
+        ("System and apps", "\uE770", new[] { "System", "Services", "Apps" }),
+        ("Repair and help", "\uE90F", Array.Empty<string>()),
+    };
+
+    private void Select(string tag)
+    {
+        var parent = Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(g => g.MenuItems.OfType<NavigationViewItem>().Any(i => (string?)i.Tag == tag));
+        if (parent != null && Nav.IsPaneOpen) parent.IsExpanded = true;
+        Nav.SelectedItem = parent?.MenuItems.OfType<NavigationViewItem>().First(i => (string?)i.Tag == tag)
+            ?? Nav.MenuItems.Concat(Nav.FooterMenuItems).OfType<NavigationViewItem>().FirstOrDefault(i => (string?)i.Tag == tag);
     }
 
     public void ShowNotice(string title, string message, InfoBarSeverity sev)
@@ -151,8 +183,7 @@ public sealed partial class MainWindow : Window
 
     public void NavigateTo(string tag)
     {
-        var item = Nav.MenuItems.Concat(Nav.FooterMenuItems).OfType<NavigationViewItem>().FirstOrDefault(i => (string)i.Tag == tag);
-        Nav.SelectedItem = item;
+        Select(tag);
         Go(tag);
     }
 
@@ -161,9 +192,14 @@ public sealed partial class MainWindow : Window
         switch (tag)
         {
             case "home": ContentFrame.Navigate(typeof(HomePage)); break;
+            case "games": ContentFrame.Navigate(typeof(GamesPage)); break;
+            case "monitor": ContentFrame.Navigate(typeof(MonitorPage)); break;
+            case "cleanup": ContentFrame.Navigate(typeof(CleanupPage)); break;
             case "anticheat": ContentFrame.Navigate(typeof(AnticheatPage)); break;
             case "profiles": ContentFrame.Navigate(typeof(ProfilesPage)); break;
             case "recovery": ContentFrame.Navigate(typeof(RecoveryPage)); break;
+            case "changes": ContentFrame.Navigate(typeof(ChangesPage)); break;
+            case "diagnostics": ContentFrame.Navigate(typeof(DiagnosticsPage)); break;
             case "log": ContentFrame.Navigate(typeof(LogPage)); break;
             case "settings": ContentFrame.Navigate(typeof(SettingsPage)); break;
             default:
@@ -189,8 +225,7 @@ public sealed partial class MainWindow : Window
     {
         if (args.ChosenSuggestion is TweakItem t)
         {
-            var item = Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(i => (string)i.Tag == "cat:" + t.CategoryKey);
-            Nav.SelectedItem = item;
+            Select("cat:" + t.CategoryKey);
             Go("cat:" + t.CategoryKey, t.Id);
             return;
         }

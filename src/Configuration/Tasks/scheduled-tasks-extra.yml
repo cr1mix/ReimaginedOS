@@ -185,21 +185,37 @@ actions:
   - !scheduledTask: {path: '\Microsoft\Windows\SoftwareProtectionPlatform\SvcRestartTaskNetwork', operation: disable, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\Clip\License Validation', operation: disable, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\WindowsBackup\ConfigNotification', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsBackup\ConfigNotification', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\WindowsBackup\AutomaticBackup', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\WindowsBackup\AutomaticBackup', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\Power Efficiency Diagnostics\AnalyzeSystem', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Power Efficiency Diagnostics\AnalyzeSystem', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\User Profile Service\HiveUploadTask', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\User Profile Service\HiveUploadTask', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\SideShow\AutoWake', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SideShow\AutoWake', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\SideShow\GadgetManager', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SideShow\GadgetManager', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\SideShow\SessionAgent', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SideShow\SessionAgent', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\SideShow\SystemDataProviders', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SideShow\SystemDataProviders', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\Ras\MobilityManager', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Ras\MobilityManager', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\NetCfg\BindingWorkItemQueueHandler', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\NetCfg\BindingWorkItemQueueHandler', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\MUI\LPRemove', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\MUI\LPRemove', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\Mobile Broadband Accounts\MNO Metadata Parser', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Mobile Broadband Accounts\MNO Metadata Parser', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\SpacePort\SpaceAgentTask', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\SpacePort\SpaceAgentTask', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\Storage Tiers Management\Storage Tiers Management Initialization', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Storage Tiers Management\Storage Tiers Management Initialization', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\Task Manager\Interactive', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\Task Manager\Interactive', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\PI\Sqm-Tasks', operation: disable, option: svc-extreme, errorAction: Ignore}
+  - !scheduledTask: {path: '\Microsoft\Windows\PI\Sqm-Tasks', operation: disable, option: svc-baremetal, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\International\Synchronize Language Settings', operation: disable, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\Security\Pwdless\IntelligentPwdlessTask', operation: disable, errorAction: Ignore}
   - !scheduledTask: {path: '\Microsoft\Windows\Shell\IndexerAutomaticMaintenance', operation: disable, option: no-search, errorAction: Ignore}

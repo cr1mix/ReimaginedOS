@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'SilentlyContinue'
 $rows = @()
 function Get-ProcAcIndex([string]$alias) {
-    $q = powercfg /q SCHEME_CURRENT SUB_PROCESSOR $alias 2>$null | Out-String
+    $q = powercfg /qh SCHEME_CURRENT SUB_PROCESSOR $alias 2>$null | Out-String
     $h = [regex]::Matches($q, '0x([0-9a-fA-F]{8})')
     if ($h.Count -lt 2) { return $null }
     [Convert]::ToInt32($h[$h.Count - 2].Groups[1].Value, 16)
@@ -122,7 +122,7 @@ $row = try { try { $val=(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Contro
 $rows += $row
 $row = try { try { $val=(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting' -ErrorAction Stop).Disabled } catch { $val=$null }; 'DET|sys_wer|' + $(if($val -eq 1){'on'}else{'off'}) } catch { 'DET|sys_wer|unknown' }
 $rows += $row
-$row = try { try { $state=(Get-WindowsReservedStorageState -ErrorAction Stop).State } catch { $state='' }; 'DET|sys_reserved|' + $(if($state -eq 'Disabled'){'on'}else{'off'}) } catch { 'DET|sys_reserved|unknown' }
+$row = try { try { $state=[string](Get-WindowsReservedStorageState -ErrorAction Stop).ReservedStorageState } catch { $state='' }; 'DET|sys_reserved|' + $(if($state -eq 'Disabled'){'on'}else{'off'}) } catch { 'DET|sys_reserved|unknown' }
 $rows += $row
 $row = try { try { $val=(Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' -ErrorAction Stop).ExcludeWUDriversInQualityUpdate } catch { $val=$null }; 'DET|wu_driver|' + $(if($val -eq 1){'on'}else{'off'}) } catch { 'DET|wu_driver|unknown' }
 $rows += $row
@@ -203,5 +203,9 @@ $rows += $row
 $row = try { $val=(Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' -ErrorAction Stop).LetAppsAccessMicrophone; 'DET|priv_mic|' + $(if($val -eq 2){'on'}else{'off'}) } catch { 'DET|priv_mic|off' }
 $rows += $row
 $row = try { $found=@(Get-DnsClientServerAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.ServerAddresses -contains '1.1.1.1' }).Count -gt 0; 'DET|net_dns11|' + $(if($found){'on'}else{'off'}) } catch { 'DET|net_dns11|off' }
+$rows += $row
+$row = try { $s=[string](Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences' -Name DirectXUserGlobalSettings -ErrorAction SilentlyContinue).DirectXUserGlobalSettings; 'DET|windowed_games|' + $(if($s -match '(^|;)\s*SwapEffectUpgradeEnable=1'){'on'}else{'off'}) } catch { 'DET|windowed_games|unknown' }
+$rows += $row
+$row = try { $v=(Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name LaunchTo -ErrorAction SilentlyContinue).LaunchTo; 'DET|v_thispc|' + $(if($v -eq 1){'on'}else{'off'}) } catch { 'DET|v_thispc|unknown' }
 $rows += $row
 $rows | Where-Object { $_ -match '^(DET|SVC)\|' } | ForEach-Object { $parts = $_.Split('|'); '{0,-22} {1}' -f $parts[1], $parts[2] }

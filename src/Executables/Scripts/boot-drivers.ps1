@@ -9,8 +9,11 @@ $hv = @{ 'hvservice' = 0; 'Vid' = 0; 'hvcrash' = 0; 'hyperkbd' = 1; 'hypervideo'
 $base = 'HKLM:\SYSTEM\CurrentControlSet\Services'
 $hvPresent = (Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction SilentlyContinue).HypervisorPresent
 $extremeGone = $false
-try { if (Test-Path -LiteralPath 'C:\ReimaginedOS-ServiceBackup\options.txt') { $opts = @(Get-Content 'C:\ReimaginedOS-ServiceBackup\options.txt' -ErrorAction SilentlyContinue); $extremeGone = $opts -match '^svc-extreme\s*$' } } catch {}
+try { if (Test-Path -LiteralPath 'C:\ReimaginedOS-ServiceBackup\options.txt') { $opts = @(Get-Content 'C:\ReimaginedOS-ServiceBackup\options.txt' -ErrorAction SilentlyContinue); $extremeGone = $opts -match '^svc-(extreme|baremetal)\s*$' } } catch {}
+$delDefNow = $false
+try { $delDefNow = [bool](@(Get-Content 'C:\ReimaginedOS-ServiceBackup\options.txt' -ErrorAction SilentlyContinue) -match '^delete-defender\s*$') } catch {}
 foreach ($s in $map.Keys) {
+    if ($delDefNow -and $s -in @('WdFilter', 'WdNisDrv')) { continue }
     try {
         if ((Get-ItemProperty -Path "$base\$s" -Name Start -ErrorAction Stop).Start -eq 4) {
             Set-ItemProperty -Path $base\$s -Name Start -Value $map[$s] -Type DWord
@@ -52,7 +55,7 @@ try {
     if ((Test-Path -LiteralPath 'C:\ReimaginedOS-ServiceBackup\DefenderKeys') -or (Test-Path -LiteralPath (Join-Path $env:ProgramData 'ReimaginedOS\DefenderBackup'))) { $delDef = $true }
 } catch {}
 foreach ($s in $alwaysRecreate) {
-    if ($delDef -and $s -in @('WdBoot', 'WdFilter', 'WdNisDrv')) { Write-Output "boot-drivers skips $s (delete-defender chosen)"; continue }
+    if ($delDef -and $s -in @('WdFilter', 'WdNisDrv')) { Write-Output "boot-drivers skips $s (delete-defender chosen)"; continue }
     $dst = "$base\$s"
     if (-not (Test-Path $dst)) {
         $src = "HKLM:\SYSTEM\ControlSet001\Services\$s"

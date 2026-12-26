@@ -16,6 +16,7 @@ actions:
   - !task: {path: 'Tasks\registry\compatibility-fixes.yml'}
   - !task: {path: 'Tasks\registry\everyday-fixes.yml'}
   - !task: {path: 'Tasks\registry\photo-viewer.yml', option: 'remove-photos'}
+  - !task: {path: 'Tasks\registry\photo-viewer.yml', option: 'bare-apps'}
   - !task: {path: 'Tasks\registry\classic-menu.yml'}
   - !task: {path: 'Tasks\registry\privacy-hard.yml', option: 'max-privacy'}
   - !task: {path: 'Tasks\registry\smartscreen-tracking.yml', option: 'max-privacy'}

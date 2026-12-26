@@ -19,10 +19,15 @@
     <SelfContained>true</SelfContained>
     <EnableMsixTooling>true</EnableMsixTooling>
     <PublishReadyToRun>true</PublishReadyToRun>
-    <PublishTrimmed>false</PublishTrimmed>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <Product>ReimaginedOS ToolBox</Product>
     <Company>ReimaginedOS</Company>
     <Copyright>Copyright (C) ReimaginedOS and cr1mix - GPLv3</Copyright>
@@ -31,7 +36,7 @@
   <PropertyGroup>
     <PackPostInstall>$(MSBuildThisFileDirectory)..\..\Executables\PostInstall</PackPostInstall>
     <PackExtras>$(MSBuildThisFileDirectory)Extras</PackExtras>
-    <PackKernelScript>$(MSBuildThisFileDirectory)..\..\Executables\Scripts\restore-kernel-protection.ps1</PackKernelScript>
+    <PackScripts>$(MSBuildThisFileDirectory)..\..\Executables\Scripts</PackScripts>
     <PackImporter>$(MSBuildThisFileDirectory)Build\Import-Pack.ps1</PackImporter>
     <PackOut>$(MSBuildThisFileDirectory)$(BaseIntermediateOutputPath)pack\</PackOut>
   </PropertyGroup>
@@ -40,6 +45,8 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.7.250310001" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.1742" />
     <PackageReference Include="System.Management" Version="8.0.0" />
+    <!-- WMI is called through COM; trimming removes parts of it and every query then fails -->
+    <TrimmerRootAssembly Include="System.Management" />
   </ItemGroup>
 
   <ItemGroup>
@@ -48,11 +55,11 @@
     <Content Include="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Remove="Extras\**" />
     <None Remove="Build\**" />
-    <PackInput Include="$(PackPostInstall)\**\*;$(PackExtras)\**\*;$(PackKernelScript);$(PackImporter)" />
+    <PackInput Include="$(PackPostInstall)\**\*;$(PackExtras)\**\*;$(PackScripts)\*.ps1;$(MSBuildThisFileDirectory)..\..\Diagnostics\*.ps1;$(PackImporter)" />
   </ItemGroup>
 
   <Target Name="ImportPack" BeforeTargets="BeforeBuild" Inputs="@(PackInput)" Outputs="$(PackOut)pack.zip;$(PackOut)PackCatalog.g.cs">
-    <Exec Command="powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(PackImporter)&quot; -PostInstall &quot;$(PackPostInstall)&quot; -Extras &quot;$(PackExtras)&quot; -KernelScript &quot;$(PackKernelScript)&quot; -OutDir &quot;$(PackOut).&quot;" />
+    <Exec Command="powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(PackImporter)&quot; -PostInstall &quot;$(PackPostInstall)&quot; -Extras &quot;$(PackExtras)&quot; -Scripts &quot;$(PackScripts)&quot; -OutDir &quot;$(PackOut).&quot;" />
   </Target>
 
   <Target Name="AddPack" BeforeTargets="BeforeBuild" AfterTargets="ImportPack">

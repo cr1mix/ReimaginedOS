@@ -1,3 +1,4 @@
+# ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
 param(
     [switch]$Silent,
     [switch]$UndervoltOnly,
@@ -13,6 +14,9 @@ New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $subP = '54533251-82be-4824-96c1-47b60b740d00'
 $decisions = New-Object System.Collections.Generic.List[string]
 function Note([string]$m) { [void]$decisions.Add($m) }
+$lib = Join-Path $PSScriptRoot 'ros-cpu.ps1'
+if (-not (Test-Path -LiteralPath $lib)) { Write-Output 'autotune skipped: ros-cpu.ps1 is missing'; exit 0 }
+. $lib
 
 $vmcs = Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction SilentlyContinue
 $vmcsp = Get-CimInstance -ClassName Win32_ComputerSystemProduct -ErrorAction SilentlyContinue
@@ -65,12 +69,9 @@ if ($chassis -ne 'laptop') { $chassis = 'desktop' }
 $x3dDual = $cpuNow -match '\b(7900|7950|9900|9950)X3D'
 Note ("detected: {0} ({1}, {2} threads), {3}, profile {4}" -f $cpuNow, $vendor, $threads, $chassis, [string]$machine.profile)
 
-function Get-PowerIndex([string]$guid) {
-    $q = powercfg /q SCHEME_CURRENT $subP $guid 2>$null | Out-String
-    $h = [regex]::Matches($q, '0x([0-9a-fA-F]{8})')
-    if ($h.Count -lt 2) { return $null }
-    [pscustomobject]@{ ac = [Convert]::ToInt32($h[$h.Count - 2].Groups[1].Value, 16); dc = [Convert]::ToInt32($h[$h.Count - 1].Groups[1].Value, 16) }
-}
+# reads hidden settings too; $null = cannot be read, and then it is not written either
+function Get-PowerIndex([string]$guid) { return (Get-RosPower $scheme $guid) }
+$scheme = Get-RosActiveScheme
 
 $comp = $null
 if (-not $DryRun) {
@@ -105,7 +106,7 @@ if (-not $DryRun) {
             $comp.Open()
         } catch { $comp = $null }
     }
-    if (-not $comp) { Note 'temperature sensors unavailable (LibreHardwareMonitor could not load): thermal guard disabled, conservative policy used' }
+    if (-not $comp) { Note 'temperature sensors unavailable (LibreHardwareMonitor could not load): only the clock check guards this run' }
 }
 
 function Get-MaxTemps {
@@ -158,10 +159,6 @@ public static class ROBurn {
 '@ -ErrorAction Stop | Out-Null
 } catch {}
 function Invoke-Stress([int]$seconds, [int]$samplingMs) {
-    if (-not $comp) {
-        Start-Sleep -Seconds $seconds
-        return [pscustomobject]@{ MaxCpu = 0.0; MaxGpu = 0.0 }
-    }
     $maxCpu = 0.0
     $maxGpu = 0.0
     $maxT = New-Object System.Diagnostics.Stopwatch
@@ -191,10 +188,32 @@ function Invoke-Stress([int]$seconds, [int]$samplingMs) {
 $idleBefore = 0.0; $idleAfter = 0.0
 $before = [pscustomobject]@{ MaxCpu = 0.0; MaxGpu = 0.0 }
 $after = [pscustomobject]@{ MaxCpu = 0.0; MaxGpu = 0.0 }
+$clockBefore = $null; $clockAfter = $null; $clockVerdict = 'not-run'; $clockOk = $false
 if (-not $UndervoltOnly -and -not $DryRun) {
     Start-Sleep -Seconds 5
     $idleBefore = Get-IdleTemp 10
+    $clockBefore = Measure-RosClock
     $before = Invoke-Stress 45 2500
+    # The power plan step measured the clock before anything was tuned. Turbo there but not here = an earlier step lost it.
+    $ref = $null
+    try {
+        $cc = Get-Content -LiteralPath (Join-Path $dir 'clock-check.json') -Raw -ErrorAction Stop | ConvertFrom-Json
+        if ($cc.stage -eq 'power-plan' -and $cc.cpu -eq $cpuNow -and ((Get-Date) - [datetime]$cc.at).TotalHours -lt 24) { $ref = $cc.before }
+    } catch {}
+    if (-not $clockBefore) { $clockVerdict = 'unknown'; Note 'the clock speed could not be measured: no power setting was changed' }
+    elseif (-not (Test-RosTurbo $clockBefore)) {
+        if (Test-RosTurbo $ref) {
+            $clockVerdict = 'lost-turbo'
+            Note 'turbo worked before tuning and is gone now: the earlier power plan is being put back'
+            $rp = Join-Path $PSScriptRoot 'repair-power-plan.ps1'
+            if (Test-Path -LiteralPath $rp) { & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $rp -Force | ForEach-Object { Note ('repair: ' + $_) } }
+        } else {
+            $clockVerdict = 'no-turbo-before'
+            Note ("no turbo before tuning (one core {0} %, all cores {1} % of the base clock): nothing was changed. This is probably a BIOS setting (Turbo Boost, Core Performance Boost, Speed Shift), a power limit or cooling." -f $clockBefore.single, $clockBefore.all)
+            foreach ($cap in @(Get-RosClockCaps)) { Note ('possible reason: ' + $cap) }
+        }
+    }
+    else { $clockOk = $true; Note ("clock before: one core {0} %, all cores {1} % of base, peak {2} MHz" -f $clockBefore.single, $clockBefore.all, $clockBefore.peakMHz) }
 }
 
 $thermalClass = [string]$machine.thermal.class
@@ -244,40 +263,53 @@ $G = @{
     EPP = '36687f9e-e3a5-4dbf-b1dc-15eb381c6863'; EPP1 = '36687f9e-e3a5-4dbf-b1dc-15eb381c6864'
     BOOST = 'be337238-0d82-4146-a960-4f3749d470c7'
 }
-if (-not $UndervoltOnly) {
-    Add-Plan $G.MAXSTATE 'max processor state' 100 $null 'full clocks on AC'
-    Add-Plan $G.MAXCORES 'core parking max cores' 100 $null 'every core available'
-    if ($chassis -eq 'desktop') {
-        if ($x3dDual) { Note 'dual-CCD X3D: core parking left alone (the 3D V-Cache driver parks the non-cache CCD for games)' }
-        else { Add-Plan $G.MINCORES 'core parking min cores' 100 $null 'no core wake-up latency (desktop)' }
-        Add-Plan $G.MINSTATE 'min processor state' 100 $null 'no clock ramp-up latency (desktop; checked by the idle guard)'
-        Add-Plan $G.EPP 'EPP (P-cores)' 0 $null 'maximum performance preference (desktop)'
-        Add-Plan $G.EPP1 'EPP (E-cores)' 0 $null 'maximum performance preference (desktop)'
-        Add-Plan $G.BOOST 'boost mode' 2 $null 'aggressive boost (desktop)'
-    } else {
-        Note 'laptop: min processor state and core parking keep the power plan values (forcing 100 % only adds heat and fan noise)'
-        Add-Plan $G.EPP 'EPP (P-cores)' $eppAcPct $eppDcPct ("{0} laptop: performance-leaning EPP" -f $thermalClass)
-        Add-Plan $G.EPP1 'EPP (E-cores)' $eppAcPct $eppDcPct ("{0} laptop: performance-leaning EPP" -f $thermalClass)
-        $boost = $(if ($thermalClass -eq 'hot') { 1 } else { 2 })
-        Add-Plan $G.BOOST 'boost mode' $boost $null $(if ($boost -eq 1) { 'hot laptop: boost Enabled, not Aggressive (less heat soak)' } else { 'aggressive boost on AC' })
-    }
+if (-not $UndervoltOnly -and ($clockOk -or $DryRun)) {
+    if ($vendor -eq 'amd') {
+        Add-Plan $G.MAXSTATE 'max processor state' 100 $null 'full clocks on AC'
+        Add-Plan $G.MAXCORES 'core parking max cores' 100 $null 'every core available'
+        if ($chassis -eq 'desktop') {
+            if ($x3dDual) { Note 'dual-CCD X3D: core parking left alone (the 3D V-Cache driver parks the non-cache CCD for games)' }
+            else { Add-Plan $G.MINCORES 'core parking min cores' 100 $null 'no core wake-up latency (desktop)' }
+            Add-Plan $G.MINSTATE 'min processor state' 100 $null 'no clock ramp-up latency (desktop; checked by the idle guard)'
+            Add-Plan $G.EPP 'EPP' 0 $null 'maximum performance preference (desktop)'
+            Add-Plan $G.BOOST 'boost mode' 2 $null 'aggressive boost (desktop)'
+        } else {
+            Note 'laptop: min processor state and core parking keep the power plan values (forcing 100 % only adds heat and fan noise)'
+            Add-Plan $G.EPP 'EPP' $eppAcPct $eppDcPct ("{0} laptop: performance-leaning EPP" -f $thermalClass)
+            $boost = $(if ($thermalClass -eq 'hot') { 1 } else { 2 })
+            Add-Plan $G.BOOST 'boost mode' $boost $null $(if ($boost -eq 1) { 'hot laptop: boost Enabled, not Aggressive (less heat soak)' } else { 'aggressive boost on AC' })
+        }
+    } elseif ($vendor -eq 'intel') {
+        Note 'Intel: only the energy preference is tuned. Turbo, Speed Shift, idle states, core parking and P/E-core scheduling stay at the Windows default for this CPU'
+        $capNow = Get-PowerIndex $G.MAXSTATE
+        if ($capNow -and $capNow.ac -lt 100) { Add-Plan $G.MAXSTATE 'max processor state' 100 $null 'it was below 100 %, which blocks turbo' }
+        $boostNow = Get-PowerIndex $G.BOOST
+        if ($boostNow -and $boostNow.ac -eq 0) { Add-Plan $G.BOOST 'boost mode' 2 $null 'boost was turned off; 2 is the Windows default' }
+        $iac = $(if ($chassis -eq 'desktop') { 0 } else { $eppAcPct }); $idc = $(if ($chassis -eq 'desktop') { $null } else { $eppDcPct })
+        Add-Plan $G.EPP 'EPP (first core class)' $iac $idc 'performance-leaning energy preference'
+        Add-Plan $G.EPP1 'EPP (second core class)' $iac $idc 'performance-leaning energy preference'
+    } else { Note 'unknown processor vendor: power settings left alone' }
 }
 
-$scheme = ([regex]::Match((powercfg /getactivescheme 2>&1 | Out-String), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')).Value
 $bkPath = Join-Path $dir 'autotune-backup.json'
 $backup = $null
 if (Test-Path -LiteralPath $bkPath) { try { $backup = Get-Content -LiteralPath $bkPath -Raw | ConvertFrom-Json } catch {} }
 if (-not $backup -or [string]$backup.scheme -ne $scheme) { $backup = [pscustomobject]@{ scheme = $scheme; createdAt = (Get-Date).ToString('s'); settings = @() } }
 $known = @{}; foreach ($s in @($backup.settings)) { if ($s.guid) { $known[[string]$s.guid] = $s } }
+$readable = New-Object System.Collections.Generic.List[psobject]
 foreach ($p in $plan) {
-    if ($known.ContainsKey($p.guid)) { continue }
     $cur = Get-PowerIndex $p.guid
-    if ($cur) { $e = [pscustomobject]@{ guid = $p.guid; name = $p.name; ac = $cur.ac; dc = $cur.dc }; $backup.settings = @($backup.settings) + $e; $known[$p.guid] = $e }
+    if (-not $cur) { Note ("{0} cannot be read on this PC: not changed" -f $p.name); continue }
+    if (-not $known.ContainsKey($p.guid)) { $e = [pscustomobject]@{ guid = $p.guid; name = $p.name; ac = $cur.ac; dc = $cur.dc }; $backup.settings = @($backup.settings) + $e; $known[$p.guid] = $e }
+    [void]$readable.Add($p)
 }
+$plan = $readable
 
 $applied = New-Object System.Collections.Generic.List[string]
 if ($onAc -and -not $DryRun -and $plan.Count -gt 0 -and $scheme) {
-    try { $backup | ConvertTo-Json -Depth 4 | Out-File $bkPath -Encoding ascii -Force } catch {}
+    $bkOk = $false
+    try { $backup | ConvertTo-Json -Depth 4 | Out-File $bkPath -Encoding ascii -Force -ErrorAction Stop; $bkOk = $true } catch {}
+    if (-not $bkOk) { Note 'the backup file could not be written: no power setting was changed'; $plan = New-Object System.Collections.Generic.List[psobject] }
     foreach ($p in $plan) {
         powercfg -setacvalueindex SCHEME_CURRENT $subP $p.guid $p.ac | Out-Null
         if ($null -ne $p.dc) { powercfg -setdcvalueindex SCHEME_CURRENT $subP $p.guid $p.dc | Out-Null }
@@ -413,8 +445,16 @@ $rolledBack = ''
 if (-not $UndervoltOnly -and -not $DryRun -and $applied.Count -gt 0) {
     Start-Sleep -Seconds 5
     $idleAfter = Get-IdleTemp 10
-    $after = Invoke-Stress 45 2500
-    if ($comp -and $after.MaxCpu -gt 0) {
+    $check = Confirm-RosClock $clockBefore
+    $clockAfter = $check.After; $clockVerdict = $check.Verdict
+    if ($clockVerdict -ne 'ok') {
+        foreach ($p in $plan) { Restore-Setting $p.guid }
+        powercfg -setactive SCHEME_CURRENT | Out-Null
+        $rolledBack = 'clock-' + $clockVerdict
+        Note ("clock guard: one core {0} -> {1} %, all cores {2} -> {3} % of base ({4}) - every power change was rolled back" -f $clockBefore.single, $clockAfter.single, $clockBefore.all, $clockAfter.all, $clockVerdict)
+    } else { Note ("clock verified: one core {0} -> {1} %, all cores {2} -> {3} % of base" -f $clockBefore.single, $clockAfter.single, $clockBefore.all, $clockAfter.all) }
+    if (-not $rolledBack) { $after = Invoke-Stress 45 2500 }
+    if (-not $rolledBack -and $comp -and $after.MaxCpu -gt 0) {
         $loadDelta = $after.MaxCpu - $before.MaxCpu
         if ($after.MaxCpu -ge 95 -or ($before.MaxCpu -gt 0 -and $loadDelta -ge 8)) {
             foreach ($p in $plan) { Restore-Setting $p.guid }
@@ -434,7 +474,7 @@ if (-not $UndervoltOnly -and -not $DryRun -and $applied.Count -gt 0) {
 if ($comp) { try { $comp.Close() } catch {} }
 
 $result = [ordered]@{
-    version = 2
+    version = 3
     ranAt = (Get-Date).ToString('s')
     mode = $(if ($DryRun) { 'dry-run' } elseif ($UndervoltOnly) { 'undervolt-only' } else { 'full' })
     chassis = $chassis
@@ -455,6 +495,7 @@ $result = [ordered]@{
         maxAfterC = $after.MaxGpu
     }
     eppAcPercent = $(if ($chassis -eq 'desktop') { 0 } else { $eppAcPct })
+    clock = [ordered]@{ verdict = $clockVerdict; before = $clockBefore; after = $clockAfter }
     applied = @($applied)
     rolledBack = $rolledBack
     undervolt = $undervoltApplied
@@ -463,8 +504,9 @@ $result = [ordered]@{
     decisions = @($decisions)
 }
 if (-not $DryRun) {
+    if (-not $UndervoltOnly) { Save-RosClockResult 'auto-tune' $clockBefore $clockAfter $clockVerdict $(if ($rolledBack) { 'rolled-back' } elseif ($applied.Count) { 'kept' } else { 'nothing-changed' }) }
     $tmpHw = Join-Path $dir 'hardware.json.new'
-    $result | ConvertTo-Json -Depth 4 | Out-File $tmpHw -Encoding ascii
+    $result | ConvertTo-Json -Depth 5 | Out-File $tmpHw -Encoding ascii
     Move-Item -LiteralPath $tmpHw -Destination (Join-Path $dir 'hardware.json') -Force
     try {
         $s = 'HKLM:\SOFTWARE\ReimaginedOS\State'

@@ -1,31 +1,17 @@
+# ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
 $ErrorActionPreference = 'SilentlyContinue'
 $log = Join-Path $env:ProgramData 'ReimaginedOS\power-apply.log'
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $log) -ErrorAction SilentlyContinue | Out-Null
 "=== cr1mix power-plan by ReimaginedOS ===" | Out-File $log -Encoding ascii
 function L([string]$m) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $m" | Out-File $log -Append -Encoding ascii }
 
-$vendor = $null
-$chassis = $null
-$machine = "$env:ProgramData\ReimaginedOS\machine.json"
-if (Test-Path $machine) {
-    try {
-        $mj = Get-Content $machine -Raw | ConvertFrom-Json
-        if ($mj.cpu -and $mj.cpu.vendor) { $vendor = $mj.cpu.vendor }
-        elseif ($mj.vendor) { $vendor = $mj.vendor }
-        $chassis = $mj.chassis
-    } catch {}
-}
-$cpuInfo = Get-CimInstance Win32_Processor | Select-Object -First 1
-$cpuName = $cpuInfo.Name
-if (-not $vendor) {
-    if ($cpuName -match 'AMD|Ryzen|Athlon') { $vendor = 'amd' } else { $vendor = 'intel' }
-}
-if (-not $chassis) {
-    $types = (Get-CimInstance Win32_SystemEnclosure).ChassisTypes
-    $lap = @(8,9,10,11,12,14,18,21,30,31,32)
-    if (@($types | Where-Object { $_ -in $lap }).Count -gt 0) { $chassis = 'laptop' } else { $chassis = 'desktop' }
-}
-L "vendor=$vendor chassis=$chassis cpu=$cpuName"
+$lib = @((Join-Path $PSScriptRoot 'Scripts\ros-cpu.ps1'), (Join-Path $PSScriptRoot 'ros-cpu.ps1'), (Join-Path $env:ProgramData 'ReimaginedOS\Scripts\ros-cpu.ps1')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $lib) { L 'ros-cpu.ps1 is missing: power plan not changed'; Write-Output 'power plan not changed (ros-cpu.ps1 missing)'; exit 0 }
+. $lib
+$cpu = Get-RosCpu
+$vendor = $cpu.Vendor; $chassis = $cpu.Chassis; $cpuName = $cpu.Name
+$isVm = Test-RosVm
+L "vendor=$vendor chassis=$chassis vm=$isVm cpu=$cpuName"
 
 $guidDesktop = 'c5e11f6a-7d94-4a7c-bdd0-f31d5aa6b2c4'
 $guidLaptop  = 'c5e11f6a-7d94-4a7c-bdd0-f31d5aa6b2c5'
@@ -43,15 +29,32 @@ $candidates = @(
 $powFile = $null
 foreach ($c in $candidates) { if ($c -and (Test-Path $c)) { $powFile = $c; break } }
 
-L 'power-apply v1 (cr1mix power-plan)'
-try {
-    $bkdir = Join-Path $env:ProgramData 'ReimaginedOS\PowerPlans\backup'
-    New-Item -ItemType Directory -Force -Path $bkdir -ErrorAction SilentlyContinue | Out-Null
-    $cur = ([regex]::Match((& powercfg /getactivescheme 2>&1 | Out-String), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')).Value
-    if ($cur) { & powercfg /export (Join-Path $bkdir 'active-before.pow') $cur 2>&1 | Out-Null; L ("previous scheme exported: " + $cur) }
-} catch { L ("scheme backup skipped: " + $_.Exception.Message) }
+L 'power-apply v2 (cr1mix power-plan)'
+# Clock baseline first, on the plan the PC had before ReimaginedOS. When an older cr1mix plan is still active, measuring
+# it would hide a lost turbo, so the original plan (or Balanced) is put back first.
+Save-RosOriginalScheme
+$original = Get-RosActiveScheme
+if (-not $original -or (Test-RosOwnPlan $original)) {
+    $original = Get-RosOriginalScheme
+    if (-not $original) { L 'no other power plan found: nothing changed'; Write-Output 'power plan not changed (no plan to fall back to)'; exit 0 }
+    & powercfg /setactive $original 2>&1 | Out-Null
+    L "older cr1mix plan was active: $original activated for the baseline"
+    Start-Sleep -Seconds 3
+}
+$before = $null; $cpuPolicy = 'none'
+if ($isVm) { $cpuPolicy = $(if ($vendor -eq 'amd') { 'amd' } else { 'intel' }); L 'virtual machine: clock check skipped' }
+else {
+    $before = Measure-RosClock
+    if (-not $before) { L 'the clock could not be measured: processor settings left alone' }
+    elseif (-not (Test-RosTurbo $before)) { L "no turbo before tuning (one core $($before.single) %, all cores $($before.all) % of base): processor settings left alone. Probably a BIOS, power-limit or cooling matter." }
+    else { $cpuPolicy = $(if ($vendor -eq 'amd') { 'amd' } elseif ($vendor -eq 'intel') { 'intel' } else { 'none' }); L "clock before: one core $($before.single) %, all cores $($before.all) % of base, peak $($before.peakMHz) MHz" }
+}
+L "processor policy: $cpuPolicy"
+# The shipped .pow files carry 83 processor values. They are only used for AMD; every other CPU starts from Balanced,
+# which holds the values Windows and the CPU maker chose for that CPU.
+if ($cpuPolicy -ne 'amd') { $powFile = $null }
 
-foreach ($g in @($guidDesktop, $guidLaptop)) { & powercfg /delete $g 2>&1 | Out-Null }
+foreach ($g in @(@($guidDesktop, $guidLaptop) + @(Get-RosOwnPlans) | Select-Object -Unique)) { & powercfg /delete $g 2>&1 | Out-Null }
 
 function PlanExists([string]$g) {
     if ((& powercfg /list 2>&1 | Out-String) -match [regex]::Escape($g)) { return $true }
@@ -67,13 +70,13 @@ if ($powFile) {
     }
 }
 if (-not $created) {
-    foreach ($base in @($ult, $balanced)) {
+    foreach ($base in $(if ($cpuPolicy -eq 'amd') { @($ult, $balanced) } else { @($balanced) })) {
         & powercfg /duplicatescheme $base $planGuid 2>&1 | Out-Null
         if (PlanExists $planGuid) { $created = $true; L "plan built live from base $base : $planGuid ($chassis profile)"; break }
     }
 }
 if (-not $created) {
-    foreach ($base in @($ult, $balanced)) {
+    foreach ($base in $(if ($cpuPolicy -eq 'amd') { @($ult, $balanced) } else { @($balanced) })) {
         $dupOut = & powercfg /duplicatescheme $base 2>&1 | Out-String
         $match = [regex]::Match($dupOut, '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
         if ($match.Success) { $planGuid = $match.Value.ToLower(); $created = $true; L "plan built live from base $base : $planGuid"; break }
@@ -82,7 +85,17 @@ if (-not $created) {
 if (-not $created) { L 'ERROR: cannot create plan (keeping active plan)'; exit 0 }
 & powercfg /changename $planGuid $planName "discord.gg/NjkgT7vXBb" 2>&1 | Out-Null
 
+$readable = @{}; $group = ''
+foreach ($line in (& powercfg /qh $planGuid 2>$null)) {
+    if ($line -notmatch "^( {2}| {4})\S.*?($RosGuidRx)") { continue }
+    if ($Matches[1].Length -eq 2) { $group = $Matches[2] } else { $readable["$group/$($Matches[2])".ToLower()] = $true }
+}
+L "$($readable.Count) settings can be read in the new plan"
+$cpuWrites = $false
 function PCfg([string]$mode, [string]$sub, [string]$setting, [int]$value) {
+    # processor values below are the AMD policy; Intel gets its own short list at the end
+    if ($sub -eq $proc -and $cpuPolicy -ne 'amd' -and -not $cpuWrites) { return }
+    if (-not $readable.ContainsKey("$sub/$setting".ToLower())) { return }
     & powercfg $mode $planGuid $sub $setting $value 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { L ("PCfg FAILED: $mode $sub $setting=$value (exit $LASTEXITCODE)") }
 }
@@ -96,16 +109,6 @@ function DcFromBalanced([string]$sub, [string]$setting) {
     if ($h.Count -lt 2) { L "DcFromBalanced: $setting not on this system"; return }
     SetDC $sub $setting ([Convert]::ToInt32($h[$h.Count - 1].Groups[1].Value, 16))
 }
-
-$psBase = 'HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings'
-foreach ($sg in @('54533251-82be-4824-96c1-47b60b740d00','0012ee47-9041-4b5d-9b77-535fba8b1442','2a737441-1930-4402-8d77-b2bebba308a3')) {
-    $sgPath = Join-Path $psBase $sg
-    if (-not (Test-Path $sgPath)) { continue }
-    Get-ChildItem $sgPath -ErrorAction SilentlyContinue | ForEach-Object {
-        try { Set-ItemProperty -Path $_.PSPath -Name 'Attributes' -Value 2 -Type DWord -Force -ErrorAction SilentlyContinue } catch {}
-    }
-}
-L 'hidden power settings unlocked'
 
 $proc  = '54533251-82be-4824-96c1-47b60b740d00'
 $pcie  = '501a4d13-42af-4429-9fd1-a8218c268e20'
@@ -252,7 +255,7 @@ SetAC  $media '34c7b99f-9a6d-4b3c-8dc7-b6693b78cef4' 0
 $sdg = 'e276e160-7cb0-43c6-b20b-73f5dce39954'
 SetAC  $sdg 'a1662ab2-9d34-4e53-ba8b-2639b9e20857' 3
 $amdSlider = 'c763b4ec-0e50-4b6b-9bed-2b92a6ee884e'
-if ($vendor -eq 'amd') { SetAC $amdSlider '7ec1751b-60ed-4588-afb5-9819d3d77d90' 3 }
+if ($cpuPolicy -eq 'amd') { SetAC $amdSlider '7ec1751b-60ed-4588-afb5-9819d3d77d90' 3 }
 L 'device groups applied'
 
 SetDC $btry '8183ba9a-e910-48da-8769-14ae6dc1170a' 10
@@ -271,7 +274,7 @@ if ($chassis -eq 'laptop') {
     foreach ($s in @('6738e2c4-e8a5-4a42-b16a-e040e769756e','0b2d69d7-a2a1-449c-9680-f91c70521c60','dab60367-53fe-4fbc-825e-521d069d2456',
                      'fc7372b6-ab2d-43ee-8797-15e9841f2cca','d639518a-e56d-4345-8af2-b9f32fb26109','d3d55efd-c1ff-424e-9dc3-441be7833010',
                      'fc95af4d-40e7-4b6d-835a-56d131dbc80e','dbc9e238-6de9-49e3-92cd-8c2b4946b472')) { DcFromBalanced $disk $s }
-    if ($vendor -eq 'amd') { SetDC $amdSlider '7ec1751b-60ed-4588-afb5-9819d3d77d90' 1 }
+    if ($cpuPolicy -eq 'amd') { SetDC $amdSlider '7ec1751b-60ed-4588-afb5-9819d3d77d90' 1 }
     SetDC  $proc '893dee8e-2bef-41e0-89c6-b55d0929964c' 5
     SetDC  $proc '893dee8e-2bef-41e0-89c6-b55d0929964d' 5
     SetDC  $proc '36687f9e-e3a5-4dbf-b1dc-15eb381c6863' 30
@@ -309,11 +312,36 @@ if ($chassis -eq 'laptop') {
     SetDC  $media '10778347-1370-4ee0-8bbd-33bdacaade49' 1
     SetDC  $media '34c7b99f-9a6d-4b3c-8dc7-b6693b78cef4' 0
     SetDC  $sdg 'a1662ab2-9d34-4e53-ba8b-2639b9e20857' 3
-    if ($vendor -eq 'amd') { SetDC $amdSlider '7ec1751b-60ed-4588-afb5-9819d3d77d90' 3 }
+    if ($cpuPolicy -eq 'amd') { SetDC $amdSlider '7ec1751b-60ed-4588-afb5-9819d3d77d90' 3 }
     L 'desktop profile applied'
+}
+
+# Intel: only the energy preference. Turbo, autonomous mode (Speed Shift), idle thresholds, core parking, minimum state and
+# P/E-core scheduling stay as Windows sets them for this CPU: 0.2.0 replaced all of them, and turbo was lost on some PCs.
+if ($cpuPolicy -eq 'intel') {
+    $cpuWrites = $true
+    $epp = $(if ($chassis -eq 'laptop') { 20 } else { 0 })
+    foreach ($g in '36687f9e-e3a5-4dbf-b1dc-15eb381c6863', '36687f9e-e3a5-4dbf-b1dc-15eb381c6864', '36687f9e-e3a5-4dbf-b1dc-15eb381c6865') { SetAC $proc $g $epp }
+    L "intel policy applied: energy preference $epp on AC, everything else is the Windows default"
 }
 
 & powercfg /setactive $planGuid 2>&1 | Out-Null
 L "activated: $planGuid ($planName)"
-Write-Output ('cr1mix power-plan applied by ReimaginedOS: ' + $planName + ' (' + $planGuid + ')')
+
+if ($before) {
+    Start-Sleep -Seconds 3
+    $check = Confirm-RosClock $before
+    L "clock after: one core $($check.After.single) %, all cores $($check.After.all) % of base -> $($check.Verdict)"
+    if ($cpuPolicy -ne 'none' -and $check.Verdict -in 'lost-turbo', 'slower', 'unknown') {
+        & powercfg /setactive $original 2>&1 | Out-Null
+        & powercfg /delete $planGuid 2>&1 | Out-Null
+        Save-RosClockResult 'power-plan' $before $check.After $check.Verdict 'rolled-back'
+        L "rolled back to $original"
+        Write-Output ("cr1mix power-plan rolled back: the processor was slower with it (" + $check.Verdict + "). Your previous power plan is active again.")
+        exit 0
+    }
+    Save-RosClockResult 'power-plan' $before $check.After $check.Verdict $(if ($cpuPolicy -eq 'none') { 'processor-untouched' } else { 'kept' })
+}
+try { $s = 'HKLM:\SOFTWARE\ReimaginedOS\State'; if (-not (Test-Path -LiteralPath $s)) { New-Item -Path $s -Force | Out-Null }; Set-ItemProperty -LiteralPath $s -Name 'power-plan' -Value '0.3.0' -Type String -Force } catch {}
+Write-Output ('cr1mix power-plan applied by ReimaginedOS: ' + $planName + ' (' + $planGuid + '), processor policy ' + $cpuPolicy)
 exit 0

@@ -1,15 +1,16 @@
-param([ValidateSet('OptIn','AlwaysOff','Status')][string]$Mode = 'Status')
+﻿param([ValidateSet('OptIn','AlwaysOn','AlwaysOff','Status')][string]$Mode = 'Status')
+# ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
+# AlwaysOn has its own mode, so a PC that used it can go back to it.
 $ErrorActionPreference = 'SilentlyContinue'
 if ($Mode -eq 'Status') {
-    try { $v = & bcdedit.exe /enum '{current}' 2>$null | Select-String -Pattern '^nx\s' | Select-Object -First 1 } catch { $v = $null }
-    if ($v) { 'DET|cpu_dep|' + $v.Line.Trim() } else { 'DET|cpu_dep|OptIn' }
+    $v = & bcdedit.exe /enum '{current}' 2>$null | Select-String -Pattern '^nx\s+(\S+)' | Select-Object -First 1
+    'DET|cpu_dep|' + $(if ($v) { $v.Matches[0].Groups[1].Value } else { 'OptIn' })
     exit 0
 }
-if ($Mode -eq 'AlwaysOff') {
-    & bcdedit.exe /set '{current}' nx AlwaysOff 2>&1 | Out-Null
-    Write-Output 'DEP OFF (AlwaysOff - reboot to apply, anticheats will NOT launch)'
-} else {
-    & bcdedit.exe /set '{current}' nx OptIn 2>&1 | Out-Null
-    Write-Output 'DEP OptIn (reboot to apply - Vanguard/FaceIt compatible)'
+& bcdedit.exe /set '{current}' nx $Mode 2>&1 | Out-Null
+switch ($Mode) {
+    'AlwaysOff' { Write-Output 'DEP OFF (AlwaysOff - reboot to apply, anticheats will NOT launch)' }
+    'AlwaysOn' { Write-Output 'DEP always on, for every program (reboot to apply)' }
+    default { Write-Output 'DEP OptIn (reboot to apply - Vanguard/FaceIt compatible)' }
 }
 exit 0

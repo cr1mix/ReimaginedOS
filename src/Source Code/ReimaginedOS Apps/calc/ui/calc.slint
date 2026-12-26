@@ -1,0 +1,408 @@
+// ReimaginedOS Calculator - UI. Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
+import { M3, Icons, Icon, IconButton, Button, ButtonKind, MenuSurface, MenuRow, Divider, Dialog, ScrollArea, Snackbar,
+         StateLayer } from "../../ui-kit/m3.slint";
+
+export struct HistItem { expr: string, result: string }
+
+enum KeyKind { digit, op, func, equals, clear }
+
+// One calculator key: a pill / circle whose color tells its role (M3 calculator: digits on surface, operators on
+// secondary container, "=" on primary, AC on tertiary container).
+component Key inherits Rectangle {
+    in property <string> text;
+    in property <string> name;            // accessible label when the text is a symbol
+    in property <image> icon;
+    in property <bool> show-icon: false;
+    in property <KeyKind> kind: KeyKind.digit;
+    in property <bool> active: false;     // INV / angle toggles
+    in property <length> text-size: 28px;
+    callback clicked;
+
+    property <color> ink: kind == KeyKind.equals ? M3.on-primary
+        : kind == KeyKind.op ? M3.on-secondary-container
+        : kind == KeyKind.clear ? M3.on-tertiary-container
+        : kind == KeyKind.func ? (active ? M3.on-secondary-container : M3.on-surface-variant)
+        : M3.on-surface;
+    background: kind == KeyKind.equals ? M3.primary
+        : kind == KeyKind.op ? M3.secondary-container
+        : kind == KeyKind.clear ? M3.tertiary-container
+        : kind == KeyKind.func ? (active ? M3.secondary-container : M3.surface-container)
+        : M3.surface-container-high;
+    border-radius: min(self.width, self.height) / 2;
+    min-width: 40px;
+    min-height: 34px;
+    horizontal-stretch: 1;
+    vertical-stretch: 1;
+    accessible-role: button;
+    accessible-label: root.name != "" ? root.name : root.text;
+
+    StateLayer { border-radius: root.border-radius; tint: root.ink; hovered: ta.has-hover; pressed: ta.pressed; }
+    if root.show-icon: Icon {
+        source: root.icon;
+        size: min(28px, root.height * 0.42);
+        colorize: root.ink;
+    }
+    if !root.show-icon: Text {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        text: root.text;
+        color: root.ink;
+        font-size: min(root.text-size, root.height * 0.42);
+        font-family: M3.font-display;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+// M3 segmented button (two segments).
+component Segment inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    callback clicked;
+    background: selected ? M3.secondary-container : transparent;
+    accessible-role: button;
+    accessible-label: text;
+    StateLayer { tint: root.selected ? M3.on-secondary-container : M3.on-surface; hovered: ta.has-hover; pressed: ta.pressed; }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 6px;
+        if root.selected: VerticalLayout { alignment: center; Icon { source: Icons.check; size: 16px; colorize: M3.on-secondary-container; } }
+        Text {
+            text: root.text;
+            color: root.selected ? M3.on-secondary-container : M3.on-surface;
+            font-size: M3.label-large;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component HistoryPanel inherits Rectangle {
+    in property <[HistItem]> items;
+    callback pick(int);
+    callback clear();
+    VerticalLayout {
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 8px;
+            height: 56px;
+            Text { text: "History"; color: M3.on-surface; font-size: M3.title-medium; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
+            VerticalLayout {
+                alignment: center;
+                IconButton { icon: Icons.delete-sweep; tooltip: "Clear history"; enabled: root.items.length > 0; clicked => { root.clear(); } }
+            }
+        }
+        if root.items.length == 0: Text {
+            vertical-stretch: 1;
+            text: "No history yet";
+            color: M3.on-surface-variant;
+            font-size: M3.body-medium;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        if root.items.length > 0: sa := ScrollArea {
+            vertical-stretch: 1;
+            viewport-width: self.visible-width;
+            viewport-height: list.preferred-height;
+            list := VerticalLayout {
+                width: sa.visible-width;
+                padding-bottom: 8px;
+                for h[i] in root.items: Rectangle {
+                    height: col.preferred-height;
+                    StateLayer { x: 8px; width: parent.width - 16px; border-radius: M3.shape-md; hovered: ta.has-hover; pressed: ta.pressed; }
+                    col := VerticalLayout {
+                        padding-left: 20px;
+                        padding-right: 20px;
+                        padding-top: 10px;
+                        padding-bottom: 10px;
+                        spacing: 2px;
+                        Text { text: h.expr; color: M3.on-surface-variant; font-size: M3.body-medium; horizontal-alignment: right; wrap: word-wrap; }
+                        Text { text: "= " + h.result; color: M3.on-surface; font-size: 22px; font-family: M3.font-display; horizontal-alignment: right; wrap: word-wrap; }
+                    }
+                    ta := TouchArea { mouse-cursor: pointer; clicked => { root.pick(i); } }
+                }
+            }
+        }
+    }
+}
+
+export component CalcWindow inherits Window {
+    title: "Calculator";
+    icon: @image-url("../app.svg");
+    // initial size: set from Rust (ros_common::fit_to_screen)
+    min-width: 320px;
+    min-height: 500px;
+    background: M3.surface;
+    default-font-family: M3.font;
+    default-font-size: M3.body-medium;
+
+    in property <string> expr-text;      // with digit grouping
+    in property <int> expr-len;          // characters, for the font size
+    in property <string> preview;        // live result
+    in property <string> prev-text;      // "12×3 =" once a result is shown
+    in property <string> error-text;
+    in property <bool> deg: true;
+    in property <bool> inv;
+    in-out property <bool> scientific;
+    in-out property <bool> history-open;
+    in property <[HistItem]> history;
+    in-out property <string> snackbar;
+    in-out property <bool> about-open;
+    in property <string> version;
+
+    callback key(string);
+    callback typed(string) -> bool;      // keyboard character -> handled?
+    callback copy();
+    callback paste();
+    callback pick-history(int);
+    callback clear-history();
+    callback settings-changed();
+
+    property <bool> wide: self.width >= 700px;
+    property <bool> side: root.wide && root.history-open;
+
+    keys := FocusScope {
+        width: 0;
+        height: 0;
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if (e.modifiers.alt) { return reject; }
+            if (e.modifiers.control) {
+                if (e.text == "c") { root.copy(); return accept; }
+                if (e.text == "v") { root.paste(); return accept; }
+                if (e.text == "h") { root.history-open = !root.history-open; root.settings-changed(); return accept; }
+                return reject;
+            }
+            if (e.text == Key.Return || e.text == "=") { root.key("="); return accept; }
+            if (e.text == Key.Backspace) { root.key("back"); return accept; }
+            if (e.text == Key.Delete) { root.key("AC"); return accept; }
+            if (e.text == Key.Escape) {
+                if (root.history-open && !root.wide) { root.history-open = false; } else { root.key("AC"); }
+                return accept;
+            }
+            if (root.typed(e.text)) { return accept; }
+            return reject;
+        }
+    }
+
+    // fixed geometry: the history panel appearing must not resize the window (wide <-> layout binding loop)
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        main := VerticalLayout {
+            horizontal-stretch: 1;
+            // ---- top bar: mode, history, menu
+            HorizontalLayout {
+                height: 56px;
+                padding-left: 12px;
+                padding-right: 8px;
+                spacing: 4px;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 216px;
+                        height: 36px;
+                        border-radius: 18px;
+                        border-width: 1px;
+                        border-color: M3.outline;
+                        clip: true;
+                        HorizontalLayout {
+                            Segment { text: "Standard"; selected: !root.scientific; clicked => { root.scientific = false; root.settings-changed(); keys.focus(); } }
+                            Rectangle { width: 1px; background: M3.outline; }
+                            Segment { text: "Scientific"; selected: root.scientific; clicked => { root.scientific = true; root.settings-changed(); keys.focus(); } }
+                        }
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton { icon: Icons.history; tooltip: "History (Ctrl+H)"; selected: root.history-open; clicked => { root.history-open = !root.history-open; root.settings-changed(); } }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton { icon: Icons.more-vert; tooltip: "More"; clicked => { menu.show(); } }
+                }
+            }
+
+            // ---- display: previous expression, expression / result, live result
+            disp := Rectangle {
+                min-height: 150px;
+                vertical-stretch: 1;
+                property <length> pad: 24px;
+                property <length> size: root.expr-len <= 0 ? 56px : max(30px, min(56px, (self.width - 2 * self.pad) / (root.expr-len * 0.6)));
+                property <length> line: self.size * 1.3;
+                prev := Text {
+                    x: disp.pad;
+                    width: disp.width - 2 * disp.pad;
+                    height: 24px;
+                    y: expr-clip.y - self.height - 4px;
+                    text: root.prev-text;
+                    color: M3.on-surface-variant;
+                    font-size: M3.body-large;
+                    horizontal-alignment: right;
+                    overflow: elide;
+                }
+                expr-clip := Rectangle {
+                    x: disp.pad - 4px;
+                    width: disp.width - 2 * disp.pad + 8px;
+                    height: disp.line;
+                    y: res.y - self.height;
+                    clip: true;
+                    Text {
+                        width: max(parent.width - 8px, self.preferred-width);
+                        height: parent.height;
+                        x: parent.width - 4px - self.width;
+                        text: root.expr-text == "" ? "0" : root.expr-text;
+                        color: root.expr-text == "" ? M3.on-surface-variant : M3.on-surface;
+                        font-size: disp.size;
+                        font-family: M3.font-display;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                }
+                res := Text {
+                    x: disp.pad;
+                    width: disp.width - 2 * disp.pad;
+                    height: 40px;
+                    y: disp.height - self.height - 12px;
+                    text: root.error-text != "" ? root.error-text : root.preview;
+                    color: root.error-text != "" ? M3.error : M3.on-surface-variant;
+                    font-size: root.error-text != "" ? M3.title-medium : 28px;
+                    font-family: M3.font-display;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+
+            // ---- keypad
+            VerticalLayout {
+                vertical-stretch: root.scientific ? 3.4 : 2.4;
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-bottom: 12px;
+                padding-top: 4px;
+                spacing: 8px;
+                if root.scientific: HorizontalLayout {
+                    spacing: 8px;
+                    vertical-stretch: 0.7;
+                    Key { kind: KeyKind.func; text: "INV"; name: "Inverse functions"; text-size: 15px; active: root.inv; clicked => { root.key("inv"); } }
+                    Key { kind: KeyKind.func; text: root.deg ? "DEG" : "RAD"; name: root.deg ? "Degrees, switch to radians" : "Radians, switch to degrees"; text-size: 15px; clicked => { root.key("deg"); } }
+                    Key { kind: KeyKind.func; text: root.inv ? "sin⁻¹" : "sin"; text-size: 17px; clicked => { root.key("sin"); } }
+                    Key { kind: KeyKind.func; text: root.inv ? "cos⁻¹" : "cos"; text-size: 17px; clicked => { root.key("cos"); } }
+                    Key { kind: KeyKind.func; text: root.inv ? "tan⁻¹" : "tan"; text-size: 17px; clicked => { root.key("tan"); } }
+                }
+                if root.scientific: HorizontalLayout {
+                    spacing: 8px;
+                    vertical-stretch: 0.7;
+                    Key { kind: KeyKind.func; text: root.inv ? "eˣ" : "ln"; name: root.inv ? "e to the power" : "natural logarithm"; text-size: 17px; clicked => { root.key("ln"); } }
+                    Key { kind: KeyKind.func; text: root.inv ? "10ˣ" : "log"; name: root.inv ? "10 to the power" : "logarithm"; text-size: 17px; clicked => { root.key("log"); } }
+                    Key { kind: KeyKind.func; text: "√"; name: "square root"; text-size: 19px; clicked => { root.key("√"); } }
+                    Key { kind: KeyKind.func; text: "x²"; name: "square"; text-size: 17px; clicked => { root.key("²"); } }
+                    Key { kind: KeyKind.func; text: "xʸ"; name: "power"; text-size: 17px; clicked => { root.key("^"); } }
+                }
+                if root.scientific: HorizontalLayout {
+                    spacing: 8px;
+                    vertical-stretch: 0.7;
+                    Key { kind: KeyKind.func; text: "π"; name: "pi"; text-size: 19px; clicked => { root.key("π"); } }
+                    Key { kind: KeyKind.func; text: "e"; name: "Euler's number"; text-size: 19px; clicked => { root.key("e"); } }
+                    Key { kind: KeyKind.func; text: "x!"; name: "factorial"; text-size: 17px; clicked => { root.key("!"); } }
+                    Key { kind: KeyKind.func; text: "("; name: "open parenthesis"; text-size: 19px; clicked => { root.key("("); } }
+                    Key { kind: KeyKind.func; text: ")"; name: "close parenthesis"; text-size: 19px; clicked => { root.key(")"); } }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Key { kind: KeyKind.clear; text: "AC"; name: "All clear"; text-size: 24px; clicked => { root.key("AC"); } }
+                    Key { kind: KeyKind.op; text: "( )"; name: "parentheses"; text-size: 24px; clicked => { root.key("()"); } }
+                    Key { kind: KeyKind.op; text: "%"; name: "percent"; clicked => { root.key("%"); } }
+                    Key { kind: KeyKind.op; text: "÷"; name: "divide"; clicked => { root.key("÷"); } }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Key { text: "7"; clicked => { root.key("7"); } }
+                    Key { text: "8"; clicked => { root.key("8"); } }
+                    Key { text: "9"; clicked => { root.key("9"); } }
+                    Key { kind: KeyKind.op; text: "×"; name: "multiply"; clicked => { root.key("×"); } }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Key { text: "4"; clicked => { root.key("4"); } }
+                    Key { text: "5"; clicked => { root.key("5"); } }
+                    Key { text: "6"; clicked => { root.key("6"); } }
+                    Key { kind: KeyKind.op; text: "−"; name: "minus"; clicked => { root.key("−"); } }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Key { text: "1"; clicked => { root.key("1"); } }
+                    Key { text: "2"; clicked => { root.key("2"); } }
+                    Key { text: "3"; clicked => { root.key("3"); } }
+                    Key { kind: KeyKind.op; text: "+"; name: "plus"; clicked => { root.key("+"); } }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Key { text: "0"; clicked => { root.key("0"); } }
+                    Key { text: "."; name: "decimal point"; clicked => { root.key("."); } }
+                    Key { show-icon: true; icon: Icons.backspace; name: "Backspace"; clicked => { root.key("back"); } }
+                    Key { kind: KeyKind.equals; text: "="; name: "equals"; clicked => { root.key("="); } }
+                }
+            }
+        }
+        // wide window: history beside the keypad
+        if root.side: HistoryPanel {
+            width: 320px;
+            background: M3.surface-container-low;
+            items: root.history;
+            pick(i) => { root.pick-history(i); }
+            clear => { root.clear-history(); }
+        }
+    }
+
+    // narrow window: history as a sheet over the display and keypad
+    if root.history-open && !root.wide: HistoryPanel {
+        x: 0;
+        y: 56px;
+        width: root.width;
+        height: root.height - 56px;
+        background: M3.surface-container-low;
+        items: root.history;
+        pick(i) => { root.pick-history(i); root.history-open = false; }
+        clear => { root.clear-history(); }
+    }
+
+    menu := PopupWindow {
+        x: root.width - 228px;
+        y: 48px;
+        width: 220px;
+        MenuSurface {
+            MenuRow { icon: Icons.content-copy; text: "Copy"; shortcut: "Ctrl+C"; activated => { root.copy(); } }
+            MenuRow { icon: Icons.content-paste; text: "Paste"; shortcut: "Ctrl+V"; activated => { root.paste(); } }
+            Divider { }
+            MenuRow { icon: Icons.info; text: "About"; activated => { root.about-open = true; } }
+        }
+    }
+
+    if root.about-open: Dialog {
+        width: root.width;
+        height: root.height;
+        title: "Calculator";
+        body: "ReimaginedOS Calculator " + root.version + "\nMade by cr1mix - written in Rust, Material 3.\nFree software under the GNU GPL v3.\n\nKeyboard: digits, + − * / ^ ( ) % !, Enter, Backspace, Esc.\nS sin, O cos, T tan, N ln, L log, R √, Q x², P π, I inverse, D degrees/radians.";
+        dismissed => { root.about-open = false; keys.focus(); }
+        HorizontalLayout {
+            alignment: end;
+            Button { kind: ButtonKind.text; text: "Close"; clicked => { root.about-open = false; keys.focus(); } }
+        }
+    }
+
+    if root.snackbar != "": Snackbar {
+        x: (root.width - self.width) / 2;
+        y: root.height - 80px;
+        text: root.snackbar;
+        max-width-px: root.width - 32px;
+    }
+}

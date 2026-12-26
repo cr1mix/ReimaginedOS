@@ -1,6 +1,6 @@
 ---
 title: Extra Services
-description: Extreme-only service debloat (runs on svc-extreme via main.yml). May break file sharing (server), SSTP VPN, RDP, Phone Link, smart cards, EFS-encrypted files, hotspot sharing. Shell, notification, capture, TRIM, ISO, NAS and BitLocker services are never touched (they only start on demand - disabling them saved nothing and broke things)
+description: Extra service debloat for Extreme and Baremetal. May break file sharing (server), RDP, Phone Link, smart cards, EFS-encrypted files, hotspot sharing. Shell, notification, capture, TRIM, ISO, NAS and BitLocker services are never touched (they only start on demand - disabling them saved nothing and broke things)
 privilege: TrustedInstaller
 actions:
   - !writeStatus: {status: 'Extreme: disabling extra services'}
@@ -34,7 +34,6 @@ actions:
   - !service: {name: 'NaturalAuthentication', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'PerfHost', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'pla', operation: change, startup: 4, errorAction: Ignore}
-  - !service: {name: 'sstpsvc', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'WFDSConMgrSvc', operation: change, startup: 4, errorAction: Ignore, option: remove-wifi}
   - !service: {name: 'wlpasvc', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'logi_lamparray_service', operation: change, startup: 4, errorAction: Ignore}
@@ -63,7 +62,6 @@ actions:
   - !service: {name: 'TsUsbFlt', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'TsUsbGD', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'tsusbhub', operation: change, startup: 4, errorAction: Ignore}
-  - !service: {name: 'bowser', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'lltdio', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'rspndr', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'MsLldp', operation: change, startup: 4, errorAction: Ignore}

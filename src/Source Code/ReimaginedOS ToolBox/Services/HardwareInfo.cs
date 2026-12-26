@@ -40,7 +40,7 @@ public static partial class HardwareInfo
         var pc = new PcSnapshot(
             Environment.MachineName, Safe(ReadModel, ""), Safe(ReadPlatform, ""), windows, build, Safe(ReadPowerPlan, ""),
             roVersion, roApplied,
-            Safe(ReadCpu, null), Safe(ReadGpus, new List<GpuInfo>()), Safe(ReadMemoryModules, null), Safe(ReadDrives, new List<DriveRow>()));
+            Safe(ReadCpu, null), Safe(ReadGpusOrRegistry, new List<GpuInfo>()), Safe(ReadMemoryModules, null), Safe(ReadDrives, new List<DriveRow>()));
         return App.ArgScreenshot ? Anonymize(pc) : pc;
     }
 

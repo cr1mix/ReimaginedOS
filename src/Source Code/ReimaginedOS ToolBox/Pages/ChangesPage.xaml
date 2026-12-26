@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later -->
+<Page
+    x:Class="ReimaginedOS.ToolBox.Pages.ChangesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:s="using:ReimaginedOS.ToolBox.Services">
+
+    <Grid Padding="{StaticResource PagePadding}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="{StaticResource PageMaxWidth}" />
+        </Grid.ColumnDefinitions>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <StackPanel>
+                <TextBlock Text="Changed since apply" Style="{StaticResource PageTitle}" />
+                <TextBlock Style="{StaticResource PageDescription}"
+                           Text="Windows updates sometimes put settings back. This list shows every switch that no longer has the state it had after ReimaginedOS was applied, apart from what you changed in the ToolBox. Pick the ones you want back." />
+                <TextBlock x:Name="Info" Style="{StaticResource SecondaryText}" Margin="0,16,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,16,0,8">
+                <Button x:Name="ApplyButton" Content="Re-apply selected" Style="{StaticResource AccentButtonStyle}" IsEnabled="False" Click="Apply_Click" />
+                <Button x:Name="KeepButton" Content="Keep as it is now" IsEnabled="False" Click="Keep_Click" ToolTipService.ToolTip="Takes the selected switches off this list without changing them." />
+                <Button x:Name="AllButton" Content="Select all" IsEnabled="False" Click="All_Click" />
+                <Button x:Name="RefreshButton" Content="Check again" Click="Refresh_Click" />
+                <ProgressRing x:Name="Busy" IsActive="False" Width="20" Height="20" />
+            </StackPanel>
+            <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="4">
+                <Grid>
+                    <ListView x:Name="List" SelectionMode="Multiple" SelectionChanged="List_SelectionChanged" AutomationProperties.Name="Changed switches">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="s:Change">
+                                <StackPanel Padding="0,8">
+                                    <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Bind Detail}" Style="{StaticResource SecondaryCaption}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock x:Name="EmptyText" Style="{StaticResource SecondaryText}" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="24" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

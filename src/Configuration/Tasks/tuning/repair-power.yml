@@ -1,0 +1,13 @@
+---
+title: Power plan repair
+description: 'Puts Intel PCs tuned by 0.2.0 back on a power plan with working turbo (runs before any new tuning, no-op elsewhere)'
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Checking for older Intel power tuning'}
+  - !powerShell:
+    command: '& .\Scripts\repair-power-plan.ps1 -Auto'
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore

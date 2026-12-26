@@ -1,0 +1,336 @@
+// ReimaginedOS Notepad - UI. Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
+import { M3, Icons, Icon, IconButton, IconButtonKind, Button, ButtonKind, TextField, Tab, MenuSurface, MenuRow, Divider,
+         Dialog, ScrollArea, Snackbar, StateLayer } from "../../ui-kit/m3.slint";
+
+export struct TabData { title: string, modified: bool }
+
+export component NotepadWindow inherits Window {
+    title: (root.tabs.length > 0 ? root.tabs[root.current].title : "") + " - Notepad";
+    icon: @image-url("../app.svg");
+    // initial size: set from Rust (ros_common::fit_to_screen) - a preferred size here makes Slint resize the window back
+    min-width: 420px;
+    min-height: 300px;
+    background: M3.surface;
+    default-font-family: M3.font;
+    default-font-size: M3.body-medium;
+
+    in property <[TabData]> tabs;
+    in-out property <int> current;
+    in-out property <string> doc-text <=> editor.text;
+    in-out property <bool> wrap: false;
+    in-out property <length> font-size: 15px;
+    in property <int> zoom: 100;
+    in property <string> status-pos;
+    in property <string> status-count;
+    in property <string> status-eol;
+    in property <string> status-enc;
+    in-out property <bool> find-visible;
+    in-out property <bool> replace-visible;
+    in-out property <string> find-text;
+    in-out property <string> replace-text;
+    in-out property <bool> match-case;
+    in-out property <string> dialog;        // "", "unsaved", "goto", "about"
+    in property <string> dialog-file;
+    in-out property <string> goto-text;
+    in-out property <string> snackbar;
+    out property <int> cursor: editor.cursor-position-byte-offset;
+    out property <int> anchor: editor.anchor-position-byte-offset;
+
+    callback new-tab();
+    callback open();
+    callback save();
+    callback save-as();
+    callback close-tab(int);
+    callback select-tab(int);
+    callback edited();
+    callback cursor-moved(int);
+    callback find(bool);                 // backwards?
+    callback replace-one();
+    callback replace-all();
+    callback goto-line(string);
+    callback dialog-result(string);      // "save", "discard", "cancel"
+    callback zoom-by(int);               // +1 / -1 / 0 = reset
+    callback new-window();
+    callback wrap-changed(bool);
+
+    public function select-range(a: int, b: int) {
+        editor.set-selection-offsets(a, b);
+        editor.focus();
+    }
+    public function focus-editor() { editor.focus(); }
+    public function focus-find() { find-field.focus-input(); find-field.select-all(); }
+
+    changed cursor => { root.cursor-moved(self.cursor); }
+
+    // keyboard shortcuts (the editor forwards keys it doesn't use; the FocusScope gets them otherwise)
+    function shortcut(e: KeyEvent) -> EventResult {
+        if (e.modifiers.control) {
+            if (e.text == "n" && e.modifiers.shift) { root.new-window(); return accept; }
+            if (e.text == "n" || e.text == "t") { root.new-tab(); return accept; }
+            if (e.text == "o") { root.open(); return accept; }
+            if (e.text == "s" && e.modifiers.shift) { root.save-as(); return accept; }
+            if (e.text == "s") { root.save(); return accept; }
+            if (e.text == "w") { root.close-tab(root.current); return accept; }
+            if (e.text == "f") { root.find-visible = true; root.replace-visible = false; root.focus-find(); return accept; }
+            if (e.text == "h") { root.find-visible = true; root.replace-visible = true; root.focus-find(); return accept; }
+            if (e.text == "g") { root.goto-text = ""; root.dialog = "goto"; return accept; }
+            if (e.text == "+" || e.text == "=") { root.zoom-by(1); return accept; }
+            if (e.text == "-") { root.zoom-by(-1); return accept; }
+            if (e.text == "0") { root.zoom-by(0); return accept; }
+            if (e.text == Key.Tab) {
+                if (root.tabs.length > 1) {
+                    root.select-tab(e.modifiers.shift ? mod(root.current - 1 + root.tabs.length, root.tabs.length) : mod(root.current + 1, root.tabs.length));
+                }
+                return accept;
+            }
+        }
+        if (e.text == Key.F3) { root.find(e.modifiers.shift); return accept; }
+        if (e.text == Key.Escape && root.dialog != "") { root.dialog-result("cancel"); return accept; }
+        if (e.text == Key.Escape && root.find-visible) { root.find-visible = false; editor.focus(); return accept; }
+        return reject;
+    }
+
+    FocusScope {
+        key-pressed(e) => { return root.shortcut(e); }
+
+        VerticalLayout {
+            // ---- top bar: tabs + actions ----
+            Rectangle {
+                height: 52px;
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 6px;
+                    padding-top: 6px;
+                    padding-bottom: 6px;
+                    spacing: 2px;
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        clip: true;
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 2px;
+                            for t[i] in root.tabs: Tab {
+                                text: t.title;
+                                modified: t.modified;
+                                active: i == root.current;
+                                activated => { root.select-tab(i); }
+                                close => { root.close-tab(i); }
+                            }
+                            IconButton { icon: Icons.add; tooltip: "New tab (Ctrl+N)"; clicked => { root.new-tab(); } }
+                        }
+                    }
+                    IconButton { icon: Icons.folder-open; tooltip: "Open (Ctrl+O)"; clicked => { root.open(); } }
+                    IconButton { icon: Icons.save; tooltip: "Save (Ctrl+S)"; clicked => { root.save(); } }
+                    IconButton {
+                        icon: Icons.search;
+                        tooltip: "Find (Ctrl+F)";
+                        selected: root.find-visible;
+                        clicked => {
+                            root.find-visible = !root.find-visible;
+                            if (root.find-visible) { root.focus-find(); } else { editor.focus(); }
+                        }
+                    }
+                    IconButton {
+                        icon: Icons.wrap-text;
+                        tooltip: "Word wrap";
+                        selected: root.wrap;
+                        clicked => { root.wrap = !root.wrap; root.wrap-changed(root.wrap); }
+                    }
+                    more := IconButton { icon: Icons.more-vert; tooltip: "More"; clicked => { menu.show(); } }
+                }
+            }
+
+            // ---- find / replace bar ----
+            Rectangle {
+                visible: root.find-visible;
+                height: !root.find-visible ? 0px : root.replace-visible ? 108px : 60px;
+                VerticalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    padding-bottom: 8px;
+                    spacing: 8px;
+                    HorizontalLayout {
+                        spacing: 4px;
+                        find-field := TextField {
+                            horizontal-stretch: 1;
+                            max-width: 420px;
+                            placeholder: "Find";
+                            show-leading: true;
+                            leading-icon: Icons.search;
+                            text <=> root.find-text;
+                            accepted => { root.find(false); }
+                            key-pressed(e) => { return root.shortcut(e); }
+                        }
+                        IconButton { icon: Icons.arrow-upward; tooltip: "Previous (Shift+F3)"; clicked => { root.find(true); } }
+                        IconButton { icon: Icons.arrow-downward; tooltip: "Next (F3)"; clicked => { root.find(false); } }
+                        IconButton { icon: Icons.match-case; tooltip: "Match case"; selected: root.match-case; clicked => { root.match-case = !root.match-case; } }
+                        IconButton {
+                            icon: Icons.find-replace;
+                            tooltip: "Replace (Ctrl+H)";
+                            selected: root.replace-visible;
+                            clicked => { root.replace-visible = !root.replace-visible; }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        IconButton { icon: Icons.close; tooltip: "Close (Esc)"; clicked => { root.find-visible = false; editor.focus(); } }
+                    }
+                    if root.replace-visible: HorizontalLayout {
+                        spacing: 8px;
+                        TextField {
+                            horizontal-stretch: 1;
+                            max-width: 420px;
+                            placeholder: "Replace with";
+                            show-leading: true;
+                            leading-icon: Icons.find-replace;
+                            text <=> root.replace-text;
+                            accepted => { root.replace-one(); }
+                            key-pressed(e) => { return root.shortcut(e); }
+                        }
+                        Button { kind: ButtonKind.tonal; text: "Replace"; clicked => { root.replace-one(); } }
+                        Button { kind: ButtonKind.text; text: "Replace all"; clicked => { root.replace-all(); } }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                }
+            }
+
+            // ---- the page ----
+            Rectangle {
+                vertical-stretch: 1;
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    Rectangle {
+                        background: M3.surface-container-low;
+                        border-radius: M3.shape-lg;
+                        clip: true;
+                        TouchArea { mouse-cursor: MouseCursor.text; clicked => { editor.focus(); } }
+                        sa := ScrollArea {
+                            width: parent.width;
+                            height: parent.height;
+                            viewport-width: root.wrap ? self.visible-width : max(self.visible-width, editor.preferred-width + 40px);
+                            viewport-height: max(self.visible-height, editor.preferred-height + 32px);
+                            editor := TextInput {
+                                x: 20px;
+                                y: 16px;
+                                width: sa.viewport-width - 40px;
+                                height: sa.viewport-height - 32px;
+                                single-line: false;
+                                wrap: root.wrap ? TextWrap.word-wrap : TextWrap.no-wrap;
+                                font-family: "Consolas";   // one family name (Slint has no fallback list); in every Windows
+                                font-size: root.font-size * root.zoom / 100;
+                                color: M3.on-surface;
+                                selection-background-color: M3.primary.with-alpha(0.32);
+                                selection-foreground-color: M3.on-surface;
+                                page-height: sa.visible-height;
+                                text-cursor-width: 2px;
+                                edited => { root.edited(); }
+                                key-pressed(e) => { return root.shortcut(e); }
+                                cursor-position-changed(p) => {
+                                    // keep the cursor in view (line height ~ 1.6 x font size)
+                                    if (self.x + p.x + sa.viewport-x < 0px) {
+                                        sa.viewport-x = min(0px, -(self.x + p.x) + 20px);
+                                    } else if (self.x + p.x + sa.viewport-x > sa.visible-width - 20px) {
+                                        sa.viewport-x = max(sa.visible-width - sa.viewport-width, sa.visible-width - 20px - self.x - p.x);
+                                    }
+                                    if (self.y + p.y + sa.viewport-y < 0px) {
+                                        sa.viewport-y = min(0px, -(self.y + p.y) + 8px);
+                                    } else if (self.y + p.y + self.font-size * 1.6 + sa.viewport-y > sa.visible-height) {
+                                        sa.viewport-y = max(sa.visible-height - sa.viewport-height, sa.visible-height - self.y - p.y - self.font-size * 1.6 - 8px);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---- status bar ----
+            Rectangle {
+                height: 32px;
+                HorizontalLayout {
+                    padding-left: 20px;
+                    padding-right: 16px;
+                    spacing: 24px;
+                    Text { text: root.status-pos; color: M3.on-surface-variant; font-size: M3.label-medium; vertical-alignment: center; }
+                    Text { text: root.status-count; color: M3.on-surface-variant; font-size: M3.label-medium; vertical-alignment: center; horizontal-stretch: 1; }
+                    Text { text: root.zoom + "%"; color: M3.on-surface-variant; font-size: M3.label-medium; vertical-alignment: center; }
+                    Text { text: root.status-eol; color: M3.on-surface-variant; font-size: M3.label-medium; vertical-alignment: center; }
+                    Text { text: root.status-enc; color: M3.on-surface-variant; font-size: M3.label-medium; vertical-alignment: center; }
+                }
+            }
+        }
+    }
+
+    // ---- overflow menu ----
+    menu := PopupWindow {
+        x: root.width - 268px;
+        y: 48px;
+        width: 260px;
+        MenuSurface {
+            MenuRow { icon: Icons.note-add; text: "New tab"; shortcut: "Ctrl+N"; activated => { root.new-tab(); } }
+            MenuRow { icon: Icons.open-in-new; text: "New window"; shortcut: "Ctrl+Shift+N"; activated => { root.new-window(); } }
+            MenuRow { icon: Icons.folder-open; text: "Open..."; shortcut: "Ctrl+O"; activated => { root.open(); } }
+            MenuRow { icon: Icons.save; text: "Save"; shortcut: "Ctrl+S"; activated => { root.save(); } }
+            MenuRow { icon: Icons.save-as; text: "Save as..."; shortcut: "Ctrl+Shift+S"; activated => { root.save-as(); } }
+            Divider { }
+            MenuRow { icon: Icons.find-replace; text: "Replace..."; shortcut: "Ctrl+H"; activated => { root.find-visible = true; root.replace-visible = true; root.focus-find(); } }
+            MenuRow { icon: Icons.format-list-numbered; text: "Go to line..."; shortcut: "Ctrl+G"; activated => { root.goto-text = ""; root.dialog = "goto"; } }
+            MenuRow { icon: Icons.wrap-text; text: "Word wrap"; checked: root.wrap; activated => { root.wrap = !root.wrap; root.wrap-changed(root.wrap); } }
+            MenuRow { icon: Icons.zoom-in; text: "Zoom in"; shortcut: "Ctrl++"; activated => { root.zoom-by(1); } }
+            MenuRow { icon: Icons.zoom-out; text: "Zoom out"; shortcut: "Ctrl+-"; activated => { root.zoom-by(-1); } }
+            Divider { }
+            MenuRow { icon: Icons.info; text: "About"; activated => { root.dialog = "about"; } }
+        }
+    }
+
+    // ---- dialogs ----
+    if root.dialog == "unsaved": Dialog {
+        width: root.width;
+        height: root.height;
+        title: "Save changes to " + root.dialog-file + "?";
+        body: "If you don't save, your changes will be lost.";
+        dismissed => { root.dialog-result("cancel"); }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button { kind: ButtonKind.text; text: "Cancel"; clicked => { root.dialog-result("cancel"); } }
+            Button { kind: ButtonKind.text; text: "Don't save"; clicked => { root.dialog-result("discard"); } }
+            Button { kind: ButtonKind.filled; text: "Save"; clicked => { root.dialog-result("save"); } }
+        }
+    }
+    if root.dialog == "goto": Dialog {
+        width: root.width;
+        height: root.height;
+        title: "Go to line";
+        dismissed => { root.dialog = ""; editor.focus(); }
+        gf := TextField {
+            placeholder: "Line number";
+            text <=> root.goto-text;
+            accepted => { root.goto-line(self.text); }
+            init => { self.focus-input(); }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button { kind: ButtonKind.text; text: "Cancel"; clicked => { root.dialog = ""; editor.focus(); } }
+            Button { kind: ButtonKind.filled; text: "Go"; clicked => { root.goto-line(root.goto-text); } }
+        }
+    }
+    if root.dialog == "about": Dialog {
+        width: root.width;
+        height: root.height;
+        title: "Notepad";
+        body: "ReimaginedOS Notepad 0.3\nMade by cr1mix - written in Rust, Material 3.\nFree software under the GNU GPL v3.";
+        dismissed => { root.dialog = ""; }
+        HorizontalLayout {
+            alignment: end;
+            Button { kind: ButtonKind.text; text: "Close"; clicked => { root.dialog = ""; editor.focus(); } }
+        }
+    }
+
+    if root.snackbar != "": Snackbar {
+        x: (root.width - self.width) / 2;
+        y: root.height - 96px;
+        text: root.snackbar;
+        max-width-px: root.width - 32px;
+    }
+}

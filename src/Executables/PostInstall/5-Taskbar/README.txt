@@ -20,6 +20,7 @@ Subfolders:
   [Combine-Taskbar-Buttons]  Combine-Taskbar-Buttons-Disable.cmd, Combine-Taskbar-Buttons-Enable.cmd, Combine-Taskbar-Buttons.ps1
   [Copilot-Button]  Copilot-Button-Disable.cmd, Copilot-Button-Enable.cmd, Copilot-Button.ps1
   [Seconds-In-Clock]  Seconds-In-Clock-Disable.cmd, Seconds-In-Clock-Enable.cmd, Seconds-In-Clock.ps1
+  [Small-Taskbar-Buttons]  Small-Taskbar-Buttons-Disable.cmd, Small-Taskbar-Buttons-Enable.cmd, Small-Taskbar-Buttons.ps1
   [Task-View-Button]  Task-View-Button-Disable.cmd, Task-View-Button-Enable.cmd, Task-View-Button.ps1
   [Taskbar-End-Task]  Taskbar-End-Task-Disable.cmd, Taskbar-End-Task-Enable.cmd, Taskbar-End-Task.ps1
   [Taskbar-Search]  Taskbar-Search-Disable.cmd, Taskbar-Search-Enable.cmd, Taskbar-Search.ps1

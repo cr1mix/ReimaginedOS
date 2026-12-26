@@ -15,7 +15,7 @@ if ($Mode -eq 'On') {
     Remove-ItemProperty -Path $feeds -Name 'EnableFeeds' -Force -ErrorAction SilentlyContinue
     if (Test-Path -LiteralPath $pm) { Set-ItemProperty -Path $pm -Name 'value' -Value 1 -Type DWord -Force }
     Set-ItemProperty -Path $adv -Name 'TaskbarDa' -Value 1 -Type DWord -Force -ErrorAction SilentlyContinue
-    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 500; $w = 0; while (-not (Get-Process explorer -ErrorAction SilentlyContinue) -and $w -lt 24) { Start-Sleep -Milliseconds 250; $w++ }; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process "$env:SystemRoot\explorer.exe" }; Start-Sleep -Seconds 2
     Write-Output 'Widgets button and board shown'
 } else {
     foreach ($k in $dsh, $feeds) { if (-not (Test-Path -LiteralPath $k)) { New-Item -Path $k -Force | Out-Null } }
@@ -28,7 +28,7 @@ if ($Mode -eq 'On') {
         if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }
         Set-ItemProperty -Path $p -Name 'TaskbarDa' -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue
     }
-    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 500; $w = 0; while (-not (Get-Process explorer -ErrorAction SilentlyContinue) -and $w -lt 24) { Start-Sleep -Milliseconds 250; $w++ }; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process "$env:SystemRoot\explorer.exe" }; Start-Sleep -Seconds 2
     Write-Output 'Widgets button and board hidden (playbook default)'
 }
 exit 0

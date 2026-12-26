@@ -125,7 +125,7 @@ actions:
       $r = 'HKLM:\SOFTWARE\ReimaginedOS'
       if (-not (Test-Path -LiteralPath $r)) { New-Item -Path $r -Force | Out-Null }
       Set-ItemProperty -Path $r -Name 'Installed' -Value 1 -Type DWord -Force
-      Set-ItemProperty -Path $r -Name 'Version' -Value '0.2V' -Type String -Force
+      Set-ItemProperty -Path $r -Name 'Version' -Value '0.3V' -Type String -Force
       Set-ItemProperty -Path $r -Name 'AppliedAt' -Value (Get-Date -Format 'yyyyMMddHHmmss') -Type String -Force
       try {
         $b = (Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name 'CurrentBuildNumber' -ErrorAction SilentlyContinue).CurrentBuildNumber
@@ -135,12 +135,32 @@ actions:
     runas: System
     timeout: 120000
     errorAction: Ignore
+  - !writeStatus: {status: 'Registering the one-time state record for the ToolBox (Changed since apply)'}
+  - !powerShell:
+    command: |-
+      try {
+        $exe = Join-Path $env:ProgramFiles 'ReimaginedOS ToolBox\reimaginedos_toolbox.exe'
+        if (-not (Test-Path -LiteralPath $exe)) { Write-Output 'ToolBox not installed, state record skipped'; exit 0 }
+        $a = New-ScheduledTaskAction -Execute $exe -Argument '--record-state'
+        $t = New-ScheduledTaskTrigger -AtLogOn
+        $t.Delay = 'PT3M'
+        $p = New-ScheduledTaskPrincipal -GroupId 'S-1-5-32-545' -RunLevel Highest
+        $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
+        Register-ScheduledTask -TaskName 'ReimaginedOS Record State' -Description 'Runs once: the ToolBox notes the state of its switches, then removes this task.' -Action $a -Trigger $t -Principal $p -Settings $s -Force -ErrorAction Stop | Out-Null
+        Write-Output 'state record task registered (runs once, 3 minutes after sign-in)'
+      } catch { Write-Output ('state record task skipped: ' + $_.Exception.Message) }
+      exit 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
   - !writeStatus: {status: 'Locking ReimaginedOS folders (standard users can read, not change)'}
   - !powerShell:
     command: |-
       foreach ($d in @((Join-Path $env:SystemDrive 'ReimaginedOS'), (Join-Path $env:SystemDrive 'ReimaginedOS-ServiceBackup'))) {
         if (Test-Path -LiteralPath $d) {
-          & icacls.exe $d /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /T /C /Q 2>&1 | Out-Null
+          & icacls.exe $d /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /C /Q 2>&1 | Out-Null
+          # everything below inherits; with /T the command above left every file without any permission (0.2.0)
+          & icacls.exe (Join-Path $d '*') /reset /T /C /Q 2>&1 | Out-Null
           Write-Output ('locked: ' + $d)
         }
       }
@@ -172,7 +192,7 @@ actions:
     timeout: 300000
     errorAction: Ignore
   - !cmd:
-    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Remove-Item '%SystemRoot%\Prefetch\*' -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item '%SystemRoot%\SoftwareDistribution\Download\*' -Force -ErrorAction SilentlyContinue"
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Remove-Item '%SystemRoot%\Prefetch\*' -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item '%SystemRoot%\SoftwareDistribution\Download\*' -Recurse -Force -ErrorAction SilentlyContinue"
     runas: System
     timeout: 300000
     errorAction: Ignore
@@ -181,7 +201,7 @@ actions:
     runas: System
     timeout: 300000
     errorAction: Ignore
-  - !writeStatus: {status: 'Branding this PC as ReimaginedOS 0.2V'}
+  - !writeStatus: {status: 'Branding this PC as ReimaginedOS 0.3V'}
   - !cmd:
     command: label %SystemDrive% ReimaginedOS
     runas: System
@@ -190,7 +210,7 @@ actions:
   - !registryValue:
     path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation
     value: Manufacturer
-    data: 'ReimaginedOS 0.2V'
+    data: 'ReimaginedOS 0.3V'
     type: REG_SZ
     operation: add
     errorAction: Ignore
@@ -216,9 +236,9 @@ actions:
       if (-not (Test-Path -LiteralPath $rk)) { New-Item -Path $rk -Force -ErrorAction SilentlyContinue | Out-Null }
       if (-not (Test-Path -LiteralPath $sk)) { New-Item -Path $sk -Force -ErrorAction SilentlyContinue | Out-Null }
       $cur = (Get-ItemProperty -LiteralPath $rk -Name Version -ErrorAction SilentlyContinue).Version
-      if (-not $cur) { Set-ItemProperty -LiteralPath $rk -Name Version -Value '0.2V' -Type String -Force -ErrorAction SilentlyContinue }
+      if ($cur -ne '0.3V') { Set-ItemProperty -LiteralPath $rk -Name Version -Value '0.3V' -Type String -Force -ErrorAction SilentlyContinue }
       $dsp = (Get-ItemProperty -LiteralPath $rk -Name DisplayVersion -ErrorAction SilentlyContinue).DisplayVersion
-      if (-not $dsp) { Set-ItemProperty -LiteralPath $rk -Name DisplayVersion -Value '0.2V' -Type String -Force -ErrorAction SilentlyContinue }
+      if ($dsp -ne '0.3V') { Set-ItemProperty -LiteralPath $rk -Name DisplayVersion -Value '0.3V' -Type String -Force -ErrorAction SilentlyContinue }
       $tier = (Get-ItemProperty -LiteralPath $sk -Name svc-tier -ErrorAction SilentlyContinue).'svc-tier'
       if (-not $tier) { Set-ItemProperty -LiteralPath $sk -Name svc-tier -Value 'balanced' -Type String -Force -ErrorAction SilentlyContinue }
       Write-Output 'state stamp verified'

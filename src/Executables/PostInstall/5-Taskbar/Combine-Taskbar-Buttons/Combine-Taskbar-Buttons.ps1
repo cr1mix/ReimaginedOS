@@ -6,11 +6,11 @@ if ($Mode -eq 'Status') {
 }
 if ($Mode -eq 'On') {
                     Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name TaskbarGlomLevel -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue
-                    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+                    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 500; $w = 0; while (-not (Get-Process explorer -ErrorAction SilentlyContinue) -and $w -lt 24) { Start-Sleep -Milliseconds 250; $w++ }; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process "$env:SystemRoot\explorer.exe" }; Start-Sleep -Seconds 2
                     Write-Output 'Taskbar buttons combined'
 } else {
                     Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name TaskbarGlomLevel -Value 2 -Type DWord -Force -ErrorAction SilentlyContinue
-                    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+                    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 500; $w = 0; while (-not (Get-Process explorer -ErrorAction SilentlyContinue) -and $w -lt 24) { Start-Sleep -Milliseconds 250; $w++ }; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process "$env:SystemRoot\explorer.exe" }; Start-Sleep -Seconds 2
                     Write-Output 'Taskbar buttons never combined'
 }
 exit 0

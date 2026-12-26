@@ -1,0 +1,18 @@
+---
+title: Service preset - Baremetal
+description: Everything Extreme does, plus the extra list in Baremetal-Services.ps1 (baremetal.yml, after the baseline)
+privilege: TrustedInstaller
+actions:
+  - !writeStatus: {status: 'Applying Baremetal preset'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "$s = 'HKLM:\SOFTWARE\ReimaginedOS\State'; if (-not (Test-Path -LiteralPath $s)) { New-Item -Path $s -Force | Out-Null }; Set-ItemProperty -Path $s -Name 'svc-tier' -Value 'baremetal' -Type String -Force; Set-ItemProperty -Path $s -Name 'playbook-services' -Value 'baremetal' -Type String -Force"
+    runas: SYSTEM
+    timeout: 60000
+    errorAction: Ignore
+  - !writeStatus: {status: 'Baremetal: consolidating svchost (same services, fewer processes)'}
+  - !cmd:
+    command: powershell -NoProfile -ExecutionPolicy Bypass -File ".\Scripts\consolidate-svchost.ps1"
+    runas: SYSTEM
+    exeDir: true
+    timeout: 180000
+    errorAction: Ignore

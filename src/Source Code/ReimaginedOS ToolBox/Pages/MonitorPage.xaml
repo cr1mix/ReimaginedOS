@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later -->
+<Page x:Class="ReimaginedOS.ToolBox.Pages.MonitorPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:c="using:ReimaginedOS.ToolBox.Controls"
+    xmlns:p="using:ReimaginedOS.ToolBox.Pages"
+    xmlns:s="using:ReimaginedOS.ToolBox.Services">
+    <ScrollViewer Padding="{StaticResource PagePadding}">
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="{StaticResource PageMaxWidth}" /></Grid.ColumnDefinitions>
+            <StackPanel x:Name="Body">
+                <TextBlock Text="Live monitor" Style="{StaticResource PageTitle}" />
+                <TextBlock Style="{StaticResource PageDescription}" Text="The last minute and a half. While this page is open, the ToolBox pings Cloudflare (1.1.1.1) once a second to show how steady your connection is." />
+                <Grid x:Name="Tiles" Margin="0,16,0,0" ColumnSpacing="8" RowSpacing="8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <c:MetricTile x:Name="CpuTile" Title="Processor" Glyph="&#xE950;" Height="176" />
+                    <c:MetricTile x:Name="GpuTile" Title="Graphics" Glyph="&#xE7F4;" Height="176" />
+                    <c:MetricTile x:Name="MemTile" Title="Memory" Glyph="&#xE964;" Height="176" />
+                    <c:MetricTile x:Name="PingTile" Title="Ping" Glyph="&#xE12B;" Height="176" />
+                    <c:MetricTile x:Name="NetTile" Title="Download" Glyph="&#xE896;" Height="140" />
+                </Grid>
+                <TextBlock Text="Using your PC right now" Style="{StaticResource GroupHeader}" />
+                <Border Style="{StaticResource CardBorder}" Padding="16,8">
+                    <Grid x:Name="Apps" ColumnSpacing="24" RowSpacing="10" Padding="0,6">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" MinWidth="80" /><ColumnDefinition Width="Auto" MinWidth="80" /></Grid.ColumnDefinitions>
+                    </Grid>
+                </Border>
+                <TextBlock Style="{StaticResource SecondaryCaption}" Margin="1,8,0,0" Text="Apps with several processes are added up. The ToolBox reads this list from Windows and opens none of these programs." />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Page>

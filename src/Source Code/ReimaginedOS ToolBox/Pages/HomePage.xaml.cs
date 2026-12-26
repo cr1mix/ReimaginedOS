@@ -13,29 +13,31 @@ namespace ReimaginedOS.ToolBox.Pages;
 
 public sealed partial class HomePage : Page
 {
-    private readonly DispatcherTimer _live = new() { Interval = TimeSpan.FromSeconds(1) };
     private bool _narrow, _wide = true;
+    private int _cols = 4;
 
     public HomePage()
     {
         InitializeComponent();
-        _live.Tick += (_, _) => { _live.Interval = TimeSpan.FromSeconds(2); UpdateLive(); };
         Body.SizeChanged += (_, e) => Relayout(e.NewSize.Width);
-        Unloaded += (_, _) => _live.Stop();
+        var hour = DateTime.Now.Hour;
+        Greeting.Text = hour is >= 5 and < 12 ? "Good morning" : hour is >= 12 and < 18 ? "Good afternoon" : "Good evening";
     }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
-        HardwareInfo.SampleCpuLoad();
-        UpdateLive();
-        _live.Start();
+        LiveStats.Updated += OnLive;
+        LiveStats.Start(ping: false);
         ShowBackups();
+        ShowResult();
+        ShowLastGame();
+        _ = ShowAdviceAsync();
         _ = ShowChangedAsync();
         try { Show(await HardwareInfo.SnapshotAsync()); }
         catch (Exception ex) { LogService.Warn("System info: " + ex.Message); }
     }
 
-    protected override void OnNavigatedFrom(NavigationEventArgs e) => _live.Stop();
+    protected override void OnNavigatedFrom(NavigationEventArgs e) { LiveStats.Updated -= OnLive; LiveStats.Stop(ping: false); }
 
     private void Show(PcSnapshot pc)
     {
@@ -62,6 +64,7 @@ public sealed partial class HomePage : Page
             ? string.Join(", ", new[] { m.Type, m.SpeedMTs > 0 ? $"{m.SpeedMTs} MT/s" : "" }.Where(s => s.Length > 0))
             : "";
         SetOrHide(MemType, type);
+        SpecLine.Text = string.Join(", ", new[] { pc.Cpu?.Name ?? "", pc.Gpus.FirstOrDefault()?.Name ?? "", installed > 0 ? HardwareInfo.Capacity(installed) + " memory" : "" }.Where(s => s.Length > 0));
 
         GpuRows.Children.Clear();
         if (pc.Gpus.Count == 0) GpuRows.Children.Add(Secondary("No graphics adapter was reported."));
@@ -110,15 +113,88 @@ public sealed partial class HomePage : Page
         }
     }
 
-    private void UpdateLive()
+    private void OnLive(LiveSample s)
     {
-        CpuRing.Value = HardwareInfo.SampleCpuLoad() ?? CpuRing.Value;
-        var mem = HardwareInfo.ReadMemoryStatus();
-        if (mem == null || mem.TotalBytes == 0) { MemRing.Value = null; SetOrHide(MemUse, ""); return; }
-        MemRing.Value = mem.Load;
-        MemUse.Text = $"{HardwareInfo.Bytes(mem.InUseBytes)} in use of {HardwareInfo.Bytes(mem.TotalBytes)} usable";
-        MemUse.Visibility = Visibility.Visible;
+        var h = LiveStats.History;
+        if (h.Count == 0) return;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            LiveTiles.Cpu(CpuLive, s, h);
+            LiveTiles.Gpu(GpuLive, s, h);
+            LiveTiles.Memory(MemLive, s, h);
+            LiveTiles.Network(NetLive, s, h);
+        });
     }
+
+    private async Task ShowAdviceAsync()
+    {
+        List<Advice> list;
+        try { list = await Advisor.ReadAsync(); }
+        catch (Exception ex) { LogService.Warn("Suggestions: " + ex.Message); list = new(); }
+        AdviceRows.Children.Clear();
+        AdviceHeader.Text = list.Count == 0 ? "All good" : list.Count == 1 ? "Worth doing" : $"Worth doing ({list.Count})";
+        if (list.Count == 0)
+            AdviceRows.Children.Add(new SettingsCard { Glyph = "\uE73E", Header = "Nothing needs you right now", Description = "Refresh rates, driver age, free space, Secure Boot and the switches of ReimaginedOS were checked." });
+        foreach (var a in list)
+        {
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            if (a.Button.Length > 0)
+            {
+                var go = new Button { Content = a.Button };
+                go.Click += (_, _) => { if (a.Target.Contains(':') && !a.Target.StartsWith("cat:")) ScriptRunner.OpenUrl(a.Target); else App.Window?.NavigateTo(a.Target); };
+                buttons.Children.Add(go);
+            }
+            var card = new SettingsCard { Glyph = a.Glyph, Header = a.Title, Description = a.Text, Content = buttons };
+            var hide = new Button { Content = new FontIcon { Glyph = "\uE711", FontSize = 12 }, Padding = new Thickness(8), Style = Ui.Style("SubtleButton") };
+            ToolTipService.SetToolTip(hide, "Hide this for 30 days");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(hide, "Hide for 30 days: " + a.Title);
+            hide.Click += (_, _) => { Advisor.Hide(a); AdviceRows.Children.Remove(card); if (AdviceRows.Children.Count == 0) _ = ShowAdviceAsync(); };
+            buttons.Children.Add(hide);
+            AdviceRows.Children.Add(card);
+        }
+    }
+
+    private void ShowResult()
+    {
+        if (Advisor.BeforeAfter() is not { } r) return;
+        ResultPanel.Visibility = Visibility.Visible;
+        ResultGrid.Children.Clear();
+        void add(int col, string title, double before, double after, Func<double, string> text)
+        {
+            var p = new StackPanel { Spacing = 2 };
+            p.Children.Add(new TextBlock { Text = title, Style = Ui.Style("SecondaryCaption") });
+            p.Children.Add(new TextBlock { Text = text(after), Style = Ui.Style("TitleTextBlockStyle") });
+            var change = (after - before) / before * 100;
+            p.Children.Add(new TextBlock { Text = $"was {text(before)}" + (Math.Abs(change) >= 1 ? $" ({(change < 0 ? "−" : "+")}{Math.Abs(change):0} %)" : ""), Style = Ui.Style(change < 0 ? "SuccessCaption" : "SecondaryCaption") });
+            Grid.SetColumn(p, col);
+            ResultGrid.Children.Add(p);
+        }
+        add(0, "Running processes", r.Before.Processes, r.After.Processes, v => $"{v:0}");
+        add(1, "Running services", r.Before.Services, r.After.Services, v => $"{v:0}");
+        add(2, "Memory in use", r.Before.MemoryMB, r.After.MemoryMB, v => $"{v / 1024:0.0} GB");
+    }
+
+    private Game? _last;
+
+    private async void ShowLastGame()
+    {
+        if (GameStore.Current.Sessions.FirstOrDefault() is not { } s) return;
+        LastPanel.Visibility = Visibility.Visible;
+        LastCard.Header = $"{s.Game}, {GameSession.Duration(TimeSpan.FromSeconds(s.Seconds))}";
+        LastCard.Description = GamesPage.Describe(s);
+        if (s.Fps is int fps) LastCard.Header += $", {fps} FPS (1% low {s.FpsLow})";
+        _last = (await Task.Run(GameLibrary.Find)).FirstOrDefault(g => g.Id == s.GameId);
+        if (_last != null) PlayText.Text = "Play " + _last.Name;
+    }
+
+    private void Play_Click(object sender, RoutedEventArgs e)
+    {
+        if (_last != null && GameSession.State == GameSession.Phase.Idle) GameSession.Start(_last);
+        App.Window?.NavigateTo("games");
+    }
+
+    private void Games_Click(object sender, RoutedEventArgs e) => App.Window?.NavigateTo("games");
+    private void Monitor_Click(object sender, RoutedEventArgs e) => App.Window?.NavigateTo("monitor");
 
     private static FrameworkElement Row(string title, string detail, string figure, string figureCaption, double? bar)
     {
@@ -164,7 +240,7 @@ public sealed partial class HomePage : Page
 
     private void Relayout(double width)
     {
-        bool narrow = width < 640, wide = width >= 560;
+        bool narrow = width < 640, wide = width >= 760;
         if (narrow != _narrow)
         {
             _narrow = narrow;
@@ -172,6 +248,18 @@ public sealed partial class HomePage : Page
             TileGrid.ColumnSpacing = narrow ? 0 : 8;
             Grid.SetRow(MemTile, narrow ? 1 : 0);
             Grid.SetColumn(MemTile, narrow ? 0 : 1);
+        }
+        int cols = width >= 760 ? 4 : 2;
+        if (cols != _cols)
+        {
+            _cols = cols;
+            var tiles = new FrameworkElement[] { CpuLive, GpuLive, MemLive, NetLive };
+            for (int i = 0; i < 4; i++)
+            {
+                LiveGrid.ColumnDefinitions[i].Width = i < cols ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+                Grid.SetRow(tiles[i], i / cols);
+                Grid.SetColumn(tiles[i], i % cols);
+            }
         }
         if (wide != _wide)
         {

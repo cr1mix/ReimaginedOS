@@ -1,3 +1,4 @@
+# ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
 param([switch]$AutotuneOnly)
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { Write-Output 'Run as administrator - nothing was changed.'; exit 1 }
 $ErrorActionPreference = 'SilentlyContinue'
@@ -6,14 +7,6 @@ New-Item -ItemType Directory -Force -Path $dir | Out-Null
 
 
 $subP = '54533251-82be-4824-96c1-47b60b740d00'
-$defaults = @{
-    '0cc5b647-c1df-4637-891a-dec35c318583' = '0'
-    'ea062031-0e34-4ff1-9b6d-eb1059334028' = '100'
-    'bc5038f7-23e0-4960-96da-33abaf5935ec' = '100'
-    '893dee8e-2bef-41e0-89c6-b55d0929964c' = '5'
-    '36687f9e-e3a5-4dbf-b1dc-15eb381c6863' = '50'
-    'be337238-0d82-4146-a960-4f3749d470c7' = '2'
-}
 $atBackup = Join-Path $dir 'autotune-backup.json'
 if (Test-Path -LiteralPath $atBackup) {
     try {
@@ -23,7 +16,7 @@ if (Test-Path -LiteralPath $atBackup) {
             if ($null -ne $s.dc) { powercfg -setdcvalueindex $bk.scheme $subP $s.guid ([int]$s.dc) | Out-Null }
         }
         powercfg -setactive $bk.scheme | Out-Null
-        Remove-Item -LiteralPath $atBackup -Force -ErrorAction SilentlyContinue
+        Move-Item -LiteralPath $atBackup -Destination ($atBackup + '.undone') -Force -ErrorAction SilentlyContinue
     } catch {}
 }
 if ($AutotuneOnly) {
@@ -32,10 +25,9 @@ if ($AutotuneOnly) {
     Write-Output 'Hardware auto-tune undone: saved power values restored, undervolt task removed - REBOOT to clear an active undervolt'
     exit 0
 }
-foreach ($k in $defaults.Keys) {
-    powercfg -setacvalueindex SCHEME_CURRENT $subP $k $defaults[$k] | Out-Null
-}
-powercfg -setactive SCHEME_CURRENT | Out-Null
+# the plan from before ReimaginedOS (or Balanced) with the Windows defaults for this CPU, and Intel Dynamic Tuning back on
+$rp = Join-Path $PSScriptRoot 'repair-power-plan.ps1'
+if (Test-Path -LiteralPath $rp) { & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $rp -Force }
 Remove-Item -LiteralPath (Join-Path $dir 'hardware.json') -Force -ErrorAction SilentlyContinue
 
 $sch = "$env:SystemRoot\System32\schtasks.exe"

@@ -32,7 +32,7 @@ public static class SystemProbe
         $r.firmware = $fwt
         $r.tpmPresent = $null; $r.tpmReady = $null
         if ($r.admin) { try { $t = Get-Tpm -ErrorAction Stop; $r.tpmPresent = [bool]$t.TpmPresent; $r.tpmReady = [bool]$t.TpmReady } catch {} }
-        $tw = Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftTpm' -ClassName Win32_Tpm
+        $tw = $null; if ($r.admin) { $tw = Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftTpm' -ClassName Win32_Tpm }
         $r.tpmSpec = [string]$tw.SpecVersion
         $b = @{}; $out = & bcdedit.exe /enum '{current}' 2>$null
         if ($LASTEXITCODE -eq 0) { foreach ($l in $out) { if ($l -match '^(\w+)\s+(.+)$') { $b[$Matches[1].ToLower()] = $Matches[2].Trim() } }; $r.bcd = $b } else { $r.bcd = $null }
@@ -47,9 +47,37 @@ public static class SystemProbe
         try { $r.cfg = [string](Get-ProcessMitigation -System -ErrorAction Stop).CFG.Enable } catch { $r.cfg = '' }
         $r.rtcUtc = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\TimeZoneInformation').RealTimeIsUniversal
         $r.w32time = [string](Get-Service w32time).Status
-        $bad = 'WinRing0|RwDrv|inpoutx64|AsIO|GLCKIO|HwRwDrv|Rtcore|ene\.sys|gdrv'
+        $bad = 'WinRing0|RwDrv|inpoutx64|AsIO|GLCKIO|HwRwDrv|Rtcore|ene\.sys|\bgdrv'
         $r.badDrivers = @(Get-CimInstance Win32_SystemDriver | Where-Object { $_.State -eq 'Running' -and (($_.Name -match $bad) -or ([string]$_.PathName -match $bad)) } | ForEach-Object { $_.Name + ' (' + [string]$_.PathName + ')' })
         $r.eaac = [string](Get-Service 'EAAntiCheatService').Status
+        $cv = [string](Get-CimInstance Win32_Processor | Select-Object -First 1).Manufacturer
+        $r.cpuVendor = $(if ($cv -match 'Intel') { 'intel' } elseif ($cv -match 'AMD') { 'amd' } else { '' })
+        foreach ($s in @(@('bcdBootmgr', '{bootmgr}'), @('bcdGlobal', '{globalsettings}'))) {
+            $b = @{}; $out = & bcdedit.exe /enum $s[1] 2>$null
+            if ($LASTEXITCODE -eq 0) { foreach ($l in $out) { if ($l -match '^(\w+)\s+(.+)$') { $b[$Matches[1].ToLower()] = $Matches[2].Trim() } }; $r[$s[0]] = $b } else { $r[$s[0]] = $null }
+        }
+        $tt = @{}; foreach ($l in @(& tpmtool.exe getdeviceinformation 2>$null)) { if ($l -match '^-?\s*(TPM Present|TPM Version|Ready For Attestation|Is Capable For Attestation):\s*(\S+)') { $tt[$Matches[1]] = $Matches[2] } }
+        $r.tpmtool = $tt
+        $r.dgAvailable = @($dg.AvailableSecurityProperties)
+        $r.iommuFlags = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers').IOMMUFlags
+        $r.hvciReg = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity').Enabled
+        $r.wdFile = $null; try { $r.wdFile = [bool](Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\drivers\wd\WdBoot.sys') -ErrorAction Stop) } catch {}
+        $r.wdStart = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\WdBoot').Start
+        $r.mbState = 'unknown'; $r.mbHasElam = $null
+        try {
+            $md = Join-Path $env:SystemRoot 'Logs\MeasuredBoot'
+            $ml = $(if (Test-Path -LiteralPath $md -ErrorAction Stop) { Get-ChildItem -LiteralPath $md -Filter '*.log' -ErrorAction Stop | Sort-Object LastWriteTime -Descending | Select-Object -First 1 })
+            if (-not $ml) { $r.mbState = 'none' }
+            else {
+                $r.mbState = $(if ($ml.LastWriteTime -ge $os.LastBootUpTime.AddMinutes(-5)) { 'current' } else { 'old' })
+                $mb = [IO.File]::ReadAllBytes($ml.FullName)
+                $r.mbHasElam = ([Text.Encoding]::Unicode.GetString($mb).IndexOf('WdBoot', [StringComparison]::OrdinalIgnoreCase) -ge 0) -or ([Text.Encoding]::Unicode.GetString($mb, 1, $mb.Length - 1).IndexOf('WdBoot', [StringComparison]::OrdinalIgnoreCase) -ge 0)
+            }
+        } catch {}
+        $r.eac = 'unknown'
+        try { $es = @(Get-CimInstance Win32_Service -Filter "Name LIKE 'EasyAntiCheat%'" -ErrorAction Stop); $r.eac = $(if ($es.Count) { @($es | ForEach-Object { $_.Name + ': ' + $_.State + ', ' + $_.StartMode }) -join '; ' } else { 'none' }) } catch {}
+        $r.bitlocker = $null
+        if ($r.admin) { try { $r.bitlocker = ((Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftVolumeEncryption' -ClassName Win32_EncryptableVolume -ErrorAction Stop | Where-Object { $_.DriveLetter -eq $env:SystemDrive }).ProtectionStatus -eq 1) } catch {} }
         $r | ConvertTo-Json -Depth 4 -Compress
         """;
 

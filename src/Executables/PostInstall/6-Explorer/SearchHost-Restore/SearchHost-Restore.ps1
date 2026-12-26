@@ -1,4 +1,5 @@
-param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
+﻿param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
+# ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
 $ErrorActionPreference = 'SilentlyContinue'
 function Find-SearchHost {
     Get-ChildItem -LiteralPath (Join-Path $env:SystemRoot 'SystemApps') -Directory -Filter 'MicrosoftWindows.Client.CBS_*' -Force -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName 'SearchHost.exe' } | Where-Object { Test-Path -LiteralPath $_ }
@@ -36,30 +37,34 @@ if ($Mode -eq 'On') {
     }
     try {
         $d = & DISM.exe /Online /Enable-Feature /FeatureName:SearchEngine-Client-Package /NoRestart 2>&1 | Out-String
-        Write-Output 'SearchEngine client package re-enable requested (needs reboot + Windows Update source if it fails)'
+        Write-Output 'SearchEngine client package re-enable requested (restart the PC)'
     } catch { Write-Output 'DISM re-enable skipped' }
-    Write-Output 'done - reboot, then Start menu search works again'
+    if (@(Find-SearchHost).Count -eq 0) { Write-Output 'SearchHost.exe could not be restored: no backup found'; exit 1 }
+    Write-Output 'Start menu search host restored (Windows default)'
+    exit 0
+} else {
+    # 0.2.0 could not rename the file and scheduled its deletion at the next start, which On did not cancel. Take the
+    # folder, stop SearchHost (it comes back) and rename in a short loop; the .bak stays next to it for the On side.
+    $bk = 'C:\ReimaginedOS-ServiceBackup'
+    try { New-Item -ItemType Directory -Force -Path $bk | Out-Null } catch {}
+    $left = 0
+    foreach ($f in @(Find-SearchHost)) {
+        Copy-Item -LiteralPath $f -Destination (Join-Path $bk 'SearchHost.exe.bak') -Force -ErrorAction SilentlyContinue
+        $dir = Split-Path $f
+        & takeown.exe /F $dir /A 2>$null | Out-Null
+        & icacls.exe $dir /grant '*S-1-5-32-544:F' /C 2>$null | Out-Null
+        & takeown.exe /F $f /A 2>$null | Out-Null
+        & icacls.exe $f /grant '*S-1-5-32-544:F' /C 2>$null | Out-Null
+        Remove-Item -LiteralPath (Join-Path $dir 'SearchHost.exe.bak') -Force -ErrorAction SilentlyContinue
+        $done = $false
+        for ($i = 0; $i -lt 20 -and -not $done; $i++) {
+            Get-Process -Name SearchHost -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Milliseconds 150
+            try { Rename-Item -LiteralPath $f -NewName 'SearchHost.exe.bak' -Force -ErrorAction Stop; $done = $true } catch {}
+        }
+        if (-not $done) { $left++ }
+    }
+    if ($left -gt 0) { Write-Output 'SearchHost.exe is in use and could not be removed: sign out and try again'; exit 1 }
+    Write-Output 'Start menu search host removed'
     exit 0
 }
-try { Get-Process -Name SearchHost -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue } catch {}
-$bk = 'C:\ReimaginedOS-ServiceBackup'
-try { New-Item -ItemType Directory -Force -Path $bk | Out-Null } catch {}
-$hits = @(Find-SearchHost)
-foreach ($f in $hits) {
-    try {
-        Copy-Item -LiteralPath $f -Destination (Join-Path $bk 'SearchHost.exe.bak') -Force -ErrorAction SilentlyContinue
-        & takeown.exe /F $f 2>$null | Out-Null
-        & icacls.exe $f /grant 'administrators:F' /C 2>$null | Out-Null
-        Rename-Item -LiteralPath $f -NewName 'SearchHost.exe.bak' -Force -ErrorAction Stop
-        Write-Output ("SearchHost removed: " + $f)
-    } catch {
-        try {
-            Add-Type -MemberDefinition ('[DllImport(' + [char]34 + 'kernel32.dll' + [char]34 + ', SetLastError = true, CharSet = CharSet.Unicode)] public static extern bool MoveFileEx(string a, string b, int f);') -Name SHBootRestore -Namespace ReimaginedOS -ErrorAction Stop
-            [ReimaginedOS.SHBootRestore]::MoveFileEx($f, $null, 4) | Out-Null
-            Write-Output ("SearchHost locked, boot-delete scheduled: " + $f)
-        } catch { Write-Output ("SearchHost locked, manual retry needed: " + $f) }
-    }
-}
-if ($hits.Count -eq 0) { Write-Output 'SearchHost.exe not found (already removed)' }
-Write-Output 'done - reboot to complete'
-exit 0

@@ -37,12 +37,32 @@ public static class NativeStatus
 
     private static readonly Dictionary<string, Reader> Readers = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["12-Services/Search"] = new("aa2e2fcaded2cdb3", () =>
+            OnOff(!(Eq(N(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search", "DisableSearch"), 1) || Eq(N(@"HKLM\SYSTEM\CurrentControlSet\Services\WSearch", "Start"), 4)))),
+        ["12-Services/Bluetooth"] = new("249d78b49e55e846", () => ServiceOn("bthserv")),
+        ["12-Services/DiagTrack"] = new("121607f9ebb498b3", () => ServiceOn("DiagTrack")),
+        ["12-Services/Hyper-V"] = new("a0196c141c1e25f6", () => ServiceOn("HvHost")),
+        ["12-Services/Printing"] = new("9d6f866f6cc8c72a", () => ServiceOn("Spooler")),
+        ["12-Services/Proxy-VPN"] = new("7ad96584a787e2cb", () => ServiceOn("RasMan")),
+        ["12-Services/Remote-Desktop"] = new("cce0e40c760f054b", () => ServiceOn("TermService")),
+        ["12-Services/SysMain"] = new("3cde4612d51696d1", () => ServiceOn("SysMain")),
+        ["12-Services/Telephone"] = new("37571bd4edc5440a", () => ServiceOn("PhoneSvc")),
+        ["12-Services/Wi-Fi"] = new("a004edf61b242804", () => ServiceOn("WlanSvc")),
+        ["12-Services/Xbox"] = new("d21674c529c15c1c", () => ServiceOn("XblAuthManager")),
+        ["16-Apps/ReimaginedOS-Notepad"] = new("150167815b7d62a7", () => AppInstalled("notepad")),
+        ["16-Apps/ReimaginedOS-Calculator"] = new("4524684994e32ac2", () => AppInstalled("calc")),
+        ["16-Apps/ReimaginedOS-Image-Viewer"] = new("47eac2764b753c3b", () => AppInstalled("viewer")),
+        ["16-Apps/ReimaginedOS-Task-Manager"] = new("1949732b84724961", () => AppInstalled("taskmgr")),
+        ["16-Apps/ReimaginedOS-Snip"] = new("f35bac6b069efd57", () => AppInstalled("snip")),
+        ["10-System/Automatic-Maintenance"] = new("ff17eb8228cc5fd4", () => OnOff(!Eq(N(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance", "MaintenanceDisabled"), 1))),
+        ["5-Taskbar/Small-Taskbar-Buttons"] = new("f2524b79b697a19a", () => OnOff(Eq(N(Adv, "TaskbarSi"), 0))),
+        ["7-Windows/Photo-Viewer"] = new("3f49918cb328bb4e", () => OnOff(Eq(N(@"HKLM\SOFTWARE\Microsoft\Windows Photo Viewer\Capabilities\FileAssociations", ".png"), "PhotoViewer.FileAssoc.Png"))),
         ["1-CPU/Background-Apps"] = new("a56b64b73957c337", () =>
             OnOff(!(Eq(N(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsRunInBackground"), 2)
                 || Eq(N(@"HKCU\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 0), 1)))),
-        ["1-CPU/Core-Parking"] = new("8477c6fca0f4f75f", () => PowerIs(CpMinCores, 100)),
-        ["1-CPU/CPU-Boost"] = new("8d484f5d9ad6af2e", () => PowerIs(PerfBoostMode, 2)),
-        ["1-CPU/Cpu-Idle-States"] = new("cc8ab6630a799e1d", () => PowerIs(IdleDisable, 1)),
+        ["1-CPU/Core-Parking"] = new("5daae59eaa1d5fe6", () => PowerIs(CpMinCores, 100)),
+        ["1-CPU/CPU-Boost"] = new("8038817105120a83", () => PowerIs(PerfBoostMode, 2)),
+        ["1-CPU/Cpu-Idle-States"] = new("bd5e31a2f251d9e6", () => PowerIs(IdleDisable, 1)),
         ["1-CPU/Downfall-Mitigation"] = new("1f9f4f0c969ec87b", () =>
             OnOff((ToInt(N(MemMgmt, "FeatureSettingsOverride", 0)) & 0x2000000) != 0)),
         ["1-CPU/NVMe-Performance"] = new("1094bb7bda980a78", () =>
@@ -61,20 +81,20 @@ public static class NativeStatus
         ["1-CPU/Timer-Resolution"] = new("dee42443197fc416", () =>
             OnOff(Eq(V(@"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "GlobalTimerResolutionRequests"), 1))),
 
-        ["10-System/BITS"] = new("41d3a140a68b87b6", () => OnOff(Eq(N(@"HKLM\SYSTEM\CurrentControlSet\Services\BITS", "Start"), 4))),
-        ["10-System/DEP-Policy"] = new("3ecd69a2f91f0dc8", () => BcdLine(@"^nx\s") ?? "OptIn", Slow: true),
+        ["10-System/BITS"] = new("48cf5dcdbeb35f3c", () => OnOff(Eq(N(@"HKLM\SYSTEM\CurrentControlSet\Services\BITS", "Start"), 4))),
+        ["10-System/DEP-Policy"] = new("04f6a81916bf37fd", () => BcdLine(@"^nx\s")?.Split(' ', StringSplitOptions.RemoveEmptyEntries)[^1] ?? "OptIn", Slow: true),
         ["10-System/Error-Reporting"] = new("c7bf903198689fc7", () =>
             OnOff(Eq(V(@"HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting", "Disabled"), 1))),
         ["10-System/Fast-Startup"] = new("77e0b06f336bb68d", () =>
             OnOff(Eq(V(@"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", 1), 1))),
-        ["10-System/Hibernate"] = new("c66789caca532d29", () =>
+        ["10-System/Hibernate"] = new("a420a18e5cd7086a", () =>
         {
             var k = @"HKLM\SYSTEM\CurrentControlSet\Control\Power";
             var he = V(k, "HibernateEnabled") ?? V(k, "HibernateEnabledDefault");
             return he == null ? "unknown" : OnOff(Eq(he, 1));
         }),
-        ["10-System/Memory-Compression"] = new("3f304738fd08f763", MemoryCompression, Slow: true),
-        ["10-System/Reserved-Storage"] = new("34bdcebe42f70c7d", ReservedStorage, Slow: true),
+        ["10-System/Memory-Compression"] = new("0952cfeb8fcc4945", MemoryCompression, Slow: true),
+        ["10-System/Reserved-Storage"] = new("3a1b0846917108da", ReservedStorage, Slow: true),
         ["10-System/Safe-Mode"] = new("f7022d2f48a9a0fc", () => BcdLine("safeboot") ?? "normal", Slow: true),
         ["10-System/Start-Suggestions"] = new("50c5f02059c2142c", () =>
             OnOff(Eq(N(Cdm, "SystemPaneSuggestionsEnabled", 1), 0) || Eq(N(Adv, "Start_IrisRecommendations", 1), 0))),
@@ -107,6 +127,8 @@ public static class NativeStatus
         ["3-Gaming/Game-DVR"] = new("79168e7d59db175e", () =>
             OnOff(Eq(N(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR"), 0) || Eq(N(@"HKCU\System\GameConfigStore", "GameDVR_Enabled"), 0))),
         ["3-Gaming/Game-Mode"] = new("83999cc515886276", () => OnOff(Ne(V(@"HKCU\Software\Microsoft\GameBar", "AutoGameModeEnabled", 1), 0))),
+        ["3-Gaming/Windowed-Games"] = new("50992ab02f9691bd", () =>
+            OnOff(Regex.IsMatch(PsString(N(@"HKCU\Software\Microsoft\DirectX\UserGpuPreferences", "DirectXUserGlobalSettings")), @"(^|;)\s*SwapEffectUpgradeEnable=1", RegexOptions.IgnoreCase))),
         ["3-Gaming/Games-Task-Priority"] = new("480f53fcf7bea2c7", () =>
             OnOff(Eq(V(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games", "Scheduling Category", "Medium"), "High"))),
         ["3-Gaming/Input-Latency-Pack"] = new("645b13a81e0a0d0b", () =>
@@ -132,8 +154,8 @@ public static class NativeStatus
             OnOff(WiredNics(allowEmptyId: false).Any(n => N(n, "*EEE") is { } v && PsString(v).Equals("0", StringComparison.OrdinalIgnoreCase)))),
         ["4-Network/Prefer-IPv4"] = new("ec7935c56472b5b2", () =>
             OnOff(IntOrNull(N(@"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters", "DisabledComponents")) is { } c && (c & 0x20) != 0)),
-        ["4-Network/SMBv1"] = new("359d1e26b8917d87", Smb1, Slow: true),
-        ["4-Network/Teredo"] = new("3aff41c87def7ac4", Teredo, Slow: true),
+        ["4-Network/SMBv1"] = new("2a3865dbc86559fb", Smb1),
+        ["4-Network/Teredo"] = new("0515cb005565f937", Teredo, Slow: true),
 
         ["5-Taskbar/Centered-Taskbar"] = new("4f721adce4ed4dfa", () => OnOff(Eq(V(Adv, "TaskbarAl", 1), 1))),
         ["5-Taskbar/Chat-Button"] = new("e25aa81e064a5ca8", () => OnOff(Ne(V(Adv, "TaskbarMn", 1), 0))),
@@ -149,10 +171,11 @@ public static class NativeStatus
 
         ["6-Explorer/Classic-Context-Menu"] = new("d818807f57f50479", () =>
             OnOff(KeyExists(@"HKCU\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32"))),
+        ["6-Explorer/Open-To-This-PC"] = new("4a9b1bf1848c699e", () => OnOff(Eq(N(Adv, "LaunchTo"), 1))),
         ["6-Explorer/File-Extensions"] = new("3327c8a4db361290", () => OnOff(Eq(V(Adv, "HideFileExt", 1), 0))),
         ["6-Explorer/Hidden-Files"] = new("07b5906407e70ece", () => OnOff(Eq(V(Adv, "Hidden", 2), 1))),
         ["6-Explorer/Recycle-Bin-On-Desktop"] = new("49c785d276b2f996", () => OnOff(Eq(V(DesktopIcons, "{645FF040-5081-101B-9F08-00AA002F954E}", 0), 0))),
-        ["6-Explorer/SearchHost-Restore"] = new("cc9e0740c9afec92", SearchHost),
+        ["6-Explorer/SearchHost-Restore"] = new("71f6cf11c3ea7c9d", SearchHost),
         ["6-Explorer/Start-Menu-Alternative"] = new("f20c3e33ebebc354", () =>
         {
             var exe = Path.Combine(Environment.GetEnvironmentVariable("ProgramFiles") ?? "", "Open-Shell", "StartMenu.exe");
@@ -198,7 +221,7 @@ public static class NativeStatus
             OnOff(Eq(V(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", 1), 0))),
         ["8-Privacy/Windows-AI"] = new("d3ba5e6fec6accba", () => OnOff(Eq(N(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis"), 1))),
 
-        ["9-Telemetry/Clean-Hosts-File"] = new("a208c2727293242e", () =>
+        ["9-Telemetry/Clean-Hosts-File"] = new("eaa969fde4213bff", () =>
         {
             string c;
             try { c = File.ReadAllText(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"System32\drivers\etc\hosts")); }
@@ -250,6 +273,8 @@ public static class NativeStatus
     }
 
     private static string OnOff(bool on) => on ? "on" : "off";
+    private static string ServiceOn(string name) => OnOff(IntOrNull(N(@"HKLM\SYSTEM\CurrentControlSet\Services\" + name, "Start")) is int v && v != 4);
+    private static string AppInstalled(string app) => OnOff(File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "ReimaginedOS", "Apps", $"reimaginedos_{app}.exe")));
 
     private static RegistryKey? Open(string path)
     {
@@ -453,29 +478,22 @@ public static class NativeStatus
         catch { return null; }
     }
 
-    private static string MemoryCompression()
+    // null = could not be read: the caller asks the script instead of guessing
+    private static string? MemoryCompression()
     {
         try
         {
             using var cls = new ManagementClass(@"root\Microsoft\Windows\PS_MMAgent", "PS_MMAgent", null);
             using var res = cls.InvokeMethod("Get", null, null);
             if (res?["CmdletOutput"] is ManagementBaseObject o) return OnOff(Truthy(o["MemoryCompression"]));
-            return "off";
+            return null;
         }
-        catch { return "off"; }
+        catch (Exception ex) { LogService.Warn("Memory compression could not be read natively: " + ex.Message); return null; }
     }
 
-    private static string Smb1()
-    {
-        try
-        {
-            using var cls = new ManagementClass(@"root\Microsoft\Windows\SMB", "MSFT_SmbServerConfiguration", null);
-            using var res = cls.InvokeMethod("GetConfiguration", null, null);
-            if (res?["Output"] is ManagementBaseObject o) return OnOff(!Truthy(o["EnableSMB1Protocol"]));
-        }
-        catch { }
-        return OnOff(Eq(N(@"HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters", "SMB1"), 0));
-    }
+    // only the block the tweak sets, like the script: without it SMBv1 depends on the optional feature
+    private static string Smb1() =>
+        OnOff(Eq(N(@"HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters", "SMB1"), 0));
 
     private static readonly string[] TeredoTypes = { "Default", "Relay", "Client", "Server", "Disabled", "Automatic", "Enterpriseclient", "Natawareclient" };
 

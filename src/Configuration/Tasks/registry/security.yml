@@ -417,7 +417,7 @@ actions:
     option: keep-defender
     timeout: 60000
   - !cmd:
-    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Set-MpPreference -ScanAvgCPULoadFactor 20 -EnableLowCpuPriority $true -ScanOnlyIfIdleEnabled $true -DisableCatchupQuickScan $true -DisableCatchupFullScan $true -DisableCpuThrottleOnIdleScans $false"
+    command: powershell -NoProfile -ExecutionPolicy Bypass -Command "Set-MpPreference -ScanAvgCPULoadFactor 20 -EnableLowCpuPriority $true -ScanOnlyIfIdleEnabled $true -DisableCatchupQuickScan $true -DisableCatchupFullScan $true; if ((Get-Command Set-MpPreference).Parameters.ContainsKey('DisableCpuThrottleOnIdleScans')) { Set-MpPreference -DisableCpuThrottleOnIdleScans $false }"
     runas: System
     errorAction: Ignore
     option: keep-defender

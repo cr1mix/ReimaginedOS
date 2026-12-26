@@ -38,6 +38,10 @@ public static class ScriptRunner
         finally { try { File.Delete(file); } catch { } }
     }
 
+    /// <summary>Runs a packed script that only reads or measures.</summary>
+    public static Task<RunResult> ReadScriptAsync(string ps1, string args, int timeoutMs) =>
+        RunAsync(PowerShellExe, $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{ps1}\" {args}", Path.GetDirectoryName(ps1), timeoutMs, false);
+
     public static async Task<RunResult> ApplyScriptAsync(string ps1, string paramName, string? value, string label)
     {
         var p = value == null || paramName.Length == 0 ? "" : value.Length == 0 ? $" -{paramName}" : $" -{paramName} {value}";
@@ -115,8 +119,8 @@ public static class ScriptRunner
         if (_restorePointDone || !AppSettings.Current.RestorePointBeforeApply) return;
         _restorePointDone = true;
         LogService.Info("Creating a System Restore point before the first change (Settings > turn off to skip)...");
-        const string rp = "try { Enable-ComputerRestore -Drive ($env:SystemDrive + '\\') -ErrorAction SilentlyContinue } catch {}; " +
-                          "try { Checkpoint-Computer -Description 'ReimaginedOS ToolBox' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop; 'restore point created' } " +
+        const string rp = "$ProgressPreference = 'SilentlyContinue'; try { Enable-ComputerRestore -Drive ($env:SystemDrive + '\\') -ErrorAction SilentlyContinue } catch {}; " +
+                          "try { Checkpoint-Computer -Description 'ReimaginedOS ToolBox' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop -WarningAction Stop; 'restore point created' } " +
                           "catch { 'restore point skipped: ' + $_.Exception.Message }";
         await RunAsync(PowerShellExe, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(rp)), null, 10 * 60_000, logOutput: true);
     }
@@ -139,6 +143,17 @@ public static class ScriptRunner
         void onLine(string? line)
         {
             if (line == null) return;
+            // Windows PowerShell writes progress and errors to a redirected stderr as CLIXML
+            if (line.StartsWith("#< CLIXML", StringComparison.Ordinal)) return;
+            var bare = line.Trim();
+            if (bare.Length > 0 && bare.Trim('-', '\\', '|', '/').Length == 0) return;   // winget spinner frames
+            if (line.StartsWith("<Objs ", StringComparison.Ordinal))
+            {
+                var err = new StringBuilder();
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(line, "<S S=\"Error\">(.*?)</S>")) err.Append(m.Groups[1].Value);
+                line = System.Net.WebUtility.HtmlDecode(err.ToString().Replace("_x000D_", "").Replace("_x000A_", " ")).Trim();
+                if (line.Length == 0) return;
+            }
             lock (sb) sb.AppendLine(line);
             if (logOutput && !string.IsNullOrWhiteSpace(line) && !IsBanner(line)) LogService.Output(line);
         }

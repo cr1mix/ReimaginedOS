@@ -33,10 +33,13 @@
                         </Grid.RowDefinitions>
                         <Image Source="ms-appx:///Assets/logo.png" Width="64" Height="64" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                            <TextBlock Text="ReimaginedOS ToolBox" Style="{StaticResource TitleTextBlockStyle}" Foreground="White" TextWrapping="Wrap" />
+                            <TextBlock x:Name="Greeting" Text="ReimaginedOS ToolBox" Style="{StaticResource TitleTextBlockStyle}" Foreground="White" TextWrapping="Wrap" />
                             <TextBlock x:Name="DeviceLine" Text=" " Foreground="White" Opacity="0.9" TextWrapping="Wrap" />
                         </StackPanel>
                         <StackPanel x:Name="HeroButtons" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button x:Name="PlayButton" Click="Play_Click" Style="{StaticResource AccentButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE768;" FontSize="14" /><TextBlock x:Name="PlayText" Text="Play" MaxWidth="180" TextTrimming="CharacterEllipsis" /></StackPanel>
+                            </Button>
                             <Button Click="RestorePoint_Click" ToolTipService.ToolTip="Create a System Restore point now">
                                 <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE81C;" FontSize="14" /><TextBlock Text="Create restore point" /></StackPanel>
                             </Button>
@@ -47,7 +50,56 @@
                     </Grid>
                 </Border>
 
-                <Grid x:Name="TileGrid" Margin="0,8,0,0" ColumnSpacing="8" RowSpacing="8">
+                <TextBlock x:Name="AdviceHeader" Text="Worth doing" Style="{StaticResource GroupHeader}" />
+                <StackPanel x:Name="AdviceRows" Spacing="{StaticResource CardSpacing}">
+                    <c:SettingsCard Glyph="&#xE9D9;" Header="Looking at your PC…" Description="Refresh rates, drivers, free space, switches a Windows update put back." />
+                </StackPanel>
+
+                <Grid Margin="1,30,0,6">
+                    <TextBlock Text="Right now" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+                    <HyperlinkButton Content="Live monitor" HorizontalAlignment="Right" Padding="8,2" Click="Monitor_Click" />
+                </Grid>
+                <Grid x:Name="LiveGrid" ColumnSpacing="8" RowSpacing="8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <c:MetricTile x:Name="CpuLive" Title="Processor" Glyph="&#xE950;" Height="140" />
+                    <c:MetricTile x:Name="GpuLive" Grid.Column="1" Title="Graphics" Glyph="&#xE7F4;" Height="140" />
+                    <c:MetricTile x:Name="MemLive" Grid.Column="2" Title="Memory" Glyph="&#xE964;" Height="140" />
+                    <c:MetricTile x:Name="NetLive" Grid.Column="3" Title="Download" Glyph="&#xE896;" Height="140" />
+                </Grid>
+
+                <StackPanel x:Name="ResultPanel" Visibility="Collapsed">
+                    <TextBlock Text="What ReimaginedOS changed" Style="{StaticResource GroupHeader}" />
+                    <Border Style="{StaticResource CardBorder}" Padding="20">
+                        <StackPanel Spacing="12">
+                            <Grid x:Name="ResultGrid" ColumnSpacing="16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            </Grid>
+                            <TextBlock Style="{StaticResource SecondaryCaption}" Text="Measured on this PC when the apply started, and a few minutes after the first restart. Programs you had open count too, so take it as a guide." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel x:Name="LastPanel" Visibility="Collapsed">
+                    <TextBlock Text="Your last game" Style="{StaticResource GroupHeader}" />
+                    <c:SettingsCard x:Name="LastCard" Glyph="&#xE7FC;" IsClickEnabled="True" Click="Games_Click" />
+                </StackPanel>
+
+                <TextBlock Text="ReimaginedOS on this PC" Style="{StaticResource GroupHeader}" />
+                <StackPanel Spacing="{StaticResource CardSpacing}">
+                    <c:SettingsCard x:Name="ChangedCard" Glyph="&#xE70F;" Header="Changed from Windows default" Description="Reading the current state…"
+                                    IsClickEnabled="True" Click="Changed_Click" />
+                    <c:SettingsCard x:Name="BackupsCard" Glyph="&#xE777;" Header="Backups and recovery" Description=" "
+                                    IsClickEnabled="True" Click="Backups_Click" />
+                </StackPanel>
+
+                <TextBlock Text="This PC" Style="{StaticResource GroupHeader}" />
+                <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                    <Expander.Header>
+                        <StackPanel Padding="0,12"><TextBlock Text="Hardware and Windows" /><TextBlock x:Name="SpecLine" Text=" " Style="{StaticResource SecondaryCaption}" /></StackPanel>
+                    </Expander.Header>
+                    <StackPanel>
+                <Grid x:Name="TileGrid" ColumnSpacing="8" RowSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
@@ -72,7 +124,6 @@
                                 <TextBlock x:Name="CpuCores" Style="{StaticResource SecondaryText}" />
                                 <TextBlock x:Name="CpuClock" Style="{StaticResource SecondaryText}" />
                             </StackPanel>
-                            <c:UsageRing x:Name="CpuRing" Grid.Column="1" Label="in use" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
 
@@ -84,14 +135,12 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Spacing="2">
                                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
-                                    <FontIcon Glyph="&#xEEA0;" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <FontIcon Glyph="&#xE964;" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                     <TextBlock Text="Memory" Style="{StaticResource SecondaryCaption}" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <TextBlock x:Name="MemTotal" Text=" " Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
                                 <TextBlock x:Name="MemType" Style="{StaticResource SecondaryText}" />
-                                <TextBlock x:Name="MemUse" Style="{StaticResource SecondaryText}" />
                             </StackPanel>
-                            <c:UsageRing x:Name="MemRing" Grid.Column="1" Label="in use" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
                 </Grid>
@@ -130,14 +179,8 @@
                         </Grid>
                     </StackPanel>
                 </Border>
-
-                <TextBlock Text="ReimaginedOS on this PC" Style="{StaticResource GroupHeader}" />
-                <StackPanel Spacing="{StaticResource CardSpacing}">
-                    <c:SettingsCard x:Name="ChangedCard" Glyph="&#xE70F;" Header="Changed from Windows default" Description="Reading the current state…"
-                                    IsClickEnabled="True" Click="Changed_Click" />
-                    <c:SettingsCard x:Name="BackupsCard" Glyph="&#xE777;" Header="Backups and recovery" Description=" "
-                                    IsClickEnabled="True" Click="Backups_Click" />
-                </StackPanel>
+                    </StackPanel>
+                </Expander>
             </StackPanel>
         </Grid>
     </ScrollViewer>

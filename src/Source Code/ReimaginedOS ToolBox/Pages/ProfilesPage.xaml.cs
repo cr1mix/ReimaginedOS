@@ -68,8 +68,8 @@ public sealed partial class ProfilesPage : Page
         var line = _plan.Count switch
         {
             0 => "This PC already matches the profile.",
-            1 => "1 toggle would change on this PC:",
-            _ => $"{_plan.Count} toggles would change on this PC:",
+            1 => "1 change on this PC:",
+            _ => $"{_plan.Count} changes on this PC:",
         };
         if (missing > 0)
             line += missing == 1 ? " 1 toggle in the profile isn't in this ToolBox and is skipped."
@@ -132,12 +132,23 @@ public sealed partial class ProfilesPage : Page
             return;
         }
         var plan = _plan.ToList();
-        var risky = plan.Where(s => s.Item.Risk >= Risk.High && s.Item.DefaultIsOn != s.Target).Select(s => s.Item.Title).ToList();
-        var body = (plan.Count == 1 ? "1 toggle will change." : $"{plan.Count} toggles will change, one after another.")
+        var risky = plan.Where(s => s.Item.Risk >= Risk.High && (s.Action != null || s.Item.DefaultIsOn != s.Target)).Select(s => s.Title).ToList();
+        var body = (plan.Count == 1 ? "1 change will be made." : $"{plan.Count} changes will be made, one after another.")
+                   + " Your current toggles are saved first as a profile, so you can go back."
                    + (risky.Count > 0 ? "\n\nHigh risk: " + string.Join(", ", risky) + "." : "")
                    + (AppSettings.Current.SimulationMode ? "\n\nSimulation mode is on: nothing will change." : "");
         if (!await TweakActions.ConfirmAsync("Apply this profile?", body, "Apply")) return;
 
+        if (!AppSettings.Current.SimulationMode)
+        {
+            try { ProfileService.SaveCurrent($"Before {PlanTitle.Text} {DateTime.Now:yyyy-MM-dd HHmm}"); }
+            catch (Exception ex)
+            {
+                LogService.Error("Profile not saved: " + ex.Message);
+                App.Window?.ShowNotice("Nothing was changed", "The current toggles could not be saved first: " + ex.Message, InfoBarSeverity.Error);
+                return;
+            }
+        }
         SetBusy(true);
         int ok;
         try { ok = await ProfileService.ApplyAsync(plan); }
@@ -148,7 +159,9 @@ public sealed partial class ProfilesPage : Page
             App.Window?.ShowNotice(ok == plan.Count ? "Profile applied" : "Profile partly applied",
                 $"{ok} of {plan.Count} changes done. Some take effect after a restart." + (ok == plan.Count ? "" : " The Log page lists what failed."),
                 ok == plan.Count ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
-        ShowPlan(ProfileList.SelectedItem as Profile);
+        var keep = (ProfileList.SelectedItem as Profile)?.Name;
+        Reload();
+        ProfileList.SelectedItem = ProfileList.Items.OfType<Profile>().FirstOrDefault(p => p.Name == keep);
     }
 
     private void SetBusy(bool busy)

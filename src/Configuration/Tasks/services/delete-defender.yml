@@ -1,6 +1,6 @@
 ---
 title: Delete Defender (irreversible)
-description: Permanently remove Windows Defender. Kernel boot drivers (WdBoot, WdFilter, WdNisDrv, MsSec) are disabled first so nothing Defender-related can start at the next boot, then services, keys and binaries are removed and a one-time boot task finishes the cleanup.
+description: Permanently remove Windows Defender. Kernel drivers (WdFilter, WdNisDrv, MsSec) are disabled first (the early-launch driver WdBoot stays on for the measured boot log) so nothing Defender-related can start at the next boot, then services, keys and binaries are removed and a one-time boot task finishes the cleanup.
 privilege: TrustedInstaller
 actions:
   - !cmd:
@@ -85,8 +85,15 @@ actions:
   - !powerShell:
     command: |-
       if (Test-Path -LiteralPath 'C:\ReimaginedOS-ServiceBackup\defender-tamper-blocked.txt') { Write-Output 'Defender stop was Tamper-blocked - continuing anyway (delete lands after reboot via cleanup task)' }
-      foreach ($p in @('MsMpEng','MpDefenderCoreService','NisSrv','SecurityHealthSystray','SecurityHealthService')) { Stop-Process -Name $p -Force -ErrorAction SilentlyContinue }
+      # saved before anything changes, so Defender-Restore brings working services back
+      $bkd = 'C:\ReimaginedOS-ServiceBackup\DefenderKeys'
+      New-Item -ItemType Directory -Force -Path $bkd -ErrorAction SilentlyContinue | Out-Null
       foreach ($n in @('WinDefend','WdNisSvc','SecurityHealthService','wscsvc','Sense','MDCoreSvc','MsSecCore','MsSecWfp','MsSecFlt','SgrmBroker','SgrmAgent','wtd','webthreatdefsvc','webthreatdefusersvc','WdBoot','WdFilter','WdNisDrv')) {
+        $rf = Join-Path $bkd ($n + '.reg')
+        if (-not (Test-Path -LiteralPath $rf) -and (Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $n) -Name Start -ErrorAction SilentlyContinue).Start -ne 4) { & reg.exe export ('HKLM\SYSTEM\CurrentControlSet\Services\' + $n) $rf /y 2>&1 | Out-Null }
+      }
+      foreach ($p in @('MsMpEng','MpDefenderCoreService','NisSrv','SecurityHealthSystray','SecurityHealthService')) { Stop-Process -Name $p -Force -ErrorAction SilentlyContinue }
+      foreach ($n in @('WinDefend','WdNisSvc','SecurityHealthService','wscsvc','Sense','MDCoreSvc','MsSecCore','MsSecWfp','MsSecFlt','SgrmBroker','SgrmAgent','wtd','webthreatdefsvc','webthreatdefusersvc','WdFilter','WdNisDrv')) {
         Stop-Service -Name $n -Force -ErrorAction SilentlyContinue
         Set-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $n) -Name Start -Value 4 -Type DWord -Force -ErrorAction SilentlyContinue
         Set-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $n) -Name LaunchProtected -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue
@@ -97,10 +104,10 @@ actions:
         $bkd = 'C:\ReimaginedOS-ServiceBackup\DefenderKeys'
         New-Item -ItemType Directory -Force -Path $bkd -ErrorAction Stop | Out-Null
         try { $sbOn = Confirm-SecureBootUEFI -ErrorAction Stop } catch { $sbOn = $true }
-        if ($sbOn) { Write-Output 'SecureBoot ON - boot driver keys (WdBoot/WdFilter/WdNisDrv) left at Start=4, never deleted' }
-        foreach ($n in @('WinDefend','WdNisSvc','SecurityHealthService','wscsvc','Sense','MDCoreSvc','MsSecCore','MsSecWfp','MsSecFlt','SgrmBroker','SgrmAgent','wtd','webthreatdefsvc','webthreatdefusersvc','WdBoot','WdFilter','WdNisDrv')) {
-          try { & reg.exe export ('HKLM\SYSTEM\CurrentControlSet\Services\' + $n) (Join-Path $bkd ($n + '.reg')) /y 2>&1 | Out-Null } catch {}
-          if ($sbOn -and ($n -in @('WdBoot','WdFilter','WdNisDrv'))) { continue }
+        if ($sbOn) { Write-Output 'SecureBoot ON - boot driver keys (WdFilter/WdNisDrv) left at Start=4, never deleted' }
+        foreach ($n in @('WinDefend','WdNisSvc','SecurityHealthService','wscsvc','Sense','MDCoreSvc','MsSecCore','MsSecWfp','MsSecFlt','SgrmBroker','SgrmAgent','wtd','webthreatdefsvc','webthreatdefusersvc','WdFilter','WdNisDrv')) {
+          if (-not (Test-Path -LiteralPath (Join-Path $bkd ($n + '.reg')))) { try { & reg.exe export ('HKLM\SYSTEM\CurrentControlSet\Services\' + $n) (Join-Path $bkd ($n + '.reg')) /y 2>&1 | Out-Null } catch {} }
+          if ($sbOn -and ($n -in @('WdFilter','WdNisDrv'))) { continue }
           try { Remove-Item -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $n) -Recurse -Force -ErrorAction Stop; Write-Output ('service key deleted (backup kept): ' + $n) } catch {}
         }
         Write-Output 'Defender service keys deleted with backup (visible proof in services.msc)'
@@ -127,11 +134,12 @@ actions:
     runas: System
     timeout: 120000
     errorAction: Ignore
-  - !writeStatus: {status: 'Disabling Defender kernel boot drivers (WdBoot, WdFilter, WdNisDrv, MsSec*) - this is what keeps MsMpEng alive across reboots'}
+  - !writeStatus: {status: 'Disabling Defender kernel drivers (WdFilter, WdNisDrv, MsSec*) - this is what keeps MsMpEng alive across reboots'}
   - !powerShell:
     command: |-
       if (Test-Path -LiteralPath 'C:\ReimaginedOS-ServiceBackup\defender-tamper-blocked.txt') { Write-Output 'Defender stop was Tamper-blocked - continuing anyway (delete lands after reboot via cleanup task)' }
-      foreach ($n in @('WdBoot','WdFilter','WdNisDrv','MsSecFlt','MsSecWfp','MsSecCore')) {
+      # WdBoot stays on: it only checks boot drivers, it is recorded in the measured boot log, and it does not start Defender
+      foreach ($n in @('WdFilter','WdNisDrv','MsSecFlt','MsSecWfp','MsSecCore')) {
         Stop-Service -Name $n -Force -ErrorAction SilentlyContinue
         $kp = 'HKLM:\SYSTEM\CurrentControlSet\Services\' + $n
         if (Test-Path -LiteralPath $kp) { Set-ItemProperty -LiteralPath $kp -Name Start -Value 4 -Type DWord -Force -ErrorAction SilentlyContinue }

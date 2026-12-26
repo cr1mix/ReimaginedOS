@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$PostInstall,
     [Parameter(Mandatory = $true)][string]$Extras,
-    [Parameter(Mandatory = $true)][string]$KernelScript,
+    [Parameter(Mandatory = $true)][string]$Scripts,
     [Parameter(Mandatory = $true)][string]$OutDir
 )
 $ErrorActionPreference = 'Stop'
@@ -11,10 +11,14 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $PostInstall = [IO.Path]::GetFullPath($PostInstall).TrimEnd('\')
 $Extras = [IO.Path]::GetFullPath($Extras).TrimEnd('\')
-$KernelScript = [IO.Path]::GetFullPath($KernelScript)
+# scripts the ToolBox shares with the playbook; packed under Extras\
+$Scripts = [IO.Path]::GetFullPath($Scripts)
+$Shared = @('restore-kernel-protection.ps1', 'ros-cpu.ps1', 'ros-measure.ps1', 'repair-power-plan.ps1')
 $OutDir = [IO.Path]::GetFullPath($OutDir)
 if (-not (Test-Path -LiteralPath (Join-Path $PostInstall '3-Gaming'))) { throw "Not a ReimaginedOS script pack: $PostInstall" }
-if (-not (Test-Path -LiteralPath $KernelScript)) { throw "Missing $KernelScript" }
+foreach ($n in $Shared) { if (-not (Test-Path -LiteralPath (Join-Path $Scripts $n))) { throw "Missing $n in $Scripts" } }
+$Diagnostics = [IO.Path]::GetFullPath((Join-Path $Scripts '..\..\Diagnostics\Collect-0.3-Diagnostics.ps1'))
+if (-not (Test-Path -LiteralPath $Diagnostics)) { throw "Missing $Diagnostics" }
 [IO.Directory]::CreateDirectory($OutDir) | Out-Null
 
 $ExtrasSection = Join-Path $Extras '90-ToolBox-Extras'
@@ -225,7 +229,8 @@ foreach ($f in [IO.Directory]::GetFiles($PostInstall, '*', 'AllDirectories')) {
     $files.Add([pscustomobject]@{ Rel = (Get-Rel $f); Path = $f })
 }
 foreach ($f in [IO.Directory]::GetFiles($Extras, '*', 'AllDirectories')) { $files.Add([pscustomobject]@{ Rel = (Get-Rel $f); Path = $f }) }
-$files.Add([pscustomobject]@{ Rel = 'Extras\restore-kernel-protection.ps1'; Path = $KernelScript })
+foreach ($n in $Shared) { $files.Add([pscustomobject]@{ Rel = 'Extras\' + $n; Path = (Join-Path $Scripts $n) }) }
+$files.Add([pscustomobject]@{ Rel = 'Extras\Collect-0.3-Diagnostics.ps1'; Path = $Diagnostics })
 $ordered = @($files | Sort-Object { $_.Rel.ToUpperInvariant() })
 
 $zipPath = Join-Path $OutDir 'pack.zip'

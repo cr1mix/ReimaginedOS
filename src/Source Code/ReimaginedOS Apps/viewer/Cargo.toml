@@ -1,0 +1,19 @@
+[package]
+name = "ros-viewer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "reimaginedos_viewer"
+path = "src/main.rs"
+
+[dependencies]
+slint = { workspace = true }
+windows = { workspace = true }
+ros-common = { workspace = true }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp", "ico", "tiff"] }
+
+[build-dependencies]
+slint-build = { workspace = true }
+ros-build = { workspace = true }

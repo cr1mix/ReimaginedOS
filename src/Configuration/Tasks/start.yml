@@ -37,6 +37,28 @@ actions:
     timeout: 120000
     wait: true
     handleExitCodes: {'!0': Halt}
+  # 0.2.0 left every file in these folders without permissions, so its backups could not be read. Repaired before anything needs them.
+  - !powerShell:
+    command: |-
+      foreach ($d in @((Join-Path $env:SystemDrive 'ReimaginedOS'), (Join-Path $env:SystemDrive 'ReimaginedOS-ServiceBackup'))) {
+        if (Test-Path -LiteralPath $d) {
+          & icacls.exe (Join-Path $d '*') /reset /T /C /Q 2>&1 | Out-Null
+          Write-Output ('permissions repaired: ' + $d)
+        }
+      }
+      exit 0
+    runas: System
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+  # Only on a first apply: the numbers for "What ReimaginedOS changed" in the ToolBox
+  - !powerShell:
+    command: '& .\Scripts\ros-measure.ps1 -Key Before'
+    runas: System
+    exeDir: true
+    timeout: 120000
+    wait: true
+    errorAction: Ignore
   - !writeStatus: {status: 'Creating pre-apply restore point (Revert rolls back to here)'}
   - !powerShell:
     command: |-
@@ -307,12 +329,278 @@ actions:
     errorAction: Ignore
     option: svc-extreme
   - !cmd:
+    command: cmd /c echo svc-baremetal>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: svc-baremetal
+  - !cmd:
     command: cmd /c echo svc-light>>"C:\ReimaginedOS-ServiceBackup\options.txt"
     runas: System
     timeout: 60000
     wait: true
     errorAction: Ignore
     option: svc-light
+  - !cmd:
+    command: cmd /c echo bare-apps>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: bare-apps
+  - !cmd:
+    command: cmd /c echo app-notepad>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: app-notepad
+  - !cmd:
+    command: cmd /c echo app-calc>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: app-calc
+  - !cmd:
+    command: cmd /c echo app-viewer>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: app-viewer
+  - !cmd:
+    command: cmd /c echo app-taskmgr>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: app-taskmgr
+  - !cmd:
+    command: cmd /c echo app-snip>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: app-snip
+  - !cmd:
+    command: cmd /c echo keep-wu>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: keep-wu
+  - !cmd:
+    command: cmd /c echo remove-calculator>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-calculator
+  - !cmd:
+    command: cmd /c echo remove-notepad>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-notepad
+  - !cmd:
+    command: cmd /c echo remove-mspaint>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-mspaint
+  - !cmd:
+    command: cmd /c echo remove-terminal>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-terminal
+  - !cmd:
+    command: cmd /c echo remove-accessibility>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-accessibility
+  - !cmd:
+    command: cmd /c echo disable-maintenance>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: disable-maintenance
+  - !cmd:
+    command: cmd /c echo remove-wifi>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-wifi
+  - !cmd:
+    command: cmd /c echo remove-photos>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-photos
+  - !cmd:
+    command: cmd /c echo remove-camera>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-camera
+  - !cmd:
+    command: cmd /c echo remove-sketch>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-sketch
+  - !cmd:
+    command: cmd /c echo remove-alarms>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: remove-alarms
+  - !cmd:
+    command: cmd /c echo keep-xbox>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: keep-xbox
+  - !cmd:
+    command: cmd /c echo keep-ai>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: keep-ai
+  - !cmd:
+    command: cmd /c echo keep-ux>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: keep-ux
+  - !cmd:
+    command: cmd /c echo keep-telemetry>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: keep-telemetry
+  - !cmd:
+    command: cmd /c echo install-runtimes>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: install-runtimes
+  - !cmd:
+    command: cmd /c echo skip-runtimes>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: skip-runtimes
+  - !cmd:
+    command: cmd /c echo browser-brave>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: browser-brave
+  - !cmd:
+    command: cmd /c echo browser-firefox>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: browser-firefox
+  - !cmd:
+    command: cmd /c echo browser-chrome>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: browser-chrome
+  - !cmd:
+    command: cmd /c echo cpu-balance>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: cpu-balance
+  - !cmd:
+    command: cmd /c echo mitigations-standard>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: mitigations-standard
+  - !cmd:
+    command: cmd /c echo spectre-keep>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: spectre-keep
+  - !cmd:
+    command: cmd /c echo disable-spectre>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: disable-spectre
+  - !cmd:
+    command: cmd /c echo task-cleanup-standard>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: task-cleanup-standard
+  - !cmd:
+    command: cmd /c echo keep-search>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: keep-search
+  - !cmd:
+    command: cmd /c echo privacy-standard>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: privacy-standard
+  - !cmd:
+    command: cmd /c echo auto-tune-off>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: auto-tune-off
+  - !cmd:
+    command: cmd /c echo msi-off>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: msi-off
+  - !cmd:
+    command: cmd /c echo run-ngen>>"C:\ReimaginedOS-ServiceBackup\options.txt"
+    runas: System
+    timeout: 60000
+    wait: true
+    errorAction: Ignore
+    option: run-ngen
   - !cmd:
     command: cmd /c echo install-open-shell>>"C:\ReimaginedOS-ServiceBackup\options.txt"
     runas: System
@@ -436,7 +724,7 @@ actions:
       try {
         $missing = 0
         foreach ($f in @('ensure-desktop.ps1', 'arrange-desktop.ps1', 'first-logon.ps1', 'boot-drivers.ps1', 'stop-disabled.ps1')) {
-          $dst = Join-Path $env:ProgramData ("ReimaginedOS\Scripts\" + $f)
+          $dst = Join-Path $env:ProgramData ('ReimaginedOS\Scripts\' + $f)
           if (-not (Test-Path -LiteralPath $dst)) {
             try { Copy-Item -LiteralPath (Join-Path '.\Scripts' $f) -Destination $dst -Force -ErrorAction Stop; Write-Output ('re-staged ProgramData: ' + $f) } catch { Write-Output ('STILL MISSING ProgramData: ' + $f); $missing++ }
           }
@@ -446,7 +734,7 @@ actions:
           try { Copy-Item -LiteralPath '.\main-general\setup-users.ps1' -Destination $dst -Force -ErrorAction Stop; Write-Output 're-staged SystemRoot: setup-users.ps1' } catch { Write-Output 'STILL MISSING SystemRoot: setup-users.ps1'; $missing++ }
         }
         foreach ($f in @('ensure-desktop.ps1', 'arrange-desktop.ps1', 'first-logon.ps1')) {
-          $dst = Join-Path $env:SystemDrive ("ReimaginedOS\Scripts\" + $f)
+          $dst = Join-Path $env:SystemDrive ('ReimaginedOS\Scripts\' + $f)
           if (-not (Test-Path -LiteralPath $dst)) {
             try { Copy-Item -LiteralPath (Join-Path '.\Scripts' $f) -Destination $dst -Force -ErrorAction Stop; Write-Output ('re-staged SystemDrive: ' + $f) } catch { Write-Output ('STILL MISSING SystemDrive: ' + $f); $missing++ }
           }
@@ -474,6 +762,17 @@ actions:
     timeout: 60000
     errorAction: Ignore
   - !writeStatus: {status: 'Staging PostInstall toggle scripts'}
+  - !powerShell:
+    command: |-
+      # 0.2.0 had Enable.bat / Disable.bat for these; 0.3.0 has one switch each
+      $d = Join-Path $env:SystemDrive 'ReimaginedOS\PostInstall\12-Services'
+      foreach ($n in 'Bluetooth','DiagTrack','Hyper-V','Printing','Proxy-VPN','Remote-Desktop','Search','SysMain','Telephone','Wi-Fi','Xbox') {
+        foreach ($f in 'Enable.bat','Disable.bat') { Remove-Item -LiteralPath (Join-Path (Join-Path $d $n) $f) -Force -ErrorAction SilentlyContinue }
+      }
+      exit 0
+    runas: System
+    timeout: 60000
+    errorAction: Ignore
   - !cmd:
     command: mkdir "%SystemDrive%\ReimaginedOS\PostInstall" 2>nul & xcopy ".\PostInstall\*" "%SystemDrive%\ReimaginedOS\PostInstall\" /E /I /Y /Q & attrib +S "%SystemDrive%\ReimaginedOS\PostInstall" & attrib +H +S "%SystemDrive%\ReimaginedOS\PostInstall\desktop.ini" & attrib +H +S "%SystemDrive%\ReimaginedOS\PostInstall\postinstall.ico"
     runas: System

@@ -9,8 +9,10 @@ Build (needs the .NET 8 SDK; NuGet restores the Windows App SDK):
   dotnet publish -c Release -p:Platform=x64 -r win-x64 --self-contained -o "..\..\Executables\ReimaginedOS ToolBox"
 
 Output: Executables\ReimaginedOS ToolBox\reimaginedos_toolbox.exe (+ .dll).
-Self-contained: no .NET / Windows App Runtime needed on the target PC (~210 MB,
+Self-contained: no .NET / Windows App Runtime needed on the target PC (trimmed and
 precompiled with ReadyToRun so it starts fast in VMs and on slow CPUs).
+Empty the output folder first, then run Source Code\ReimaginedOS Apps\Build-Apps.ps1
+to put Apps\apps.zip back (the optional apps).
 Delete the bin\ and obj\ folders afterwards so they are not packed into the .apbx.
 
 Install (wired into the playbook):
@@ -37,6 +39,17 @@ What it does
   Windows default") and what On and Off really do (taken from the script's own
   messages). Section headers count how many toggles differ from the Windows
   default; Home links to a list of every changed toggle.
+- Home: suggestions (Services\Advisor.cs), live readings, before/after numbers
+  (Executables\Scripts\ros-measure.ps1 writes HKLM\SOFTWARE\ReimaginedOS\Before
+  at the start of a first apply and \After from --record-state), the last game.
+- Games: finds installed games (GameLibrary.cs) and runs sessions
+  (GameSession.cs). Chosen background apps get Efficiency mode or WM_CLOSE and
+  are put back at the end, also after a crash (session.json). Games start as the
+  signed-in user, not as administrator (UserLaunch.cs). The game's and the
+  anticheat's processes are never opened. Choices and sessions: games.json.
+- Live monitor (LiveStats.cs): performance counters, the graphics kernel's
+  temperature and one process list per second. No driver.
+- Cleanup (CleanupService.cs): never follows links, keeps files in use.
 - Anticheat check (read-only) + "Fix boot + kernel protection", which runs
   Executables\Scripts\restore-kernel-protection.ps1 -Force (embedded at build).
   bcdedit booleans are read language-independently.
@@ -45,7 +58,16 @@ What it does
   watchdog's rollback notice, every backup / snapshot the playbook writes and
   whether it is on disk, and one-click Undo tuning / Repair stability / Restore
   default services / Create restore point.
-- Profiles: save / load / diff / apply sets of toggle states.
+- Profiles: save / load / diff / apply sets of toggle states. Built in: Gaming,
+  Privacy, Competitive (low latency, nothing an anticheat checks), Baremetal (not
+  for beginners), Anticheat-safe and Windows defaults. The current toggles are
+  saved as a profile before any profile is applied.
+- Changed since apply: a one-time task records the state of every switch after the
+  playbook ran (applied-state.json in the settings folder). The page lists what a
+  Windows update or another program changed and re-applies what you pick.
+- Export diagnostics: logs, chosen options and check results as a zip on the
+  desktop, personal data removed, with a preview of every file.
+- Clock check (Tuning & Recovery): base clock, highest clock, turbo, limits.
 - ToolBox Extras: restore point, DISM+SFC, flush DNS, restart to UEFI,
   re-import default services backup, RTC-in-UTC toggle.
 - Log page + %LocalAppData%\ReimaginedOS ToolBox\toolbox.log.
@@ -55,9 +77,13 @@ What it does
 Command line
   --simulate       never change anything; every apply only logs the command
   --no-elevate     do not ask for admin (read-only mode)
-  --page <name>    open on a page: home, anticheat, profiles, recovery, log,
+  --page <name>    open on a page: home, games, monitor, cleanup,
+                   anticheat, profiles, changes,
+                   recovery, diagnostics, log,
                    settings, or a section folder name such as 3-Gaming
   --screenshot     show "Your PC name" and "Disk 1", "Disk 2" on Home
+  --record-state   record the switch states for Changed since apply and exit
+  --selftest       TEST VM ONLY: flips every switch and back, writes selftest.txt
   --dump-catalog   write catalog.json (the built-in tweak list) and exit
   --verify-status  read every state natively and with its script, write
                    status-check.txt next to the settings and exit

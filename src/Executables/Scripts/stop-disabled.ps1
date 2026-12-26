@@ -5,6 +5,7 @@ try {
     try { $opts = @(Get-Content -LiteralPath 'C:\ReimaginedOS-ServiceBackup\options.txt' -ErrorAction SilentlyContinue) } catch {}
     $pin = @('SysMain','DiagTrack','dmwappushservice','dps','dusmsvc','RetailDemo','TrkWks','pcasvc','WdiServiceHost','WdiSystemHost','diagnosticshub.standardcollector.service','diagsvc','Fax','RemoteRegistry','MSDTC','KtmRm','lfsvc','NetBT','RasAcd','RasAuto','RemoteAccess','CscService','Browser','DcpSvc','DSAService','DsSvc','EntAppSvc','InventorySvc','IpxlatCfgSvc','MSiSCSI','NetTcpPortSharing','PeerDistSvc','perceptionsimulation','PimIndexMaintenanceSvc','PNRPsvc','p2pimsvc','p2psvc','Mcx2Svc','MessagingService','MixedRealityOpenXRSvc','MsKeyboardFilter','dam','GpuEnergyDrv','Ndu','Beep','GraphicsPerfSvc')
     if ($opts -contains 'svc-extreme') { $pin += @('SCardSvr','ScDeviceEnum','midisrv') }
+    if ($opts -contains 'svc-baremetal') { $pin += @('midisrv') }
     if ($opts -contains 'no-search') { $pin += @('WSearch') }
     if ($opts -contains 'remove-maps') { $pin += @('MapsBroker') }
     if ($opts -contains 'remove-printing') { $pin += @('Spooler','PrintWorkflowUserSvc','PrintDeviceConfigurationService','PrintScanBrokerService','usbprint','McpManagementService','PrintNotify','StiSvc') }

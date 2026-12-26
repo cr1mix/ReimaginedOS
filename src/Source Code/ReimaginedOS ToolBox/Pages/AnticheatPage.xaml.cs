@@ -13,6 +13,7 @@ namespace ReimaginedOS.ToolBox.Pages;
 public sealed partial class AnticheatPage : Page
 {
     private bool _checking;
+    private bool? _bitLocker;
 
     public AnticheatPage() { InitializeComponent(); }
 
@@ -38,6 +39,10 @@ public sealed partial class AnticheatPage : Page
             var checks = AnticheatService.Evaluate(probe)
                 .OrderBy(c => c.State switch { CheckState.Fail => 0, CheckState.Warn => 1, CheckState.Unknown => 2, CheckState.Info => 3, _ => 4 }).ToList();
             List.ItemsSource = checks;
+            var eac = EacService.Evaluate(probe, await Task.Run(EacService.ReadFirmwareMode));
+            EacList.ItemsSource = eac;
+            EacMessages.ItemsSource = EacService.Messages(probe, eac);
+            _bitLocker = probe.Bool("bitlocker");
             int fails = checks.Count(c => c.State == CheckState.Fail), warns = checks.Count(c => c.State == CheckState.Warn);
             var admin = Elevation.IsAdmin ? "" : " Some checks need administrator rights, so they may show as unknown.";
             if (fails > 0)
@@ -90,6 +95,17 @@ public sealed partial class AnticheatPage : Page
     private void CoreIsolation_Click(object sender, RoutedEventArgs e) => ScriptRunner.OpenUrl("windowsdefender://coreisolation");
     private void SecureBootHelp_Click(object sender, RoutedEventArgs e) => ScriptRunner.OpenUrl("https://help.ea.com/en/articles/technical-issues/secure-boot/");
 
+    private void EpicHelp_Click(object sender, RoutedEventArgs e) => ScriptRunner.OpenUrl("https://www.epicgames.com/help/c-34254770/c-38015632/why-am-i-getting-a-secure-boot-validation-error-when-i-try-to-participate-in-a-fortnite-tournament-a17540496");
+
+    private async void Uefi_Click(object sender, RoutedEventArgs e)
+    {
+        var action = Catalog.All.FirstOrDefault(t => t.Id == "Extras/Restart-To-UEFI")?.Actions.FirstOrDefault();
+        if (action == null) return;
+        UefiButton.IsEnabled = false;
+        try { await TweakActions.RunActionAsync(action); }
+        finally { UefiButton.IsEnabled = true; }
+    }
+
     private async void Fix_Click(object sender, RoutedEventArgs e)
     {
         if (!ScriptRunner.CanApply)
@@ -103,14 +119,17 @@ public sealed partial class AnticheatPage : Page
             "DEP from AlwaysOff to OptIn, and the hypervisor from Off to Auto.\n\n" +
             "The VBS opt-out, LSA protection, SEHOP and object manager protection overrides.\n\n" +
             "System-wide exploit protection (CFG, ASLR and SEHOP).\n\n" +
-            "Memory integrity stays as it is, and Defender and Secure Boot are not touched. Restart the PC afterwards." +
+            "Overrides that keep Memory integrity and the IOMMU off, and the early-launch driver WdBoot if its Microsoft file is still there.\n\n" +
+            "Tuning tools from the playbook with blocked drivers (RyzenAdj, ThrottleStop, the sensor library) are removed.\n\n" +
+            "Defender and Secure Boot are not touched. A backup goes to C:\\ReimaginedOS-ServiceBackup\\kernel-protection. Restart the PC afterwards.\n\n" +
+            (_bitLocker == false ? "" : (_bitLocker == true ? "BitLocker is on" : "If BitLocker or device encryption is on") + ": Windows can ask for the recovery key after this change. Have it ready before you continue (account.microsoft.com/devices/recoverykey).") +
             (AppSettings.Current.SimulationMode ? "\n\nSimulation mode is on: nothing will change." : ""),
             "Restore");
         if (!ok) return;
         FixButton.IsEnabled = false;
         try
         {
-            var r = await ScriptRunner.ApplyScriptAsync(Pack.KernelProtectionScript, "Force", "", "Restore boot and kernel protection");
+            var r = await ScriptRunner.ApplyScriptAsync(Pack.KernelProtectionScript, "Force -BitLockerOk", "", "Restore boot and kernel protection");
             if (r.Simulated)
                 App.Window?.ShowNotice("Simulated", "Nothing was changed. The Log page shows what would have run.", InfoBarSeverity.Informational);
             else if (r.Ok)

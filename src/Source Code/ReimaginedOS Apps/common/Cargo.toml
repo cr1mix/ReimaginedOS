@@ -1,0 +1,10 @@
+[package]
+name = "ros-common"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+slint = { workspace = true }
+windows = { workspace = true }
+raw-window-handle = "0.6"

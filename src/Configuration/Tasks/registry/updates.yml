@@ -499,6 +499,11 @@ actions:
     errorAction: Ignore
     option: remove-photos
   - !registryKey:
+    path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Deprovisioned\Microsoft.Windows.Photos_8wekyb3d8bbwe
+    operation: delete
+    errorAction: Ignore
+    option: bare-apps
+  - !registryKey:
     path: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Deprovisioned\MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy
     operation: delete
     errorAction: Ignore

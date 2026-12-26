@@ -8,6 +8,7 @@ actions:
   - !service: {name: 'EventLog', operation: change, startup: 2, errorAction: Ignore, option: 'svc-light'}
   - !service: {name: 'EventLog', operation: change, startup: 2, errorAction: Ignore, option: 'svc-balanced'}
   - !service: {name: 'EventLog', operation: change, startup: 2, errorAction: Ignore, option: 'svc-extreme'}
+  - !service: {name: 'EventLog', operation: change, startup: 2, errorAction: Ignore, option: 'svc-baremetal'}
   - !service: {name: 'RpcSs', operation: change, startup: 2, errorAction: Ignore}
   - !service: {name: 'RpcEptMapper', operation: change, startup: 2, errorAction: Ignore}
   - !service: {name: 'DcomLaunch', operation: change, startup: 2, errorAction: Ignore}
@@ -27,6 +28,7 @@ actions:
   - !service: {name: 'wmiApSrv', operation: change, startup: 3, errorAction: Ignore, option: 'svc-light'}
   - !service: {name: 'wmiApSrv', operation: change, startup: 3, errorAction: Ignore, option: 'svc-balanced'}
   - !service: {name: 'wmiApSrv', operation: change, startup: 3, errorAction: Ignore, option: 'svc-extreme'}
+  - !service: {name: 'wmiApSrv', operation: change, startup: 3, errorAction: Ignore, option: 'svc-baremetal'}
   - !writeStatus: {status: 'Healing services older Extreme runs disabled (shell, notifications, capture, TRIM, ISO, NAS, NVIDIA)'}
   - !powerShell:
     command: |-
@@ -36,7 +38,7 @@ actions:
         'UdkUserSvc' = 3; 'WpnService' = 2; 'WpnUserService' = 2; 'CDPSvc' = 2; 'CDPUserSvc' = 2; 'cbdhsvc' = 3
         'TabletInputService' = 3; 'NPSMSvc' = 3; 'CaptureService' = 3; 'DevicesFlowUserSvc' = 3; 'DevicePickerUserSvc' = 3
         'ConsentUxUserSvc' = 3; 'CredentialEnrollmentManagerUserSvc' = 3; 'vds' = 3; 'defragsvc' = 3; 'mrxsmb' = 3
-        'mrxsmb20' = 3; 'cdrom' = 1; 'udfs' = 3; 'cdfs' = 3; 'BDESVC' = 3; 'cphs' = 3; 'ErrDev' = 3; 'iphlpsvc' = 2
+        'mrxsmb20' = 3; 'cdrom' = 1; 'udfs' = 3; 'cdfs' = 3; 'BDESVC' = 3; 'cphs' = 3; 'bowser' = 3; 'SstpSvc' = 3; 'ErrDev' = 3; 'iphlpsvc' = 2
         'LxpSvc' = 3; 'WPDBusEnum' = 3; 'RasMan' = 3; 'NvContainerNetworkService' = 3
       }
       if ($opts -contains 'keep-defender') { $heal['MDCoreSvc'] = 2; $heal['webthreatdefusersvc'] = 3 }
@@ -49,7 +51,7 @@ actions:
           $cur = ''
           Get-Content -LiteralPath $bk -ErrorAction Stop | ForEach-Object {
             if ($_ -match '^\[HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\([^\]]+)\]') { $cur = $Matches[1] }
-            elseif ($_ -match '"Start"=dword:([0-9a-fA-F]+)' -and $cur -ne '') { $defs[$cur] = [Convert]::ToInt32($Matches[1], 16); $cur = '' }
+            elseif ($_ -match '^.Start.=dword:([0-9a-fA-F]+)' -and $cur -ne '') { $defs[$cur] = [Convert]::ToInt32($Matches[1], 16); $cur = '' }
           }
         }
       } catch {}

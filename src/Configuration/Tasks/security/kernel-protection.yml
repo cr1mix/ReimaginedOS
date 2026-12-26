@@ -1,6 +1,6 @@
 ---
 title: Kernel protection restore
-description: 'On "Keep security mitigations": undoes boot/kernel leftovers of an older mitigations-off run (BCD integrity, hypervisor launch, VBS opt-out, blanket exploit-protection off) so kernel anticheats start'
+description: 'On "Keep security mitigations": undoes boot/kernel leftovers of an older mitigations-off run (BCD integrity, hypervisor launch, VBS opt-out, blanket exploit-protection off) plus a disabled early-launch driver, so kernel anticheats start'
 privilege: TrustedInstaller
 actions:
   - !writeStatus: {status: 'Checking boot-chain and kernel protection (anticheat compatibility)'}

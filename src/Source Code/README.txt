@@ -15,4 +15,10 @@ Clean, publishable sources (build with: dotnet publish -c Release -r win-x64):
   ReimaginedOS ToolBox\      - native WinUI 3 ToolBox (self-contained, see toolbox.txt).
                                Ships as Executables\ReimaginedOS ToolBox\reimaginedos_toolbox.exe
 
+  ReimaginedOS Apps\         - Notepad, Calculator, Image Viewer, Task Manager and Snip
+                               (Rust + Slint, see its README.txt; build with Build-Apps.ps1).
+                               Ships as Executables\ReimaginedOS ToolBox\Apps\apps.zip
+
+Third-party packages inside the apps: ReimaginedOS Apps\THIRD-PARTY-LICENSES.txt.
+
   toolbox.txt  - how to build the ToolBox and what it does.

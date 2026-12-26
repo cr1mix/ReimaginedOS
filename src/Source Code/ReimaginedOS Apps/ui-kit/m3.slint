@@ -1,0 +1,455 @@
+﻿// ReimaginedOS Material 3 kit (dark scheme, ReimaginedOS red seed). Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
+// Shared by every Rust app and the shell. Follows the Material 3 specs (color roles, type scale, shape, state layers);
+// the font is Segoe UI Variable (built into Windows: nothing to ship or load).
+import { Icons } from "icons.slint";
+export { Icons }
+
+export global M3 {
+    // ---- color roles (dark) ----
+    out property <color> primary: #FFB4AB;
+    out property <color> on-primary: #690005;
+    out property <color> primary-container: #93000A;
+    out property <color> on-primary-container: #FFDAD6;
+    out property <color> secondary: #E7BDB8;
+    out property <color> on-secondary: #442927;
+    out property <color> secondary-container: #5D3F3C;
+    out property <color> on-secondary-container: #FFDAD6;
+    out property <color> tertiary: #E0C38C;
+    out property <color> tertiary-container: #584419;
+    out property <color> on-tertiary-container: #FDDFA6;
+    out property <color> error: #FFB4AB;
+    out property <color> surface: #1A1110;
+    out property <color> surface-dim: #1A1110;
+    out property <color> surface-bright: #423736;
+    out property <color> surface-container-lowest: #140C0B;
+    out property <color> surface-container-low: #231918;
+    out property <color> surface-container: #271D1C;
+    out property <color> surface-container-high: #322827;
+    out property <color> surface-container-highest: #3D3231;
+    out property <color> on-surface: #F1DFDC;
+    out property <color> on-surface-variant: #D8C2BF;
+    out property <color> outline: #A08C8A;
+    out property <color> outline-variant: #534341;
+    out property <color> inverse-surface: #F1DFDC;
+    out property <color> inverse-on-surface: #392E2C;
+    out property <color> scrim: #000000;
+    // the ReimaginedOS brand red (logo, wordmark), for accents outside the M3 roles
+    out property <color> brand: #E5484D;
+
+    // ---- type scale (px = Windows logical pixels) ----
+    out property <string> font: "Segoe UI Variable Text";
+    out property <string> font-display: "Segoe UI Variable Display";
+    out property <length> headline-small: 24px;
+    out property <length> title-large: 22px;
+    out property <length> title-medium: 16px;
+    out property <length> title-small: 14px;
+    out property <length> body-large: 16px;
+    out property <length> body-medium: 14px;
+    out property <length> body-small: 12px;
+    out property <length> label-large: 14px;
+    out property <length> label-medium: 12px;
+    out property <length> label-small: 11px;
+
+    // ---- shape ----
+    out property <length> shape-xs: 4px;
+    out property <length> shape-sm: 8px;
+    out property <length> shape-md: 12px;
+    out property <length> shape-lg: 16px;
+    out property <length> shape-xl: 28px;
+
+    // ---- motion (M3 "standard" short durations) ----
+    out property <duration> short: 100ms;
+    out property <duration> medium: 200ms;
+}
+
+// Hover / pressed overlay of the content color (M3 state layers: 8 % hover, 10 % pressed).
+export component StateLayer inherits Rectangle {
+    in property <color> tint: M3.on-surface;
+    in property <bool> hovered;
+    in property <bool> pressed;
+    background: pressed ? tint.with-alpha(0.10) : hovered ? tint.with-alpha(0.08) : tint.with-alpha(0);
+    animate background { duration: M3.short; }
+}
+
+export component Icon inherits Image {
+    in property <length> size: 24px;
+    width: size;
+    height: size;
+    colorize: M3.on-surface-variant;
+    image-rendering: smooth;
+}
+
+export enum ButtonKind { filled, tonal, outlined, text }
+
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> show-icon: false;
+    in property <bool> enabled: true;
+    in property <ButtonKind> kind: ButtonKind.filled;
+    callback clicked;
+
+    property <color> fg: !enabled ? M3.on-surface.with-alpha(0.38)
+        : kind == ButtonKind.filled ? M3.on-primary
+        : kind == ButtonKind.tonal ? M3.on-secondary-container : M3.primary;
+    height: 40px;
+    min-width: lay.preferred-width;
+    border-radius: 20px;
+    background: kind == ButtonKind.filled ? (enabled ? M3.primary : M3.on-surface.with-alpha(0.12))
+        : kind == ButtonKind.tonal ? (enabled ? M3.secondary-container : M3.on-surface.with-alpha(0.12)) : transparent;
+    border-width: kind == ButtonKind.outlined ? 1px : 0px;
+    border-color: enabled ? M3.outline : M3.on-surface.with-alpha(0.12);
+    accessible-role: button;
+    accessible-label: text;
+
+    StateLayer { border-radius: root.border-radius; tint: root.fg; hovered: ta.has-hover && root.enabled; pressed: ta.pressed; }
+    lay := HorizontalLayout {
+        padding-left: root.show-icon ? 16px : (root.kind == ButtonKind.text ? 12px : 24px);
+        padding-right: root.kind == ButtonKind.text ? 12px : 24px;
+        spacing: 8px;
+        alignment: center;
+        if root.show-icon: VerticalLayout { alignment: center; Icon { source: root.icon; size: 18px; colorize: root.fg; } }
+        Text { text: root.text; color: root.fg; font-size: M3.label-large; font-weight: 600; vertical-alignment: center; }
+    }
+    ta := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export enum IconButtonKind { standard, tonal, filled }
+
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> tooltip;
+    in property <bool> enabled: true;
+    in property <bool> selected: false;     // toggle buttons (M3: selected = primary)
+    in property <IconButtonKind> kind: IconButtonKind.standard;
+    in property <length> icon-size: 20px;
+    callback clicked;
+
+    property <color> fg: !enabled ? M3.on-surface.with-alpha(0.38)
+        : kind == IconButtonKind.filled ? M3.on-primary
+        : kind == IconButtonKind.tonal ? M3.on-secondary-container
+        : selected ? M3.primary : M3.on-surface-variant;
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: kind == IconButtonKind.filled ? M3.primary
+        : kind == IconButtonKind.tonal || (selected && kind == IconButtonKind.standard) ? M3.secondary-container : transparent;
+    accessible-role: button;
+    accessible-label: tooltip;
+
+    StateLayer { border-radius: root.border-radius; tint: root.fg; hovered: ta.has-hover && root.enabled; pressed: ta.pressed; }
+    Icon { source: root.icon; size: root.icon-size; colorize: root.fg; }
+    ta := TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
+    if ta.has-hover && root.tooltip != "": tip := Rectangle {
+        // M3 plain tooltip: inverse surface, below the button
+        y: root.height + 4px;
+        x: (root.width - self.width) / 2;
+        width: tt.preferred-width + 16px;
+        height: 24px;
+        border-radius: 4px;
+        background: M3.inverse-surface;
+        tt := Text { text: root.tooltip; color: M3.inverse-on-surface; font-size: M3.body-small; }
+    }
+}
+
+// Outlined single-line text field (M3), used for find / replace / go to line.
+export component TextField inherits Rectangle {
+    in property <string> placeholder;
+    in-out property <string> text <=> input.text;
+    in property <image> leading-icon;
+    in property <bool> show-leading: false;
+    out property <bool> has-focus: input.has-focus;
+    callback accepted;
+    callback edited(string);
+    callback key-pressed(KeyEvent) -> EventResult;
+    public function focus-input() { input.focus(); }
+    public function select-all() { input.select-all(); }
+
+    height: 40px;
+    min-width: 120px;
+    border-radius: M3.shape-xs;
+    border-width: input.has-focus ? 2px : 1px;
+    border-color: input.has-focus ? M3.primary : ta.has-hover ? M3.on-surface : M3.outline;
+    background: transparent;
+    forward-focus: input;
+
+    ta := TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }
+    HorizontalLayout {
+        padding-left: root.show-leading ? 10px : 14px;
+        padding-right: 14px;
+        spacing: 8px;
+        if root.show-leading: VerticalLayout { alignment: center; Icon { source: root.leading-icon; size: 20px; } }
+        Rectangle {
+            clip: true;
+            input := TextInput {
+                y: (parent.height - self.preferred-height) / 2;
+                width: parent.width;
+                height: self.preferred-height;
+                single-line: true;
+                color: M3.on-surface;
+                font-size: M3.body-large;
+                selection-background-color: M3.primary.with-alpha(0.35);
+                selection-foreground-color: M3.on-surface;
+                accepted => { root.accepted(); }
+                edited => { root.edited(self.text); }
+                key-pressed(e) => { return root.key-pressed(e); }
+            }
+            Text {
+                y: (parent.height - self.preferred-height) / 2;
+                width: parent.width;
+                text: input.text == "" ? root.placeholder : "";
+                color: M3.on-surface-variant;
+                font-size: M3.body-large;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+export component Switch inherits Rectangle {
+    in-out property <bool> checked;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    width: 52px;
+    height: 32px;
+    border-radius: 16px;
+    background: checked ? M3.primary : M3.surface-container-highest;
+    border-width: checked ? 0px : 2px;
+    border-color: M3.outline;
+    opacity: enabled ? 1 : 0.38;
+    accessible-role: switch;
+    accessible-checked: checked;
+    animate background { duration: M3.medium; }
+
+    thumb := Rectangle {
+        property <length> d: ta.pressed ? 28px : root.checked ? 24px : 16px;
+        width: d;
+        height: d;
+        border-radius: d / 2;
+        x: root.checked ? root.width - 4px - d : 8px - (d - 16px) / 2;
+        y: (root.height - d) / 2;
+        background: root.checked ? M3.on-primary : M3.outline;
+        animate x, width, height { duration: M3.medium; easing: ease-out; }
+        if root.checked: Icon { source: Icons.check; size: 16px; colorize: M3.on-primary-container; }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.checked = !root.checked; root.toggled(root.checked); }
+    }
+}
+
+export component Divider inherits Rectangle {
+    height: 1px;
+    background: M3.outline-variant;
+}
+
+// One row of an M3 menu: leading icon, label, trailing shortcut text.
+export component MenuRow inherits Rectangle {
+    in property <string> text;
+    in property <string> shortcut;
+    in property <image> icon;
+    in property <bool> show-icon: true;
+    in property <bool> enabled: true;
+    in property <bool> checked: false;
+    callback activated;
+    height: 48px;
+    min-width: 200px;
+    StateLayer { hovered: ta.has-hover && root.enabled; pressed: ta.pressed; }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 12px;
+        if root.show-icon: VerticalLayout {
+            alignment: center;
+            Icon { source: root.checked ? Icons.check : root.icon; size: 20px; colorize: root.enabled ? M3.on-surface-variant : M3.on-surface.with-alpha(0.38); }
+        }
+        Text {
+            text: root.text;
+            color: root.enabled ? M3.on-surface : M3.on-surface.with-alpha(0.38);
+            font-size: M3.label-large;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        Text { text: root.shortcut; color: M3.on-surface-variant; font-size: M3.label-large; vertical-alignment: center; }
+    }
+    ta := TouchArea { enabled: root.enabled; clicked => { root.activated(); } }
+}
+
+// M3 menu container (put MenuRow / Divider inside a PopupWindow with this as root).
+export component MenuSurface inherits Rectangle {
+    background: M3.surface-container;
+    border-radius: M3.shape-xs;
+    drop-shadow-blur: 8px;
+    drop-shadow-offset-y: 2px;
+    drop-shadow-color: #00000066;
+    VerticalLayout {
+        padding-top: 8px;
+        padding-bottom: 8px;
+        @children
+    }
+}
+
+// Basic dialog (M3): scrim over the whole window, surface-container-high card, title + body + actions.
+export component Dialog inherits Rectangle {
+    in property <string> title;
+    in property <string> body;
+    callback dismissed;
+    background: M3.scrim.with-alpha(0.32);
+    TouchArea { clicked => { root.dismissed(); } }   // click outside = cancel
+    card := Rectangle {
+        width: min(root.width - 48px, 520px);
+        height: col.preferred-height;
+        border-radius: M3.shape-xl;
+        background: M3.surface-container-high;
+        TouchArea { }   // swallow clicks on the card
+        col := VerticalLayout {
+            padding: 24px;
+            spacing: 16px;
+            Text { text: root.title; color: M3.on-surface; font-size: M3.headline-small; font-family: M3.font-display; wrap: word-wrap; }
+            if root.body != "": Text { text: root.body; color: M3.on-surface-variant; font-size: M3.body-medium; wrap: word-wrap; }
+            @children
+        }
+    }
+}
+
+// Scrollable area with M3-style thin scrollbars (Flickable based: wheel, drag of the bars).
+export component ScrollArea inherits Rectangle {
+    in-out property <length> viewport-x <=> fl.content-x;
+    in-out property <length> viewport-y <=> fl.content-y;
+    in-out property <length> viewport-width <=> fl.content-width;
+    in-out property <length> viewport-height <=> fl.content-height;
+    out property <length> visible-width: fl.width;
+    out property <length> visible-height: fl.height;
+    clip: true;
+
+    fl := Flickable {
+        width: root.width;
+        height: root.height;
+        interactive: false;   // mouse: wheel + scrollbars only (dragging selects text instead)
+        @children
+    }
+    // vertical bar
+    if fl.content-height > fl.height: vbar := Rectangle {
+        property <float> frac: fl.height / fl.content-height;
+        x: root.width - 10px;
+        width: 10px;
+        height: root.height;
+        vta := TouchArea {
+            property <length> start-y;
+            property <length> start-vp;
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) { self.start-y = self.mouse-y; self.start-vp = fl.content-y; }
+            }
+            moved => {
+                if (self.pressed) {
+                    fl.content-y = max(fl.height - fl.content-height, min(0px, self.start-vp - (self.mouse-y - self.start-y) / vbar.frac));
+                }
+            }
+        }
+        Rectangle {
+            x: vta.has-hover || vta.pressed ? 2px : 4px;
+            width: vta.has-hover || vta.pressed ? 6px : 3px;
+            height: max(32px, root.height * vbar.frac);
+            y: (root.height - self.height) * (-fl.content-y / (fl.content-height - fl.height));
+            border-radius: self.width / 2;
+            background: M3.on-surface-variant.with-alpha(vta.pressed ? 0.7 : 0.45);
+            animate width, x { duration: M3.short; }
+        }
+    }
+    // horizontal bar
+    if fl.content-width > fl.width: hbar := Rectangle {
+        property <float> frac: fl.width / fl.content-width;
+        y: root.height - 10px;
+        height: 10px;
+        width: root.width;
+        hta := TouchArea {
+            property <length> start-x;
+            property <length> start-vp;
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) { self.start-x = self.mouse-x; self.start-vp = fl.content-x; }
+            }
+            moved => {
+                if (self.pressed) {
+                    fl.content-x = max(fl.width - fl.content-width, min(0px, self.start-vp - (self.mouse-x - self.start-x) / hbar.frac));
+                }
+            }
+        }
+        Rectangle {
+            y: hta.has-hover || hta.pressed ? 2px : 4px;
+            height: hta.has-hover || hta.pressed ? 6px : 3px;
+            width: max(32px, root.width * hbar.frac);
+            x: (root.width - self.width) * (-fl.content-x / (fl.content-width - fl.width));
+            border-radius: self.height / 2;
+            background: M3.on-surface-variant.with-alpha(hta.pressed ? 0.7 : 0.45);
+        }
+    }
+}
+
+// Document / page tab (M3 secondary tab style: label + 2 px primary indicator, optional close button).
+export component Tab inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    in property <bool> modified;
+    in property <bool> closable: true;
+    callback activated;
+    callback close;
+    height: 40px;
+    min-width: 96px;
+    max-width: 220px;
+    preferred-width: lay.preferred-width;
+    border-radius: M3.shape-sm;
+    StateLayer { border-radius: root.border-radius; hovered: ta.has-hover; pressed: ta.pressed; }
+    ta := TouchArea {
+        clicked => { root.activated(); }
+        pointer-event(e) => { if (e.button == PointerEventButton.middle && e.kind == PointerEventKind.up && root.closable) { root.close(); } }
+    }
+    lay := HorizontalLayout {
+        padding-left: 14px;
+        padding-right: root.closable ? 4px : 14px;
+        spacing: 6px;
+        Text {
+            text: (root.modified ? "\u{2022} " : "") + root.text;
+            color: root.active ? M3.on-surface : M3.on-surface-variant;
+            font-size: M3.title-small;
+            font-weight: root.active ? 600 : 400;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        if root.closable: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 28px;
+                height: 28px;
+                border-radius: 14px;
+                opacity: root.active || ta.has-hover || cta.has-hover ? 1 : 0;
+                StateLayer { border-radius: 14px; hovered: cta.has-hover; pressed: cta.pressed; }
+                Icon { source: Icons.close; size: 16px; }
+                cta := TouchArea { clicked => { root.close(); } }
+            }
+        }
+    }
+    Rectangle {
+        y: root.height - 3px;
+        x: 12px;
+        width: root.width - 24px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: root.active ? M3.primary : transparent;
+        animate background { duration: M3.short; }
+    }
+}
+
+// Small snackbar at the bottom center (M3): inverse surface.
+export component Snackbar inherits Rectangle {
+    in property <string> text;
+    in property <length> max-width-px: 560px;
+    width: min(max-width-px, max(288px, t.preferred-width + 32px));
+    height: 48px;
+    border-radius: M3.shape-xs;
+    background: M3.inverse-surface;
+    drop-shadow-blur: 6px;
+    drop-shadow-color: #0000004d;
+    t := Text { x: 16px; text: root.text; color: M3.inverse-on-surface; font-size: M3.body-medium; vertical-alignment: center; }
+}

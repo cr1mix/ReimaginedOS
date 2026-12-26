@@ -75,19 +75,20 @@ actions:
     errorAction: Ignore
   - !powerShell:
     command: |
+      # AME drops double quotes inside !powerShell blocks, so ~ stands for them here
       $code = @'
       using System;
       using System.Runtime.InteropServices;
       public static class ROAssoc {
-        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [DllImport(~advapi32.dll~, CharSet = CharSet.Unicode, SetLastError = true)]
         public static extern uint RegDeleteKey(UIntPtr hKey, string subKey);
         public static void Del(string hive, string sub) {
-          UIntPtr root = hive == "HKU" ? (UIntPtr)0x80000003u : (UIntPtr)0x80000001u;
+          UIntPtr root = hive == ~HKU~ ? (UIntPtr)0x80000003u : (UIntPtr)0x80000001u;
           RegDeleteKey(root, sub);
         }
       }
       '@
-      try { Add-Type -TypeDefinition $code -ErrorAction Stop } catch {}
+      try { Add-Type -TypeDefinition $code.Replace([char]126, [char]34) -ErrorAction Stop } catch {}
       $exts = @('.jpg','.jpeg','.gif','.png','.bmp','.tiff','.ico','.tif','.wdp','.jfif','.dib','.jpe','.jxr')
       $sids = @(Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21' } | ForEach-Object { $_.PSChildName })
       if ($sids.Count -eq 0) { $sids = @('.DEFAULT') }
@@ -95,7 +96,7 @@ actions:
       foreach ($s in $sids) { foreach ($e in $exts) {
         try { [ROAssoc]::Del('HKU', ($s + '\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FileExts\' + $e + '\UserChoice')); $n++ } catch {}
       } }
-      Write-Output ("UserChoice wiped for PhotoViewer exts: " + $n)
+      Write-Output ('UserChoice wiped for PhotoViewer exts: ' + $n)
       exit 0
     runas: System
     timeout: 120000

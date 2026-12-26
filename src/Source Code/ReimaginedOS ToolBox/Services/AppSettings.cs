@@ -13,6 +13,7 @@ public sealed class AppSettings
     public bool RestorePointBeforeApply { get; set; } = true;
     public bool ConfirmRisky { get; set; } = true;
     public int Theme { get; set; }
+    public System.Collections.Generic.Dictionary<string, DateTime> HiddenAdvice { get; set; } = new();
 
     public int WindowX { get; set; }
     public int WindowY { get; set; }

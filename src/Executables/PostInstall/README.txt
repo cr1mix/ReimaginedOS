@@ -23,9 +23,13 @@ How to use:
 - Enable/On applies, Disable/Off reverts. Nothing is one-way except
   Defender-Delete (needs a Windows reinstall to undo).
 - Service-Presets (in 12-Services) applies a whole tier at once:
-  Light, Balanced or Extreme - same lists the playbook uses.
+  Light, Balanced, Extreme or Baremetal - same lists the playbook uses.
+  Baremetal is not for beginners; a lighter tier goes back.
 - Guides holds links to free tuning and measuring tools.
-- 16-Apps debloats browsers (enterprise policies) and cleans app caches.
+- 16-Apps installs, restores and removes apps, debloats browsers
+  (enterprise policies) and cleans app caches.
+- Repair-Power-Plan is for an Intel CPU stuck at its base clock after
+  ReimaginedOS 0.2.0: it puts the earlier power plan back and measures.
 - Repair-Tuning undoes the performance tuning and the hardware
   auto-tune from the snapshots taken before they ran;
   Repair-Stability puts display, Wi-Fi, sensor, font and network

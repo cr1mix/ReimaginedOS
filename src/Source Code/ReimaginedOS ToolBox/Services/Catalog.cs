@@ -32,9 +32,10 @@ public static class Catalog
             var cat = new Category { Key = s.Key, Name = s.Name, Folder = Pack.Dir, Glyph = Glyphs.GetValueOrDefault(s.Name, "") };
             foreach (var f in s.Items)
             {
+                if (!TweakMetadata.FitsThisWindows(f.Id)) continue;
                 var item = new TweakItem
                 {
-                    Id = f.Id, CategoryKey = cat.Key, CategoryName = cat.Name, Title = f.Title, Folder = Pack.PathOf(f.Folder),
+                    Id = f.Id, CategoryKey = cat.Key, CategoryName = cat.Name, Title = CardTitles.For(f.Id, f.Title), Folder = Pack.PathOf(f.Folder),
                     Kind = f.Kind, ScriptPath = f.Script == null ? null : Pack.PathOf(f.Script), ParamName = f.Param,
                     OnText = f.OnText, OffText = f.OffText, DefaultIsOn = f.DefaultIsOn,
                 };

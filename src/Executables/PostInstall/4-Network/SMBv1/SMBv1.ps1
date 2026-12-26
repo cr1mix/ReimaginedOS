@@ -2,9 +2,9 @@ param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
 $ErrorActionPreference = 'SilentlyContinue'
 $lp = 'HKLM:\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters'
 if ($Mode -eq 'Status') {
-    $off = $null
-    try { $off = -not (Get-SmbServerConfiguration -ErrorAction Stop).EnableSMB1Protocol } catch {}
-    if ($null -eq $off) { try { $off = ((Get-ItemProperty -LiteralPath $lp -Name 'SMB1' -ErrorAction Stop).SMB1 -eq 0) } catch { $off = $false } }
+    # the block this tweak sets; without it Windows decides (SMBv1 is off unless the optional feature is installed)
+    $off = $false
+    try { $off = ((Get-ItemProperty -LiteralPath $lp -Name 'SMB1' -ErrorAction Stop).SMB1 -eq 0) } catch {}
     'DET|net_smb1|' + $(if ($off) { 'on' } else { 'off' })
     exit 0
 }

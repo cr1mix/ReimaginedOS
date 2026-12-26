@@ -540,6 +540,12 @@ actions:
     type: family
     errorAction: Ignore
     option: remove-terminal
+  - !appx:
+    name: Microsoft.WindowsTerminal
+    operation: remove
+    type: family
+    errorAction: Ignore
+    option: bare-apps
   - !powerShell:
     command: '& .\Scripts\force-remove-appx.ps1 -FamiliesRaw ''Microsoft.WindowsTerminal'''
     runas: System
@@ -548,6 +554,14 @@ actions:
     wait: true
     errorAction: Ignore
     option: remove-terminal
+  - !powerShell:
+    command: '& .\Scripts\force-remove-appx.ps1 -FamiliesRaw ''Microsoft.WindowsTerminal'''
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+    option: bare-apps
   - !appx:
     name: Clipchamp.Clipchamp
     operation: remove
@@ -566,6 +580,12 @@ actions:
     type: family
     errorAction: Ignore
     option: remove-photos
+  - !appx:
+    name: Microsoft.Windows.Photos
+    operation: remove
+    type: family
+    errorAction: Ignore
+    option: bare-apps
   - !powerShell:
     command: '& .\Scripts\force-remove-appx.ps1 -FamiliesRaw ''Microsoft.Windows.Photos'''
     runas: System
@@ -574,6 +594,14 @@ actions:
     wait: true
     errorAction: Ignore
     option: remove-photos
+  - !powerShell:
+    command: '& .\Scripts\force-remove-appx.ps1 -FamiliesRaw ''Microsoft.Windows.Photos'''
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+    option: bare-apps
   - !appx:
     name: Microsoft.WindowsCalculator
     operation: remove
@@ -581,11 +609,23 @@ actions:
     errorAction: Ignore
     option: remove-calculator
   - !appx:
+    name: Microsoft.WindowsCalculator
+    operation: remove
+    type: family
+    errorAction: Ignore
+    option: bare-apps
+  - !appx:
     name: Microsoft.WindowsNotepad
     operation: remove
     type: family
     errorAction: Ignore
     option: remove-notepad
+  - !appx:
+    name: Microsoft.WindowsNotepad
+    operation: remove
+    type: family
+    errorAction: Ignore
+    option: bare-apps
   - !appx:
     name: Microsoft.Paint
     operation: remove
@@ -598,6 +638,29 @@ actions:
     type: family
     errorAction: Ignore
     option: remove-sketch
+  - !appx:
+    name: Microsoft.ScreenSketch
+    operation: remove
+    type: family
+    errorAction: Ignore
+    option: bare-apps
+  # AME's own removal can miss newer Snipping Tool builds (seen on 26300): the same fallback as Calculator and Notepad
+  - !powerShell:
+    command: '& .\Scripts\force-remove-appx.ps1 -FamiliesRaw ''Microsoft.ScreenSketch'''
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+    option: remove-sketch
+  - !powerShell:
+    command: '& .\Scripts\force-remove-appx.ps1 -FamiliesRaw ''Microsoft.ScreenSketch'''
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+    option: bare-apps
   - !appx:
     name: Microsoft.WindowsDefenderApplication
     operation: remove
@@ -981,6 +1044,14 @@ actions:
     errorAction: Ignore
     option: remove-calculator
   - !powerShell:
+    command: '& .\Scripts\force-remove-appx.ps1 -FamiliesRaw ''Microsoft.WindowsCalculator'''
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+    option: bare-apps
+  - !powerShell:
     command: '& .\Scripts\force-remove-appx.ps1 -FamiliesRaw ''Microsoft.WindowsNotepad'''
     runas: System
     exeDir: true
@@ -988,6 +1059,14 @@ actions:
     wait: true
     errorAction: Ignore
     option: remove-notepad
+  - !powerShell:
+    command: '& .\Scripts\force-remove-appx.ps1 -FamiliesRaw ''Microsoft.WindowsNotepad'''
+    runas: System
+    exeDir: true
+    timeout: 300000
+    wait: true
+    errorAction: Ignore
+    option: bare-apps
   - !powerShell:
     command: '& .\Scripts\force-remove-appx.ps1 -FamiliesRaw ''Microsoft.WindowsStore|Microsoft.StorePurchaseApp|Microsoft.WindowsBackup'''
     runas: System

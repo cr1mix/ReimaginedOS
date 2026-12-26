@@ -829,10 +829,40 @@ actions:
     option: svc-extreme
   - !registryValue:
     path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: PlatformAoAcOverride
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: svc-baremetal
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
     value: CsEnabled
     data: '0'
     type: REG_DWORD
     operation: add
+    errorAction: Ignore
+    option: svc-extreme
+  - !registryValue:
+    path: HKLM\SYSTEM\CurrentControlSet\Control\Power
+    value: CsEnabled
+    data: '0'
+    type: REG_DWORD
+    operation: add
+    errorAction: Ignore
+    option: svc-baremetal
+  - !powerShell:
+    command: |-
+      $hasBatt = $false; $lapChassis = $false
+      try { $hasBatt = (@(Get-CimInstance -ClassName Win32_Battery -ErrorAction Stop)).Count -gt 0 } catch {}
+      try { $types = @((Get-CimInstance Win32_SystemEnclosure -ErrorAction Stop).ChassisTypes); $lapChassis = @($types | Where-Object { $_ -in @(8,9,10,11,12,14,18,21,30,31,32) }).Count -gt 0 } catch {}
+      if ($hasBatt -or $lapChassis) {
+        foreach ($n in 'CsEnabled','PlatformAoAcOverride') { Remove-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' -Name $n -Force -ErrorAction SilentlyContinue }
+        Write-Output 'laptop - Modern Standby kept (CsEnabled and PlatformAoAcOverride reverted)'
+      } else { Write-Output 'desktop - Modern Standby stays off (S3 sleep)' }
+      exit 0
+    runas: System
+    timeout: 60000
     errorAction: Ignore
     option: svc-extreme
   - !powerShell:
@@ -848,7 +878,7 @@ actions:
     runas: System
     timeout: 60000
     errorAction: Ignore
-    option: svc-extreme
+    option: svc-baremetal
   - !registryValue:
     path: HKLM\SYSTEM\CurrentControlSet\Control\Power
     value: QosManagesIdleProcessors

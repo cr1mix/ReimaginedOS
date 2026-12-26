@@ -205,9 +205,10 @@ public sealed class CheckResult
     public required CheckState State { get; init; }
     public required string Detail { get; init; }
     public string Hint { get; init; } = "";
+    public string? Label { get; init; }
     public bool HasHint => !string.IsNullOrEmpty(Hint);
     public string Glyph => State switch { CheckState.Pass => "", CheckState.Warn => "", CheckState.Fail => "", CheckState.Info => "", _ => "" };
-    public string StateText => State switch { CheckState.Pass => "OK", CheckState.Warn => "Warning", CheckState.Fail => "Blocks anticheat", CheckState.Info => "Info", _ => "Unknown" };
+    public string StateText => Label ?? State switch { CheckState.Pass => "OK", CheckState.Warn => "Warning", CheckState.Fail => "Blocks anticheat", CheckState.Info => "Info", _ => "Unknown" };
 }
 
 public sealed class InfoRow

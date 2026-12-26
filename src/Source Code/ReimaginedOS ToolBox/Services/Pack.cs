@@ -24,6 +24,9 @@ public static class Pack
     public static string Hash => PackCatalog.Hash;
     public static string Dir => Path.Combine(SecureDir.Root, "Scripts");
     public static string KernelProtectionScript => PathOf("Extras/restore-kernel-protection.ps1");
+    public static string DiagnosticsScript => PathOf("Extras/Collect-0.3-Diagnostics.ps1");
+    public static string MeasureScript => PathOf("Extras/ros-measure.ps1");
+    public static string CpuScript => PathOf("Extras/ros-cpu.ps1");
 
     public static string PathOf(string rel) => Path.Combine(Dir, rel.Replace('/', '\\'));
 

@@ -52,9 +52,15 @@ function Test-IsTI {
             }
             foreach ($p in @('MsMpEng','MpDefenderCoreService','NisSrv','SecurityHealthSystray')) { try { Get-Process -Name $p -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue } catch {} }
             $svcs = @('WinDefend','WdNisSvc','SecurityHealthService','wscsvc','MDCoreSvc','MsSecCore','MsSecWfp','SgrmBroker','SgrmAgent','wtd','webthreatdefsvc','webthreatdefusersvc','Sense')
+            $bkd = Join-Path $env:ProgramData 'ReimaginedOS\DefenderBackup'
+            New-Item -ItemType Directory -Force -Path $bkd -ErrorAction SilentlyContinue | Out-Null
+            foreach ($n in ($svcs + @('MsSecFlt','WdBoot','WdFilter','WdNisDrv'))) {
+                $rf = Join-Path $bkd ($n + '.reg')
+                if (-not (Test-Path -LiteralPath $rf) -and (Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $n) -Name Start -ErrorAction SilentlyContinue).Start -ne 4) { & reg.exe export ('HKLM\SYSTEM\CurrentControlSet\Services\' + $n) $rf /y 2>&1 | Out-Null }
+            }
             foreach ($n in $svcs) { sc.exe stop $n 2>&1 | Out-Null; Set-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $n) -Name Start -Value 4 -Type DWord -Force -ErrorAction SilentlyContinue }
             foreach ($p in @('MsMpEng','MpDefenderCoreService','NisSrv','SecurityHealthSystray')) { Stop-Process -Name $p -Force -ErrorAction SilentlyContinue }
-            foreach ($n in @('WdBoot','WdFilter','WdNisDrv','MsSecFlt','MsSecWfp','MsSecCore')) { Set-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $n) -Name Start -Value 4 -Type DWord -Force -ErrorAction SilentlyContinue }
+            foreach ($n in @('WdFilter','WdNisDrv','MsSecFlt','MsSecWfp','MsSecCore')) { Set-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $n) -Name Start -Value 4 -Type DWord -Force -ErrorAction SilentlyContinue }
             try { $st = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\WinDefend' -Name Start -ErrorAction Stop).Start } catch { $st = -1 }
             if (($st -ne 4) -and (-not $ElevatedRelaunch)) {
                 $nsudo = Join-Path (Split-Path -Parent $PSCommandPath) 'NSudoLC.exe'
@@ -71,9 +77,9 @@ function Test-IsTI {
                 New-Item -ItemType Directory -Force -Path $bkd -ErrorAction Stop | Out-Null
                 try { $sbOn = Confirm-SecureBootUEFI -ErrorAction Stop } catch { $sbOn = $true }
                 if ($sbOn) {}
-                foreach ($n in @('WinDefend','WdNisSvc','SecurityHealthService','wscsvc','Sense','MDCoreSvc','MsSecCore','MsSecWfp','MsSecFlt','SgrmBroker','SgrmAgent','wtd','webthreatdefsvc','webthreatdefusersvc','WdBoot','WdFilter','WdNisDrv')) {
-                    try { & reg.exe export ("HKLM\SYSTEM\CurrentControlSet\Services\" + $n) (Join-Path $bkd ($n + '.reg')) /y 2>&1 | Out-Null } catch {}
-                    if ($sbOn -and ($n -in @('WdBoot','WdFilter','WdNisDrv'))) { continue }
+                foreach ($n in @('WinDefend','WdNisSvc','SecurityHealthService','wscsvc','Sense','MDCoreSvc','MsSecCore','MsSecWfp','MsSecFlt','SgrmBroker','SgrmAgent','wtd','webthreatdefsvc','webthreatdefusersvc','WdFilter','WdNisDrv')) {
+                    if (-not (Test-Path -LiteralPath (Join-Path $bkd ($n + '.reg')))) { try { & reg.exe export ("HKLM\SYSTEM\CurrentControlSet\Services\" + $n) (Join-Path $bkd ($n + '.reg')) /y 2>&1 | Out-Null } catch {} }
+                    if ($sbOn -and ($n -in @('WdFilter','WdNisDrv'))) { continue }
                     try { Remove-Item -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $n) -Recurse -Force -ErrorAction Stop} catch {}
                 }
             } catch {}
@@ -100,7 +106,7 @@ function Test-IsTI {
             }
             $innerLines = @(
             '$ErrorActionPreference = ''SilentlyContinue'''
-            'foreach ($s in @(''WinDefend'',''WdNisSvc'',''SecurityHealthService'',''wscsvc'',''Sense'',''MDCoreSvc'',''MsSecCore'',''MsSecWfp'',''MsSecFlt'',''SgrmBroker'',''SgrmAgent'',''wtd'',''webthreatdefsvc'',''webthreatdefusersvc'',''WdBoot'',''WdFilter'',''WdNisDrv'')) {'
+            'foreach ($s in @(''WinDefend'',''WdNisSvc'',''SecurityHealthService'',''wscsvc'',''Sense'',''MDCoreSvc'',''MsSecCore'',''MsSecWfp'',''MsSecFlt'',''SgrmBroker'',''SgrmAgent'',''wtd'',''webthreatdefsvc'',''webthreatdefusersvc'',''WdFilter'',''WdNisDrv'')) {'
             '  try { Set-ItemProperty -LiteralPath (''HKLM:\SYSTEM\CurrentControlSet\Services\'' + $s) -Name Start -Value 4 -Type DWord -Force -ErrorAction Stop} catch {}'
             '}'
             'foreach ($d in @("$env:ProgramFiles\Windows Defender", "$env:ProgramFiles\Windows Defender Advanced Threat Protection", "${env:ProgramFiles(x86)}\Windows Defender", "$env:ProgramData\Microsoft\Windows Defender", "$env:ProgramData\Microsoft\Windows Defender Advanced Threat Protection")) {'

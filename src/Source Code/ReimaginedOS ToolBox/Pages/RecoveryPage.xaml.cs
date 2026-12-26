@@ -68,7 +68,7 @@ public sealed partial class RecoveryPage : Page
         if (at == null)
         {
             AutotuneState.Text = "Not run on this PC";
-            AutotuneSub.Text = "Auto-tune is an optional, experimental playbook page. It measures idle and load temperatures, sets a power policy that suits the chassis, and undoes its own changes if temperatures climb.";
+            AutotuneSub.Text = "Auto-tune is an optional, experimental playbook page. It measures temperatures and the clock, sets a power policy for the processor, and undoes its own changes if turbo is lost or temperatures climb.";
             AutotuneSub.TextWrapping = TextWrapping.Wrap;
             AutotuneRows.Visibility = Visibility.Collapsed;
             DecisionsPanel.Visibility = Visibility.Collapsed;
@@ -79,26 +79,60 @@ public sealed partial class RecoveryPage : Page
         (AutotuneState.Text, AutotuneSub.Text) = at.RolledBack switch
         {
             "thermal-load" => ("Rolled back", "It ran, then undid every power change because the processor ran too hot under load with them."),
+            "clock-lost-turbo" => ("Rolled back", "It ran, then undid every power change because the processor lost its turbo clock."),
+            "clock-slower" => ("Rolled back", "It ran, then undid every power change because the processor got slower."),
+            "clock-unknown" => ("Rolled back", "It ran, then undid every power change because the clock could not be measured afterwards."),
             "idle-min-state" => ("Partly rolled back", "It ran; the minimum processor state was put back because idle temperatures climbed too far."),
-            _ => ("Verified", "It ran and stayed within the temperature limits."),
+            _ when at.ClockVerdict is "no-turbo-before" => ("Nothing changed", "The processor had no turbo before tuning either. That is probably a BIOS setting, a power limit or cooling."),
+            _ when at.ClockVerdict is "lost-turbo" => ("Repaired", "Turbo was gone before auto-tune started, so it put the earlier power plan back."),
+            _ when at.ClockVerdict is "unknown" => ("Nothing changed", "The processor clock could not be measured, so no power setting was changed."),
+            _ => ("Verified", "It ran, and the clock and temperature checks passed."),
         };
         AutotuneSub.TextWrapping = TextWrapping.Wrap;
         AutotuneRows.Visibility = Visibility.Visible;
-        foreach (var row in at.Rows)
-        {
-            AutotuneRows.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            int r = AutotuneRows.RowDefinitions.Count - 1;
-            var key = new TextBlock { Text = row.Label, Style = Ui.Style("SecondaryText") };
-            var val = new TextBlock { Text = row.Value, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
-            Grid.SetRow(key, r);
-            Grid.SetRow(val, r); Grid.SetColumn(val, 1);
-            AutotuneRows.Children.Add(key);
-            AutotuneRows.Children.Add(val);
-        }
+        FillRows(AutotuneRows, at.Rows);
         foreach (var d in at.Decisions)
             DecisionList.Children.Add(new TextBlock { Text = d, Style = Ui.Style("SecondaryText"), IsTextSelectionEnabled = true });
         DecisionsPanel.Visibility = at.Decisions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         ReportButton.Visibility = File.Exists(TuningReport.ReportText) || File.Exists(TuningReport.HardwareJson) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static void FillRows(Grid grid, System.Collections.Generic.IEnumerable<Models.InfoRow> rows)
+    {
+        grid.Children.Clear();
+        grid.RowDefinitions.Clear();
+        foreach (var row in rows)
+        {
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            int r = grid.RowDefinitions.Count - 1;
+            var key = new TextBlock { Text = row.Label, Style = Ui.Style("SecondaryText") };
+            var val = new TextBlock { Text = row.Value, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
+            Grid.SetRow(key, r);
+            Grid.SetRow(val, r); Grid.SetColumn(val, 1);
+            grid.Children.Add(key);
+            grid.Children.Add(val);
+        }
+    }
+
+    private async void Clock_Click(object sender, RoutedEventArgs e)
+    {
+        ClockButton.IsEnabled = false;
+        ClockIcon.Visibility = Visibility.Collapsed; ClockBusy.IsActive = true;
+        ClockState.Text = "Measuring…";
+        try
+        {
+            var c = await ClockService.MeasureAsync();
+            ClockState.Text = c.Title;
+            ClockSub.Text = c.Detail;
+            ClockIcon.Style = Ui.CheckIcon(c.State);
+            FillRows(ClockRows, c.Rows);
+            ClockRows.Visibility = c.Rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        finally
+        {
+            ClockBusy.IsActive = false; ClockIcon.Visibility = Visibility.Visible;
+            ClockButton.Content = "Measure again"; ClockButton.IsEnabled = true;
+        }
     }
 
     private static Models.ActionItem? Find(string id) =>

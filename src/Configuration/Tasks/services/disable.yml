@@ -27,8 +27,10 @@ actions:
 
   - !writeStatus: {status: 'Disabling legacy and unused services'}
   - !service: {name: 'ALG', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'ALG', operation: change, startup: 4, errorAction: Ignore, option: svc-baremetal}
   - !service: {name: 'AJRouter', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'SDRSVC', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'SDRSVC', operation: change, startup: 4, errorAction: Ignore, option: svc-baremetal}
   - !service: {name: 'CertPropSvc', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'Browser', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'TrkWks', operation: change, startup: 4, errorAction: Ignore}
@@ -41,11 +43,13 @@ actions:
   - !service: {name: 'WpcMonSvc', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'PNRPsvc', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'QWAVE', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'QWAVE', operation: change, startup: 4, errorAction: Ignore, option: svc-baremetal}
   - !service: {name: 'RemoteRegistry', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'RemoteAccess', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'TapiSrv', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'WMPNetworkSvc', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'PhoneSvc', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'PhoneSvc', operation: change, startup: 4, errorAction: Ignore, option: svc-baremetal}
   - !service: {name: 'MessagingService', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'WalletService', operation: change, startup: 4, errorAction: Ignore, option: remove-apps}
   - !service: {name: 'shpamsvc', operation: change, startup: 4, errorAction: Ignore}
@@ -80,7 +84,9 @@ actions:
   - !service: {name: 'tzautoupdate', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'AarSvc', operation: change, startup: 4, errorAction: Ignore, option: remove-ai}
   - !service: {name: 'cloudidsvc', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'cloudidsvc', operation: change, startup: 4, errorAction: Ignore, option: svc-baremetal}
   - !service: {name: 'CloudBackupRestoreSvc', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'CloudBackupRestoreSvc', operation: change, startup: 4, errorAction: Ignore, option: svc-baremetal}
   - !service: {name: 'MsKeyboardFilter', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'NetTcpPortSharing', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'MSiSCSI', operation: change, startup: 4, errorAction: Ignore}
@@ -98,8 +104,10 @@ actions:
   - !service: {name: 'RasAuto', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'AssignedAccessManagerSvc', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'fhsvc', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'fhsvc', operation: change, startup: 4, errorAction: Ignore, option: svc-baremetal}
   - !writeStatus: {status: 'StiSvc follows your printing choice (choices.yml is single owner)'}
   - !service: {name: 'wbengine', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'wbengine', operation: change, startup: 4, errorAction: Ignore, option: svc-baremetal}
   - !service: {name: 'WwanSvc', operation: change, startup: 4, errorAction: Ignore, option: remove-wifi}
   - !service: {name: 'UmRdpService', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'WarpJITSvc', operation: change, startup: 4, errorAction: Ignore}
@@ -107,6 +115,7 @@ actions:
   - !service: {name: 'DSAService', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'GameInputSvc', operation: change, startup: 3, errorAction: Ignore, option: 'keep-xbox'}
   - !service: {name: 'WinRM', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'WinRM', operation: change, startup: 4, errorAction: Ignore, option: svc-baremetal}
   - !service: {name: 'uhssvc', operation: change, startup: 4, errorAction: Ignore, option: disable-wu}
   - !service: {name: 'SSDPSRV', operation: change, startup: 4, errorAction: Ignore}
   - !writeStatus: {status: 'Disabling graphics/data extras (balanced core)'}
@@ -115,6 +124,7 @@ actions:
   - !service: {name: 'dps', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'Ndu', operation: change, startup: 4, errorAction: Ignore}
   - !service: {name: 'midisrv', operation: change, startup: 4, errorAction: Ignore, option: svc-extreme}
+  - !service: {name: 'midisrv', operation: change, startup: 4, errorAction: Ignore, option: svc-baremetal}
   - !service: {name: 'Beep', operation: change, startup: 4, errorAction: Ignore}
   - !writeStatus: {status: 'Disabling device platform (dps/Ndu off - troubleshooters + Task Manager network tab go quiet)'}
   - !writeStatus: {status: 'Disabling third-party updaters (extreme)'}

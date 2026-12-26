@@ -109,42 +109,6 @@ actions:
     type: REG_DWORD
     operation: add
     errorAction: Ignore
-  - !writeStatus: {status: 'Tuning hybrid CPU scheduler (Intel P/E cores, no-op elsewhere)'}
-  - !registryValue:
-    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Kernel
-    value: DynamicHeteroCpuPolicyMask
-    data: '3'
-    type: REG_DWORD
-    operation: add
-    errorAction: Ignore
-  - !registryValue:
-    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Kernel
-    value: DefaultDynamicHeteroCpuPolicy
-    data: '3'
-    type: REG_DWORD
-    operation: add
-    errorAction: Ignore
-  - !registryValue:
-    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Kernel
-    value: DynamicHeteroCpuPolicyImportant
-    data: '1'
-    type: REG_DWORD
-    operation: add
-    errorAction: Ignore
-  - !registryValue:
-    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Kernel
-    value: DynamicHeteroCpuPolicyImportantShort
-    data: '1'
-    type: REG_DWORD
-    operation: add
-    errorAction: Ignore
-  - !registryValue:
-    path: HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Kernel
-    value: DynamicHeteroCpuPolicyImportantPriority
-    data: '8'
-    type: REG_DWORD
-    operation: add
-    errorAction: Ignore
   - !writeStatus: {status: 'Tuning MMCSS scheduler for gaming priority'}
 
   - !registryValue:
@@ -267,7 +231,7 @@ actions:
     type: REG_DWORD
     operation: add
     errorAction: Ignore
-  - !writeStatus: {status: 'Svchost split: merged on Balanced/Extreme, Windows default on Light'}
+  - !writeStatus: {status: 'Svchost split: merged on Balanced/Extreme/Baremetal, Windows default on Light'}
   - !powerShell:
     command: |-
       $opts = @()
@@ -307,11 +271,11 @@ actions:
         if ($gb -ge 12) {
           Set-ItemProperty -Path $mm -Name 'DisablePagingExecutive' -Value 1 -Type DWord -Force
           Set-ItemProperty -Path $mm -Name 'DisablePageCombining' -Value 1 -Type DWord -Force
-          Write-Output ("RAM {0:N0}GB - kernel lock + no combining applied" -f $gb)
+          Write-Output ('RAM {0:N0}GB - kernel lock + no combining applied' -f $gb)
         } else {
           Remove-ItemProperty -Path $mm -Name 'DisablePagingExecutive' -ErrorAction SilentlyContinue
           Remove-ItemProperty -Path $mm -Name 'DisablePageCombining' -ErrorAction SilentlyContinue
-          Write-Output ("RAM {0:N0}GB - kernel stays pageable, combining stays on (low-RAM safe)" -f $gb)
+          Write-Output ('RAM {0:N0}GB - kernel stays pageable, combining stays on (low-RAM safe)' -f $gb)
         }
       } catch { Write-Output 'RAM check failed - memory settings untouched' }
       exit 0
