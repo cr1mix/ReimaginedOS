@@ -1,6 +1,4 @@
 // ReimaginedOS apps - icons and thumbnails as pixel buffers. Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-// Buffers (not slint::Image) so worker threads can load them: turn them into images on the UI thread with
-// slint::Image::from_rgba8.
 use std::ffi::c_void;
 
 use slint::{Rgba8Pixel, SharedPixelBuffer};
@@ -18,7 +16,6 @@ use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, HICON, I
 
 pub type Buffer = SharedPixelBuffer<Rgba8Pixel>;
 
-/// 32-bit BGRA pixels of a bitmap, top-down.
 unsafe fn bitmap_pixels(bmp: HBITMAP) -> Option<(u32, u32, Vec<u8>)> {
     let mut bm = BITMAP::default();
     if GetObjectW(bmp.into(), std::mem::size_of::<BITMAP>() as i32, Some(&mut bm as *mut _ as *mut c_void)) == 0 || bm.bmWidth <= 0 || bm.bmHeight == 0 {
@@ -45,16 +42,14 @@ unsafe fn bitmap_pixels(bmp: HBITMAP) -> Option<(u32, u32, Vec<u8>)> {
     Some((w, h, px))
 }
 
-/// Icon handle -> RGBA (the handle is not destroyed).
 pub fn hicon_to_buffer(icon: HICON) -> Option<Buffer> {
     unsafe {
         let mut ii = ICONINFO::default();
         GetIconInfo(icon, &mut ii).ok()?;
         let out = if ii.hbmColor.is_invalid() {
-            None // monochrome icon: not worth supporting
+            None
         } else {
             bitmap_pixels(ii.hbmColor).map(|(w, h, px)| {
-                // icons without an alpha channel (old 24-bit ones) read as fully transparent: make them opaque
                 let has_alpha = px.chunks_exact(4).any(|c| c[3] != 0);
                 let mut buf = Buffer::new(w, h);
                 for (d, s) in buf.make_mut_slice().iter_mut().zip(px.chunks_exact(4)) {
@@ -73,7 +68,6 @@ pub fn hicon_to_buffer(icon: HICON) -> Option<Buffer> {
     }
 }
 
-/// Premultiplied 32-bit bitmap (IShellItemImageFactory) -> straight RGBA. The bitmap is deleted.
 pub fn hbitmap_to_buffer(bmp: HBITMAP) -> Option<Buffer> {
     unsafe {
         let r = bitmap_pixels(bmp);
@@ -90,7 +84,6 @@ pub fn hbitmap_to_buffer(bmp: HBITMAP) -> Option<Buffer> {
     }
 }
 
-/// The icon Explorer shows for a path (SHGetFileInfo). `by_type`: only the extension counts (no file access).
 pub fn file_icon(path: &str, large: bool, by_type: bool) -> Option<Buffer> {
     unsafe {
         let mut fi = SHFILEINFOW::default();
@@ -98,7 +91,7 @@ pub fn file_icon(path: &str, large: bool, by_type: bool) -> Option<Buffer> {
         if by_type {
             flags |= SHGFI_USEFILEATTRIBUTES;
         }
-        let attr = FILE_FLAGS_AND_ATTRIBUTES(if by_type { 0x80 } else { 0 }); // FILE_ATTRIBUTE_NORMAL
+        let attr = FILE_FLAGS_AND_ATTRIBUTES(if by_type { 0x80 } else { 0 });
         let r = SHGetFileInfoW(&HSTRING::from(path), attr, Some(&mut fi), std::mem::size_of::<SHFILEINFOW>() as u32, flags);
         if r == 0 || fi.hIcon.is_invalid() {
             return None;
@@ -109,8 +102,6 @@ pub fn file_icon(path: &str, large: bool, by_type: bool) -> Option<Buffer> {
     }
 }
 
-/// Icon (or thumbnail when `thumbnail`) of any shell item: a path, "shell:AppsFolder\<id>", "::{CLSID}"...
-/// COM must be initialized on the calling thread.
 pub fn shell_item_image(parsing_name: &str, size: i32, thumbnail: bool) -> Option<Buffer> {
     unsafe {
         let f: IShellItemImageFactory = SHCreateItemFromParsingName(&HSTRING::from(parsing_name), None).ok()?;
@@ -120,7 +111,6 @@ pub fn shell_item_image(parsing_name: &str, size: i32, thumbnail: bool) -> Optio
     }
 }
 
-/// Downscale (box filter) a buffer to at most `max` px on its longer side.
 pub fn fit(buf: Buffer, max: u32) -> Buffer {
     let (w, h) = (buf.width(), buf.height());
     if w <= max && h <= max {
@@ -139,7 +129,6 @@ pub fn fit(buf: Buffer, max: u32) -> Buffer {
             for yy in y0..y1.min(h as usize) {
                 for xx in x0..x1.min(w as usize) {
                     let p = src[yy * w as usize + xx];
-                    // weight by alpha so transparent pixels don't darken the edges
                     r += p.r as u32 * p.a as u32;
                     g += p.g as u32 * p.a as u32;
                     b += p.b as u32 * p.a as u32;

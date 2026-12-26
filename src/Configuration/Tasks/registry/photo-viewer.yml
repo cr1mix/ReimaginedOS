@@ -75,7 +75,6 @@ actions:
     errorAction: Ignore
   - !powerShell:
     command: |
-      # AME drops double quotes inside !powerShell blocks, so ~ stands for them here
       $code = @'
       using System;
       using System.Runtime.InteropServices;

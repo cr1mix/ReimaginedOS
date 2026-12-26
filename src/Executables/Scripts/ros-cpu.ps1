@@ -1,6 +1,4 @@
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
-# Shared CPU helpers: real clock speed under load, and power settings that are read before they are written.
-# Dot-source it to use the functions. Run it with -Report to print one JSON line for the ToolBox (changes nothing).
 param([switch]$Report, [int]$Seconds = 6)
 
 $RosProc = '54533251-82be-4824-96c1-47b60b740d00'
@@ -31,9 +29,6 @@ function Test-RosOnBattery {
     try { $b = @(Get-CimInstance Win32_Battery -ErrorAction Stop); return ($b.Count -gt 0 -and [int]$b[0].BatteryStatus -eq 1) } catch { return $false }
 }
 
-# ---- clocks ---------------------------------------------------------------------------------------------------
-# PercentProcessorPerformance is the average clock since the last sample, relative to the base clock: above 100 = turbo.
-# (Win32_Processor.CurrentClockSpeed is not used: it usually just repeats the base clock.)
 function Initialize-RosLoad {
     if ('RosLoad' -as [type]) { return $true }
     try {
@@ -95,7 +90,6 @@ function Measure-RosLoad([int]$Threads, [int]$Seconds) {
     [pscustomobject]@{ Percent = [math]::Round((Get-RosMedian $perf.ToArray()), 1); PeakPercent = [math]::Round($top, 1); PeakMHz = $topMHz; Limit = $limit; Flags = $flags; Samples = $perf.Count }
 }
 
-# $null = the clock could not be measured (broken counters). Callers must treat that as "unknown", never as "fine".
 function Measure-RosClock([int]$Seconds = 6) {
     if (-not (Initialize-RosLoad)) { return $null }
     $one = Measure-RosLoad 1 $Seconds
@@ -111,7 +105,6 @@ function Measure-RosClock([int]$Seconds = 6) {
 
 function Test-RosTurbo($m) { return ($m -and ([double]$m.single -ge 105 -or [double]$m.all -ge 105)) }
 
-# ok | lost-turbo | slower | no-turbo-before | unknown. "slower" = more than 10 % below the same load before.
 function Compare-RosClock($Before, $After) {
     if (-not $Before -or -not $After) { return 'unknown' }
     if (-not (Test-RosTurbo $Before)) { return 'no-turbo-before' }
@@ -120,7 +113,6 @@ function Compare-RosClock($Before, $After) {
     return 'ok'
 }
 
-# A hot CPU can fail the second run by itself: a bad result is measured again after a pause before anyone rolls back.
 function Confirm-RosClock($Before, [int]$Seconds = 6) {
     $after = Measure-RosClock $Seconds
     $verdict = Compare-RosClock $Before $after
@@ -132,9 +124,7 @@ function Confirm-RosClock($Before, [int]$Seconds = 6) {
     [pscustomobject]@{ After = $after; Verdict = $verdict }
 }
 
-# ---- power settings -------------------------------------------------------------------------------------------
 function Get-RosActiveScheme { return ([regex]::Match((& powercfg.exe /getactivescheme 2>$null | Out-String), $RosGuidRx)).Value.ToLower() }
-# Plans made by ReimaginedOS: the two fixed ids, plus any plan 0.2.0 had to create under a random id (found by name).
 function Get-RosOwnPlans {
     $o = @()
     foreach ($l in (& powercfg.exe /list 2>$null)) { $m = [regex]::Match($l, $RosGuidRx); if ($m.Success -and ($m.Value.ToLower() -in $RosPlans -or $l -match 'cr1mix power-plan|cr1mix powerplane')) { $o += $m.Value.ToLower() } }
@@ -143,7 +133,6 @@ function Get-RosOwnPlans {
 function Test-RosOwnPlan([string]$Scheme) { return ($Scheme -in $RosPlans -or $Scheme -in @(Get-RosOwnPlans)) }
 function Test-RosScheme([string]$Scheme) { return ((& powercfg.exe /list 2>$null | Out-String) -match [regex]::Escape($Scheme)) }
 
-# /qh also lists hidden settings; /q leaves them out, and 0.2.0 then changed them without a backup.
 function Get-RosPower([string]$Scheme, [string]$Guid, [string]$Sub = $RosProc) {
     $q = & powercfg.exe /qh $Scheme $Sub $Guid 2>$null | Out-String
     if ($LASTEXITCODE -ne 0 -or $q -notmatch [regex]::Escape($Guid)) { return $null }
@@ -152,7 +141,6 @@ function Get-RosPower([string]$Scheme, [string]$Guid, [string]$Sub = $RosProc) {
     [pscustomobject]@{ ac = [Convert]::ToUInt32($h[$h.Count - 2].Groups[1].Value, 16); dc = [Convert]::ToUInt32($h[$h.Count - 1].Groups[1].Value, 16) }
 }
 
-# Returns the value from before the change, or $null when nothing was written because the setting could not be read.
 function Set-RosPower([string]$Scheme, [string]$Guid, $Ac, $Dc, [string]$Sub = $RosProc) {
     $was = Get-RosPower $Scheme $Guid $Sub
     if (-not $was) { return $null }
@@ -161,7 +149,6 @@ function Set-RosPower([string]$Scheme, [string]$Guid, $Ac, $Dc, [string]$Sub = $
     return $was
 }
 
-# What Windows itself uses for this CPU in the Balanced plan: the provisioned value when the CPU has one, else the generic one.
 function Get-RosPowerDefault([string]$Guid, [string]$Sub = $RosProc) {
     $k = "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\$Sub\$Guid\DefaultPowerSchemeValues\$RosBalanced"
     $d = Get-ItemProperty -LiteralPath $k -ErrorAction SilentlyContinue
@@ -172,7 +159,6 @@ function Get-RosPowerDefault([string]$Guid, [string]$Sub = $RosProc) {
     [pscustomobject]@{ ac = [uint32]$ac; dc = [uint32]$dc }
 }
 
-# Remembers the plan the PC had before ReimaginedOS, once. 0.2.0 overwrote its copy on every run.
 function Save-RosOriginalScheme {
     $dir = Join-Path $RosData 'PowerPlans\backup'
     New-Item -ItemType Directory -Force -Path $dir -ErrorAction SilentlyContinue | Out-Null
@@ -201,7 +187,6 @@ function Save-RosClockResult([string]$Stage, $Before, $After, [string]$Verdict, 
         ConvertTo-Json -Depth 4 | Out-File -LiteralPath (Join-Path $RosData 'clock-check.json') -Encoding ascii -Force
 }
 
-# Settings that can hold a CPU at its base clock, read from the active plan. Empty list = none found.
 function Get-RosClockCaps {
     $s = Get-RosActiveScheme; $out = @()
     $v = Get-RosPower $s 'be337238-0d82-4146-a960-4f3749d470c7'; if ($v -and $v.ac -eq 0) { $out += 'Boost is turned off in the active power plan' }

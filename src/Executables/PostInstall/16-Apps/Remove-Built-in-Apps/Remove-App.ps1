@@ -1,6 +1,5 @@
 ﻿param([Parameter(Mandatory)][string]$Families, [string]$Capability = '')
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# Removes one built-in app for every user. The card Restore built-in apps puts it back.
 $ErrorActionPreference = 'SilentlyContinue'
 foreach ($f in $Families -split '\|') {
     Get-AppxPackage -AllUsers -Name $f | ForEach-Object { Remove-AppxPackage -Package $_.PackageFullName -AllUsers; Write-Output "removed $($_.Name)" }

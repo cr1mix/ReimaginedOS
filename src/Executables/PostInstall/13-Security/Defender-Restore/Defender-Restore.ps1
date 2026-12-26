@@ -14,7 +14,6 @@ foreach ($dd in @('C:\ReimaginedOS-ServiceBackup\DefenderKeys', (Join-Path $env:
         }
     }
 }
-# Backups made by 0.2.0 were saved after the services had been disabled. Put the Windows start types back where that is the case.
 $start = @{ WinDefend = 2; WdNisSvc = 3; SecurityHealthService = 3; wscsvc = 2; Sense = 3; MDCoreSvc = 2; MsSecCore = 3; MsSecWfp = 3; MsSecFlt = 3; SgrmBroker = 2; SgrmAgent = 3; webthreatdefsvc = 3; webthreatdefusersvc = 2; WdBoot = 0; WdFilter = 0; WdNisDrv = 3 }
 foreach ($n in $start.Keys) {
     $k = 'HKLM:\SYSTEM\CurrentControlSet\Services\' + $n

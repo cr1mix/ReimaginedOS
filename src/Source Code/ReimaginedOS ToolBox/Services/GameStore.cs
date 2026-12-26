@@ -30,7 +30,6 @@ public sealed class PlayedSession
     public int Closed { get; set; }
 }
 
-/// <summary>The user's games, background app choices and past sessions (games.json in the settings folder).</summary>
 public sealed class GameStore
 {
     public List<AddedGame> Added { get; set; } = new();
@@ -62,7 +61,6 @@ public sealed class GameStore
         catch (Exception ex) { LogService.Error("Games: choices not saved: " + ex.Message); }
     }
 
-    /// <summary>Programs that only work in the background are slowed unless the user chose otherwise. Everything else is left alone.</summary>
     private static readonly HashSet<string> SlowByDefault = new(StringComparer.OrdinalIgnoreCase)
     { "OneDrive.exe", "ms-teams.exe", "Teams.exe", "Dropbox.exe", "GoogleDriveFS.exe", "PhoneExperienceHost.exe", "Widgets.exe", "Creative Cloud.exe", "CCXProcess.exe", "AdobeIPCBroker.exe" };
 
@@ -79,7 +77,6 @@ public sealed class GameStore
         Save();
     }
 
-    /// <summary>The session of the same game before this one that also has an FPS figure.</summary>
     public PlayedSession? Before(PlayedSession s) { lock (_lock) return Sessions.FirstOrDefault(x => x.GameId == s.GameId && x.Started < s.Started && x.Fps != null); }
 
     public TimeSpan PlayedFor(string gameId) { lock (_lock) return TimeSpan.FromSeconds(Sessions.Where(s => s.GameId == gameId).Sum(s => (long)s.Seconds)); }

@@ -43,8 +43,6 @@ if ($Mode -eq 'On') {
     Write-Output 'Start menu search host restored (Windows default)'
     exit 0
 } else {
-    # 0.2.0 could not rename the file and scheduled its deletion at the next start, which On did not cancel. Take the
-    # folder, stop SearchHost (it comes back) and rename in a short loop; the .bak stays next to it for the On side.
     $bk = 'C:\ReimaginedOS-ServiceBackup'
     try { New-Item -ItemType Directory -Force -Path $bk | Out-Null } catch {}
     $left = 0

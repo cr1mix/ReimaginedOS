@@ -1,7 +1,5 @@
 ﻿param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# Same tasks as the wizard option "Disable extra scheduled tasks" (scheduled-tasks-extra.yml). Off remembers which tasks
-# were on, and On turns exactly those back on (all of them when nothing was saved).
 $ErrorActionPreference = 'SilentlyContinue'
 $tasks = @(
     '\Microsoft\Windows\.NET Framework\.NET Framework NGEN v4.0.30319',
@@ -113,7 +111,6 @@ $tasks = @(
     '\Microsoft\Windows\WindowsUpdate\sihboot',
     '\Microsoft\Windows\WindowsUpdate\sihpostreboot'
 )
-# the scheduler's own interface: Get-ScheduledTask needs about 20 seconds for this list
 $sch = New-Object -ComObject Schedule.Service; $sch.Connect(); $root = $sch.GetFolder('\')
 function Get-Task([string]$t) { try { $root.GetTask($t) } catch {} }
 if ($Mode -eq 'Status') {

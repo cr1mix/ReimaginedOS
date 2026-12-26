@@ -1,6 +1,5 @@
 param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# The same value as Settings > System > Display > Graphics > Optimizations for windowed games. Other options in the text stay.
 $ErrorActionPreference = 'SilentlyContinue'
 $k = 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences'
 $s = [string](Get-ItemProperty -LiteralPath $k -Name DirectXUserGlobalSettings -ErrorAction SilentlyContinue).DirectXUserGlobalSettings

@@ -77,8 +77,6 @@ public sealed partial class GamesPage : Page
         catch { }
     }
 
-    // ---- playing
-
     private void Game_Click(object sender, ItemClickEventArgs e)
     {
         if (e.ClickedItem is not GameCard c) return;
@@ -153,8 +151,6 @@ public sealed partial class GamesPage : Page
         return row;
     }
 
-    // ---- games the user adds
-
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct OpenFile
     {
@@ -166,7 +162,6 @@ public sealed partial class GamesPage : Page
     private async void Add_Click(object sender, RoutedEventArgs e)
     {
         if (App.Window == null) return;
-        // the classic dialog: the Windows app picker does not open for a program with administrator rights
         var owner = WinRT.Interop.WindowNative.GetWindowHandle(App.Window);
         var buf = Marshal.AllocHGlobal(4096);
         string? path = null;
@@ -187,8 +182,6 @@ public sealed partial class GamesPage : Page
     }
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await LoadAsync();
-
-    // ---- background apps
 
     private void ShowAppsSummary()
     {

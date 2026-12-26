@@ -1,5 +1,4 @@
 // ReimaginedOS Notepad. Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-// Tabs, find/replace, encodings (UTF-8/BOM, UTF-16, ANSI), line endings kept.
 #![windows_subsystem = "windows"]
 
 mod doc;
@@ -41,9 +40,6 @@ fn main() {
 
     let app: Shared = Rc::new(RefCell::new(App { docs: vec![], cur: 0, next_untitled: 1, pending: None, snack_gen: 0 }));
 
-    // files from the command line (Explorer "Open with", file associations); else one empty tab
-    // It may be called with Windows Notepad's command lines: switches such
-    // as /p (print verb) or /A are skipped, and an unquoted path with spaces counts as one file name, like there.
     let words: Vec<String> = std::env::args_os()
         .skip(1)
         .map(|a| a.to_string_lossy().into_owned())
@@ -63,7 +59,7 @@ fn main() {
     }
 
     wire(&ui, &app);
-    ros_common::fit_to_screen(ui.window(), 960.0, 660.0); // default window size
+    ros_common::fit_to_screen(ui.window(), 960.0, 660.0);
     ui.show().expect("show");
     ros_common::style_window(ui.window());
     ui.invoke_focus_editor();
@@ -76,8 +72,6 @@ fn main() {
     s.save();
 }
 
-// ---- tabs ----------------------------------------------------------------------------------------------------------
-
 fn refresh_tabs(ui: &NotepadWindow, app: &Shared) {
     let a = app.borrow();
     let items: Vec<TabData> = a.docs.iter().map(|d| TabData { title: d.title().into(), modified: d.modified }).collect();
@@ -89,7 +83,6 @@ fn refresh_tabs(ui: &NotepadWindow, app: &Shared) {
     }
 }
 
-/// Copies the editor text back into the current document (the editor holds the live text).
 fn stash(ui: &NotepadWindow, app: &Shared) {
     let mut a = app.borrow_mut();
     let cur = a.cur;
@@ -138,7 +131,6 @@ fn add_untitled(ui: &NotepadWindow, app: &Shared) {
 }
 
 fn open_path(ui: &NotepadWindow, app: &Shared, p: PathBuf) {
-    // already open: just switch to it
     let existing = app.borrow().docs.iter().position(|d| d.path.as_ref().map(|x| x.eq(&p)).unwrap_or(false));
     if let Some(i) = existing {
         select_tab(ui, app, i);
@@ -170,9 +162,6 @@ fn open_path(ui: &NotepadWindow, app: &Shared, p: PathBuf) {
     }
 }
 
-// ---- save / close --------------------------------------------------------------------------------------------------
-
-/// Saves document i (asks for a name when it has none). Returns false if the user cancelled or it failed.
 fn save_doc(ui: &NotepadWindow, app: &Shared, i: usize, save_as: bool) -> bool {
     if i == app.borrow().cur {
         stash(ui, app);
@@ -217,7 +206,6 @@ fn close_tab_now(ui: &NotepadWindow, app: &Shared, i: usize) {
         a.docs.len()
     };
     if left == 0 {
-        // like Windows Notepad: closing the last tab closes the window
         let _ = ui.hide();
         let _ = slint::quit_event_loop();
         return;
@@ -241,7 +229,6 @@ fn request_close_tab(ui: &NotepadWindow, app: &Shared, i: usize) {
     }
 }
 
-/// Window close: walks the unsaved documents one by one (save / don't save / cancel), then quits.
 fn continue_window_close(ui: &NotepadWindow, app: &Shared) {
     stash(ui, app);
     let next = app.borrow().docs.iter().position(|d| d.modified);
@@ -288,8 +275,6 @@ fn dialog_result(ui: &NotepadWindow, app: &Shared, r: &str) {
         Pending::Window => continue_window_close(ui, app),
     }
 }
-
-// ---- status / find -------------------------------------------------------------------------------------------------
 
 fn update_status(ui: &NotepadWindow) {
     let t = ui.get_doc_text();
@@ -363,8 +348,6 @@ fn mark_modified(ui: &NotepadWindow, app: &Shared) {
         refresh_tabs(ui, app);
     }
 }
-
-// ---- wiring --------------------------------------------------------------------------------------------------------
 
 fn wire(ui: &NotepadWindow, app: &Shared) {
     macro_rules! on {
@@ -461,7 +444,6 @@ fn wire(ui: &NotepadWindow, app: &Shared) {
     });
     on!(on_wrap_changed, |_ui, _app, _w: bool| {});
 
-    // window close button / Alt+F4
     let w = ui.as_weak();
     let a = app.clone();
     ui.window().on_close_requested(move || {

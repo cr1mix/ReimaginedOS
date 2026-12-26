@@ -6,15 +6,13 @@ export struct HistItem { expr: string, result: string }
 
 enum KeyKind { digit, op, func, equals, clear }
 
-// One calculator key: a pill / circle whose color tells its role (M3 calculator: digits on surface, operators on
-// secondary container, "=" on primary, AC on tertiary container).
 component Key inherits Rectangle {
     in property <string> text;
-    in property <string> name;            // accessible label when the text is a symbol
+    in property <string> name;
     in property <image> icon;
     in property <bool> show-icon: false;
     in property <KeyKind> kind: KeyKind.digit;
-    in property <bool> active: false;     // INV / angle toggles
+    in property <bool> active: false;
     in property <length> text-size: 28px;
     callback clicked;
 
@@ -57,7 +55,6 @@ component Key inherits Rectangle {
     ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
-// M3 segmented button (two segments).
 component Segment inherits Rectangle {
     in property <string> text;
     in property <bool> selected;
@@ -133,17 +130,16 @@ component HistoryPanel inherits Rectangle {
 export component CalcWindow inherits Window {
     title: "Calculator";
     icon: @image-url("../app.svg");
-    // initial size: set from Rust (ros_common::fit_to_screen)
     min-width: 320px;
     min-height: 500px;
     background: M3.surface;
     default-font-family: M3.font;
     default-font-size: M3.body-medium;
 
-    in property <string> expr-text;      // with digit grouping
-    in property <int> expr-len;          // characters, for the font size
-    in property <string> preview;        // live result
-    in property <string> prev-text;      // "12×3 =" once a result is shown
+    in property <string> expr-text;
+    in property <int> expr-len;
+    in property <string> preview;
+    in property <string> prev-text;
     in property <string> error-text;
     in property <bool> deg: true;
     in property <bool> inv;
@@ -155,7 +151,7 @@ export component CalcWindow inherits Window {
     in property <string> version;
 
     callback key(string);
-    callback typed(string) -> bool;      // keyboard character -> handled?
+    callback typed(string) -> bool;
     callback copy();
     callback paste();
     callback pick-history(int);
@@ -189,7 +185,6 @@ export component CalcWindow inherits Window {
         }
     }
 
-    // fixed geometry: the history panel appearing must not resize the window (wide <-> layout binding loop)
     HorizontalLayout {
         x: 0;
         y: 0;
@@ -197,7 +192,6 @@ export component CalcWindow inherits Window {
         height: root.height;
         main := VerticalLayout {
             horizontal-stretch: 1;
-            // ---- top bar: mode, history, menu
             HorizontalLayout {
                 height: 56px;
                 padding-left: 12px;
@@ -230,7 +224,6 @@ export component CalcWindow inherits Window {
                 }
             }
 
-            // ---- display: previous expression, expression / result, live result
             disp := Rectangle {
                 min-height: 150px;
                 vertical-stretch: 1;
@@ -281,7 +274,6 @@ export component CalcWindow inherits Window {
                 }
             }
 
-            // ---- keypad
             VerticalLayout {
                 vertical-stretch: root.scientific ? 3.4 : 2.4;
                 padding-left: 12px;
@@ -353,7 +345,6 @@ export component CalcWindow inherits Window {
                 }
             }
         }
-        // wide window: history beside the keypad
         if root.side: HistoryPanel {
             width: 320px;
             background: M3.surface-container-low;
@@ -363,7 +354,6 @@ export component CalcWindow inherits Window {
         }
     }
 
-    // narrow window: history as a sheet over the display and keypad
     if root.history-open && !root.wide: HistoryPanel {
         x: 0;
         y: 56px;

@@ -1,6 +1,4 @@
 // ReimaginedOS Calculator. Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-// Expression entry with a live result, standard and scientific keypads,
-// history, keyboard input and clipboard.
 #![windows_subsystem = "windows"]
 
 mod engine;
@@ -20,7 +18,6 @@ const MAX_HISTORY: usize = 100;
 
 struct App {
     calc: Calc,
-    /// raw (expression, result), newest first; the model shows them with digit grouping
     raw: Vec<(String, String)>,
     history: Rc<VecModel<HistItem>>,
     settings: Settings,
@@ -30,7 +27,7 @@ type Shared = Rc<RefCell<App>>;
 
 fn main() {
     let ui = CalcWindow::new().expect("window");
-    ros_common::fit_to_screen(ui.window(), 380.0, 640.0); // default window size
+    ros_common::fit_to_screen(ui.window(), 380.0, 640.0);
 
     let settings = Settings::load(APP);
     let mut calc = Calc::new();
@@ -93,7 +90,6 @@ fn main() {
             {
                 let mut a = app.borrow_mut();
                 let Some(expr) = a.raw.get(i as usize).map(|h| h.0.clone()) else { return };
-                // back to that calculation: its expression, editable, with its result as the live preview
                 a.calc.input("AC");
                 a.calc.expr = expr;
             }
@@ -158,7 +154,6 @@ fn refresh(ui: &CalcWindow, app: &Shared) {
     ui.set_inv(c.inv);
 }
 
-/// Keyboard characters -> keypad keys (Windows Calculator letters for the scientific functions).
 fn key_for_char(t: &str) -> Option<&'static str> {
     let mut cs = t.chars();
     let c = cs.next()?;
@@ -231,7 +226,6 @@ fn shown(h: &(String, String)) -> HistItem {
     HistItem { expr: group(&h.0).into(), result: group(&h.1).into() }
 }
 
-// history.txt: one "expression<TAB>result" per line, newest first
 fn load_history() -> Vec<(String, String)> {
     let p = ros_common::data_dir(APP).join("history.txt");
     std::fs::read_to_string(p)

@@ -85,7 +85,6 @@ actions:
   - !powerShell:
     command: |-
       if (Test-Path -LiteralPath 'C:\ReimaginedOS-ServiceBackup\defender-tamper-blocked.txt') { Write-Output 'Defender stop was Tamper-blocked - continuing anyway (delete lands after reboot via cleanup task)' }
-      # saved before anything changes, so Defender-Restore brings working services back
       $bkd = 'C:\ReimaginedOS-ServiceBackup\DefenderKeys'
       New-Item -ItemType Directory -Force -Path $bkd -ErrorAction SilentlyContinue | Out-Null
       foreach ($n in @('WinDefend','WdNisSvc','SecurityHealthService','wscsvc','Sense','MDCoreSvc','MsSecCore','MsSecWfp','MsSecFlt','SgrmBroker','SgrmAgent','wtd','webthreatdefsvc','webthreatdefusersvc','WdBoot','WdFilter','WdNisDrv')) {
@@ -138,7 +137,6 @@ actions:
   - !powerShell:
     command: |-
       if (Test-Path -LiteralPath 'C:\ReimaginedOS-ServiceBackup\defender-tamper-blocked.txt') { Write-Output 'Defender stop was Tamper-blocked - continuing anyway (delete lands after reboot via cleanup task)' }
-      # WdBoot stays on: it only checks boot drivers, it is recorded in the measured boot log, and it does not start Defender
       foreach ($n in @('WdFilter','WdNisDrv','MsSecFlt','MsSecWfp','MsSecCore')) {
         Stop-Service -Name $n -Force -ErrorAction SilentlyContinue
         $kp = 'HKLM:\SYSTEM\CurrentControlSet\Services\' + $n

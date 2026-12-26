@@ -45,7 +45,6 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.7.250310001" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.1742" />
     <PackageReference Include="System.Management" Version="8.0.0" />
-    <!-- WMI is called through COM; trimming removes parts of it and every query then fails -->
     <TrimmerRootAssembly Include="System.Management" />
   </ItemGroup>
 

@@ -1,7 +1,4 @@
 // ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
-// Graphics adapters from the display class in the registry when DXGI reports none. DXGI hides Microsoft's
-// basic adapters (vendor 0x1414), so a PC without its GPU driver yet, or a VM without 3D, showed
-// "No graphics adapter was reported" on Home.
 using System;
 using System.Collections.Generic;
 using System.Globalization;

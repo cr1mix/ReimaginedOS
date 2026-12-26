@@ -24,7 +24,6 @@ public static class LiveTiles
     {
         var seen = h.Where(x => x.PingMs != null).Select(x => x.PingMs!.Value).ToList();
         int lost = h.Count(x => x.PingLost);
-        // spikes matter more than the average: they are what a lag looks like
         t.Show(s.PingMs is int p ? $"{p} ms" : s.PingLost ? "No answer" : "–",
             seen.Count > 2 ? $"Worst {seen.Max()} ms, {lost} lost" : lost > 2 ? "The internet or the ping server does not answer" : "",
             h.Select(x => (double?)x.PingMs), Math.Max(60, seen.Count > 0 ? seen.Max() * 1.2 : 60));
@@ -32,7 +31,6 @@ public static class LiveTiles
 
     public static string Percent(double? v) => v is double d ? $"{Math.Round(d * 100):0} %" : "–";
 
-    /// <summary>In bits, like internet plans.</summary>
     public static string Speed(double bytes)
     {
         double k = bytes * 8 / 1000;

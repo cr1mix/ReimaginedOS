@@ -76,7 +76,6 @@ public static class TweakActions
         return (said.Length > 0 ? said + " " : "") + $"(exit code {r.ExitCode}, details on the Log page)";
     }
 
-    /// <summary>One button of a profile the user already confirmed.</summary>
     public static async Task<bool> RunStepAsync(ActionItem a)
     {
         if (!ScriptRunner.CanApply) return false;

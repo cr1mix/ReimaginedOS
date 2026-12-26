@@ -11,7 +11,6 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $PostInstall = [IO.Path]::GetFullPath($PostInstall).TrimEnd('\')
 $Extras = [IO.Path]::GetFullPath($Extras).TrimEnd('\')
-# scripts the ToolBox shares with the playbook; packed under Extras\
 $Scripts = [IO.Path]::GetFullPath($Scripts)
 $Shared = @('restore-kernel-protection.ps1', 'ros-cpu.ps1', 'ros-measure.ps1', 'repair-power-plan.ps1')
 $OutDir = [IO.Path]::GetFullPath($OutDir)

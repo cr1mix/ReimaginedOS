@@ -1,6 +1,4 @@
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# Loaded by Install-App.ps1 and Restore-App.ps1. A clean Windows 10 has no winget: this gets App Installer and the packages
-# it needs from Microsoft's own winget-cli releases. Windows checks the signature of every package before it installs it.
 function Get-Winget {
     $wg = Get-Command winget.exe -ErrorAction SilentlyContinue
     if ($wg) { return $wg.Source }
@@ -20,7 +18,6 @@ function Get-Winget {
         }
         Invoke-WebRequest "$base/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle" -OutFile "$dir\AppInstaller.msixbundle" -UseBasicParsing -TimeoutSec 900 -ErrorAction Stop
         Add-AppxPackage "$dir\AppInstaller.msixbundle" -ForceApplicationShutdown -ErrorAction Stop
-        # without its package list a new winget on Windows 10 stops with 0x8a15000f
         if (-not (Get-AppxPackage Microsoft.Winget.Source*)) {
             Invoke-WebRequest 'https://cdn.winget.microsoft.com/cache/source2.msix' -OutFile "$dir\source2.msix" -UseBasicParsing -TimeoutSec 600 -ErrorAction Stop
             Add-AppxPackage "$dir\source2.msix" -ErrorAction Stop

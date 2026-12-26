@@ -1,6 +1,4 @@
 // ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
-// Hand-written card titles (sentence case, like Windows Settings). The pack importer derives titles from folder names
-// ("Hyper V", "Wi Fi"); a card missing here keeps that title. Titles are neutral nouns, so they never contradict the switch.
 using System;
 using System.Collections.Generic;
 
@@ -155,7 +153,6 @@ public static class CardTitles
         ["Repair/Repair-Tuning"] = "Undo hardware tuning",
     };
 
-    /// <summary>"12-Services/Xbox" -> "Services/Xbox".</summary>
     public static string Key(string id)
     {
         int i = 0;

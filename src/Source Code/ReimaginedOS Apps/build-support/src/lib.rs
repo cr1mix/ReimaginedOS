@@ -1,6 +1,4 @@
 // ReimaginedOS apps - build.rs helper. Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-// Turns an app's app.svg into a multi-size .ico and embeds it with a VERSIONINFO block (FileDescription is the name
-// Explorer, the taskbar and our Task Manager show) through rc.exe from the Windows SDK.
 use std::path::{Path, PathBuf};
 
 const SIZES: [u32; 9] = [16, 20, 24, 32, 40, 48, 64, 96, 256];
@@ -10,7 +8,6 @@ fn render_png(tree: &resvg::usvg::Tree, size: u32) -> Vec<u8> {
     let s = tree.size();
     let t = resvg::tiny_skia::Transform::from_scale(size as f32 / s.width(), size as f32 / s.height());
     resvg::render(tree, t, &mut pix.as_mut());
-    // tiny-skia pixels are premultiplied; PNG wants straight alpha
     let mut rgba = Vec::with_capacity((size * size * 4) as usize);
     for p in pix.pixels() {
         let c = p.demultiply();
@@ -28,7 +25,6 @@ fn render_png(tree: &resvg::usvg::Tree, size: u32) -> Vec<u8> {
     out
 }
 
-/// ICO with one PNG entry per size (Windows reads PNG entries at every size since Vista).
 fn write_ico(svg: &Path, ico: &Path) {
     let data = std::fs::read(svg).unwrap_or_else(|e| panic!("{}: {e}", svg.display()));
     let tree = resvg::usvg::Tree::from_data(&data, &resvg::usvg::Options::default()).expect("svg");
@@ -40,8 +36,8 @@ fn write_ico(svg: &Path, ico: &Path) {
     for (s, png) in &images {
         let b = if *s >= 256 { 0u8 } else { *s as u8 };
         f.extend_from_slice(&[b, b, 0, 0]);
-        f.extend_from_slice(&1u16.to_le_bytes()); // planes
-        f.extend_from_slice(&32u16.to_le_bytes()); // bit count
+        f.extend_from_slice(&1u16.to_le_bytes());
+        f.extend_from_slice(&32u16.to_le_bytes());
         f.extend_from_slice(&(png.len() as u32).to_le_bytes());
         f.extend_from_slice(&offset.to_le_bytes());
         offset += png.len() as u32;
@@ -56,14 +52,12 @@ fn rc_str(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\"\"")
 }
 
-/// Call from build.rs: `ros_build::app_resources("app.svg", "Notepad", "reimaginedos_notepad.exe")` (or an .ico).
 pub fn app_resources(svg: &str, description: &str, original_name: &str) {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let svg = manifest.join(svg);
     println!("cargo:rerun-if-changed={}", svg.display());
     let ico = out.join("app.ico");
-    // a ready .ico (the shell's brand icon) is used as it is
     if svg.extension().is_some_and(|e| e.eq_ignore_ascii_case("ico")) {
         std::fs::copy(&svg, &ico).expect("copy ico");
     } else {

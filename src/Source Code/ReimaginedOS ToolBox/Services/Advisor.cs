@@ -1,5 +1,4 @@
 // ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
-// Home: the few things worth doing on this PC right now, and what the apply changed in numbers.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,7 +9,6 @@ using Microsoft.Win32;
 
 namespace ReimaginedOS.ToolBox.Services;
 
-/// <summary>Target is a page tag of the ToolBox or an ms-settings address.</summary>
 public sealed record Advice(string Key, string Glyph, string Title, string Text, string Button, string Target);
 
 public sealed record Measured(int Processes, int Services, int MemoryMB);
@@ -59,7 +57,6 @@ public static class Advisor
         AppSettings.Save();
     }
 
-    /// <summary>Only while Defender is in use: with another antivirus, or without Defender, the setting means nothing.</summary>
     private static bool TamperOff()
     {
         try
@@ -77,7 +74,6 @@ public static class Advisor
         catch { return null; }
     }
 
-    // ---- before and after, written by ros-measure.ps1 during the apply and after the first restart
 
     public static (Measured Before, Measured After)? BeforeAfter()
     {
@@ -92,8 +88,6 @@ public static class Advisor
         }
         catch { return null; }
     }
-
-    // ---- refresh rates
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct DisplayDevice
@@ -121,7 +115,6 @@ public static class Advisor
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool EnumDisplayDevicesW(string? device, int index, ref DisplayDevice d, int flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool EnumDisplaySettingsW(string device, int mode, ref DevMode m);
 
-    /// <summary>The rate each display runs at, and the best one it offers at the same resolution.</summary>
     public static List<(int Number, int Now, int Best)> Displays()
     {
         var list = new List<(int, int, int)>();

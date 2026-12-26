@@ -91,12 +91,10 @@ actions:
       )
       $hives = @(Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21' } | ForEach-Object { 'Registry::HKEY_USERS\' + $_.PSChildName })
       if ($hives.Count -eq 0) { $hives = @('Registry::HKEY_USERS\.DEFAULT') } else { $hives += 'Registry::HKEY_USERS\.DEFAULT' }
-      # The Start key needs the app permission Windows gives it. If this script creates it first, Start crashes on every click; Windows 10 does not use these values at all.
       $win10 = [Environment]::OSVersion.Version.Build -lt 22000
       foreach ($h in $hives) {
         $st = Join-Path $h 'Software\Microsoft\Windows\CurrentVersion\Start'
         if (-not (Test-Path -LiteralPath $st)) { continue }
-        # Without a permission for the Start app this key was made by a script (0.2.0 did that): remove it, Windows makes a good one at the next sign-in
         $acl = $null
         try { $acl = (Get-Item -LiteralPath $st -ErrorAction Stop).GetAccessControl().Sddl } catch {}
         if ($acl -and $acl -notmatch 'S-1-15-') { Remove-Item -LiteralPath $st -Recurse -Force -ErrorAction SilentlyContinue; Write-Output ('Start key without the app permission removed: ' + $h) }

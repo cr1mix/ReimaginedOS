@@ -8,9 +8,6 @@ using ReimaginedOS.ToolBox.Models;
 
 namespace ReimaginedOS.ToolBox.Services;
 
-/// <summary>
-/// What Easy Anti-Cheat needs for Fortnite, read-only. Anything that cannot be read is Unknown, never OK.
-/// </summary>
 public static class EacService
 {
     private const string GlobalVariable = "{8be4df61-93ca-11d2-aa0d-00e098032b8c}";
@@ -19,7 +16,6 @@ public static class EacService
 
     private const string RestartNote = " Restart To UEFI below opens the BIOS.";
 
-    /// <summary>The three messages Epic documents, each judged from the checks that can cause it.</summary>
     public static List<CheckResult> Messages(JsonElement e, List<CheckResult> checks)
     {
         CheckResult C(string name) => checks.First(c => c.Name == name);
@@ -169,7 +165,6 @@ public static class EacService
                 : new CheckResult { Name = name, State = CheckState.Pass, Detail = "Windows defaults in all three boot stores" });
     }
 
-    // ---- UEFI variables (read only) ----
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetFirmwareEnvironmentVariableW(string name, string guid, byte[] buffer, uint size);
     [DllImport("advapi32.dll", SetLastError = true)] private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
@@ -195,7 +190,6 @@ public static class EacService
             }
             finally { CloseHandle(token); }
 
-            // 203 = the firmware has no such variable (Audit and Deployed Mode need UEFI 2.5)
             bool? Read(string name, out bool supported)
             {
                 var b = new byte[8];

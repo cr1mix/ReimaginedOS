@@ -1,11 +1,8 @@
 ﻿param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# Connected User Experiences and Telemetry services as one switch. Off saves each start type first; On puts the saved values back, or the
-# Windows default when nothing was saved. sc.exe applies the start type right away.
 $ErrorActionPreference = 'SilentlyContinue'
 $Label = 'Connected User Experiences and Telemetry'
 $Primary = 'DiagTrack'
-# service = start type on stock Windows (0 boot, 1 system, 2 automatic, 3 manual, 4 disabled)
 $Services = [ordered]@{
     'DiagTrack' = 2
     'dmwappushservice' = 3
@@ -16,7 +13,6 @@ $scName = @{ 0 = 'boot'; 1 = 'system'; 2 = 'auto'; 3 = 'demand'; 4 = 'disabled' 
 function Get-Start([string]$s) { (Get-ItemProperty -LiteralPath "$base\$s" -Name Start -ErrorAction SilentlyContinue).Start }
 function Set-Start([string]$s, [int]$v) {
     sc.exe config $s start= $($scName[$v]) | Out-Null
-    # drivers and per-user service templates refuse some sc.exe start types: the registry value is the fallback
     if ((Get-Start $s) -ne $v) { Set-ItemProperty -LiteralPath "$base\$s" -Name Start -Value $v -Type DWord -Force }
 }
 
@@ -32,7 +28,6 @@ if ($null -eq (Get-Start $Primary)) {
 
 if ($Mode -eq 'On') {
     $saved = Get-ItemProperty -LiteralPath $bk
-    # start types from the playbook's first run
     $defs = @{}; $cur = ''
     foreach ($l in @(Get-Content -LiteralPath 'C:\ReimaginedOS-ServiceBackup\windows-default-services.reg')) {
         if ($l -match '\\Services\\([^\]]+)\]') { $cur = $Matches[1] } elseif ($cur -and $l -match '"Start"=dword:([0-9a-fA-F]+)') { $defs[$cur] = [Convert]::ToInt32($Matches[1], 16); $cur = '' }

@@ -30,8 +30,6 @@ $powFile = $null
 foreach ($c in $candidates) { if ($c -and (Test-Path $c)) { $powFile = $c; break } }
 
 L 'power-apply v2 (cr1mix power-plan)'
-# Clock baseline first, on the plan the PC had before ReimaginedOS. When an older cr1mix plan is still active, measuring
-# it would hide a lost turbo, so the original plan (or Balanced) is put back first.
 Save-RosOriginalScheme
 $original = Get-RosActiveScheme
 if (-not $original -or (Test-RosOwnPlan $original)) {
@@ -50,8 +48,6 @@ else {
     else { $cpuPolicy = $(if ($vendor -eq 'amd') { 'amd' } elseif ($vendor -eq 'intel') { 'intel' } else { 'none' }); L "clock before: one core $($before.single) %, all cores $($before.all) % of base, peak $($before.peakMHz) MHz" }
 }
 L "processor policy: $cpuPolicy"
-# The shipped .pow files carry 83 processor values. They are only used for AMD; every other CPU starts from Balanced,
-# which holds the values Windows and the CPU maker chose for that CPU.
 if ($cpuPolicy -ne 'amd') { $powFile = $null }
 
 foreach ($g in @(@($guidDesktop, $guidLaptop) + @(Get-RosOwnPlans) | Select-Object -Unique)) { & powercfg /delete $g 2>&1 | Out-Null }
@@ -93,7 +89,6 @@ foreach ($line in (& powercfg /qh $planGuid 2>$null)) {
 L "$($readable.Count) settings can be read in the new plan"
 $cpuWrites = $false
 function PCfg([string]$mode, [string]$sub, [string]$setting, [int]$value) {
-    # processor values below are the AMD policy; Intel gets its own short list at the end
     if ($sub -eq $proc -and $cpuPolicy -ne 'amd' -and -not $cpuWrites) { return }
     if (-not $readable.ContainsKey("$sub/$setting".ToLower())) { return }
     & powercfg $mode $planGuid $sub $setting $value 2>&1 | Out-Null
@@ -316,8 +311,6 @@ if ($chassis -eq 'laptop') {
     L 'desktop profile applied'
 }
 
-# Intel: only the energy preference. Turbo, autonomous mode (Speed Shift), idle thresholds, core parking, minimum state and
-# P/E-core scheduling stay as Windows sets them for this CPU: 0.2.0 replaced all of them, and turbo was lost on some PCs.
 if ($cpuPolicy -eq 'intel') {
     $cpuWrites = $true
     $epp = $(if ($chassis -eq 'laptop') { 20 } else { 0 })

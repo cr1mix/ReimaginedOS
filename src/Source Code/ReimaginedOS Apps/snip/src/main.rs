@@ -1,10 +1,5 @@
 // ReimaginedOS Snip - the screenshot tool (Win+Shift+S, Print Screen, ms-screenclip:). Copyright (C) ReimaginedOS and
 // cr1mix | GPLv3 or later
-//
-// Freezes the screen (every monitor), dims it, and the user drags a box: that part is copied to the clipboard and
-// saved as a PNG in Pictures\Screenshots, and a small card in the corner says so (click it to open the picture).
-// Enter takes the whole screen, Esc or a right click cancels. Pure Win32 + GDI: it starts in a few milliseconds and
-// needs no GPU. Arguments (the ms-screenclip: URI and its options) are ignored.
 #![windows_subsystem = "windows"]
 
 use std::cell::RefCell;
@@ -33,7 +28,6 @@ const fn rgb(r: u8, g: u8, b: u8) -> COLORREF {
     COLORREF(r as u32 | (g as u32) << 8 | (b as u32) << 16)
 }
 
-/// A 32-bit top-down DIB selected into its own memory DC.
 struct Canvas {
     dc: HDC,
     bmp: HBITMAP,
@@ -87,7 +81,7 @@ struct Overlay {
     back: Canvas,
     start: Option<POINT>,
     cur: POINT,
-    hint: RECT, // the monitor the hint is centred on (client coordinates)
+    hint: RECT,
     scale: f32,
     font: HFONT,
 }
@@ -159,8 +153,6 @@ fn lp_point(lp: LPARAM) -> POINT {
     POINT { x: (lp.0 & 0xFFFF) as i16 as i32, y: ((lp.0 >> 16) & 0xFFFF) as i16 as i32 }
 }
 
-// ---- the overlay --------------------------------------------------------------------------------------------------
-
 unsafe fn paint_overlay(o: &mut Overlay, hwnd: HWND) {
     let mut ps = PAINTSTRUCT::default();
     let dc = BeginPaint(hwnd, &mut ps);
@@ -171,13 +163,11 @@ unsafe fn paint_overlay(o: &mut Overlay, hwnd: HWND) {
         let r = norm(st, o.cur);
         let (w, h) = (r.right - r.left, r.bottom - r.top);
         let _ = BitBlt(b, r.left, r.top, w, h, Some(o.shot.dc), r.left, r.top, SRCCOPY);
-        // a 2 px accent frame just outside the box (the box itself shows exactly what is taken)
         let t = (2.0 * s).round().max(1.0) as i32;
         fill(b, RECT { left: r.left - t, top: r.top - t, right: r.right + t, bottom: r.top }, ACCENT);
         fill(b, RECT { left: r.left - t, top: r.bottom, right: r.right + t, bottom: r.bottom + t }, ACCENT);
         fill(b, RECT { left: r.left - t, top: r.top, right: r.left, bottom: r.bottom }, ACCENT);
         fill(b, RECT { left: r.right, top: r.top, right: r.right + t, bottom: r.bottom }, ACCENT);
-        // size chip above the box (inside it when there is no room above)
         let label = format!("{w} \u{00D7} {h}");
         let (tw, th) = text_size(b, o.font, &label);
         let (px, py) = ((10.0 * s) as i32, (5.0 * s) as i32);
@@ -208,7 +198,6 @@ unsafe fn paint_overlay(o: &mut Overlay, hwnd: HWND) {
     let _ = EndPaint(hwnd, &ps);
 }
 
-/// The chosen part of the frozen screen: (width, height, BGRA top-down).
 fn take(o: &Overlay, r: RECT) -> (i32, i32, Vec<u8>) {
     let r = RECT { left: r.left.max(0), top: r.top.max(0), right: r.right.min(o.shot.w), bottom: r.bottom.min(o.shot.h) };
     let (w, h) = (r.right - r.left, r.bottom - r.top);
@@ -266,7 +255,6 @@ unsafe extern "system" fn overlay_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPA
             let shot = with_overlay(|o| {
                 let st = o.start.take()?;
                 let r = norm(st, p);
-                // a click without a drag is no snip
                 if r.right - r.left < 4 || r.bottom - r.top < 4 {
                     return None;
                 }
@@ -297,7 +285,6 @@ unsafe extern "system" fn overlay_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPA
             LRESULT(0)
         }
         WM_DESTROY => {
-            // the card (if any) keeps the process alive; otherwise this was the end
             let card = CARD.with(|c| c.borrow().is_some());
             if !card {
                 PostQuitMessage(0);
@@ -308,7 +295,6 @@ unsafe extern "system" fn overlay_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPA
     }
 }
 
-/// Clipboard + PNG, then the overlay goes away and the card comes up.
 unsafe fn done(overlay: HWND, (w, h, px): (i32, i32, Vec<u8>)) {
     let _ = ShowWindow(overlay, SW_HIDE);
     copy_to_clipboard(overlay, w, h, &px);
@@ -321,7 +307,6 @@ unsafe fn done(overlay: HWND, (w, h, px): (i32, i32, Vec<u8>)) {
 }
 
 unsafe fn copy_to_clipboard(owner: HWND, w: i32, h: i32, px: &[u8]) {
-    // CF_DIB: BITMAPINFOHEADER + bottom-up 32-bit rows (every app that pastes images reads it)
     let hdr = BITMAPINFOHEADER {
         biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
         biWidth: w,
@@ -396,15 +381,12 @@ fn save_png(w: i32, h: i32, px: &[u8]) -> Option<PathBuf> {
     Some(path)
 }
 
-// ---- the card ("Snip copied") -------------------------------------------------------------------------------------
-
 const CARD_W: f32 = 420.0;
 const CARD_H: f32 = 92.0;
 const THUMB_W: f32 = 96.0;
 const THUMB_H: f32 = 60.0;
 
 unsafe fn show_card(w: i32, h: i32, px: &[u8], path: PathBuf, scale: f32) {
-    // thumbnail: the snip fitted into THUMB_W x THUMB_H
     let (tw, th) = ((THUMB_W * scale) as i32, (THUMB_H * scale) as i32);
     let Some(mut src) = Canvas::new(w, h) else { return };
     src.pixels_mut().copy_from_slice(px);
@@ -461,7 +443,6 @@ unsafe fn paint_card(hwnd: HWND) {
             let Some(back) = Canvas::new(rc.right, rc.bottom) else { return };
             let b = back.dc;
             fill(b, rc, rgb(0x1C, 0x1C, 0x21));
-            // a hairline edge (the region clips the corners)
             let pen = CreatePen(PS_SOLID, 1, rgb(0x3A, 0x3A, 0x42));
             let op = SelectObject(b, pen.into());
             let ob = SelectObject(b, GetStockObject(NULL_BRUSH));
@@ -517,12 +498,9 @@ unsafe extern "system" fn card_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
     }
 }
 
-// ---- start ------------------------------------------------------------------------------------------------------
-
 fn main() {
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-        // one snip at a time (Win+Shift+S pressed twice)
         if FindWindowW(OVERLAY_CLASS, None).is_ok_and(|h| !h.is_invalid()) {
             return;
         }
@@ -531,7 +509,6 @@ fn main() {
         if w <= 0 || h <= 0 {
             return;
         }
-        // freeze the screen first, before any window of ours exists
         let Some(shot) = Canvas::new(w, h) else { return };
         let screen = GetDC(None);
         let _ = BitBlt(shot.dc, 0, 0, w, h, Some(screen), x, y, ROP_CODE(SRCCOPY.0 | CAPTUREBLT.0));

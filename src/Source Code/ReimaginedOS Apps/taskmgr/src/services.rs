@@ -10,9 +10,9 @@ use windows::Win32::System::Services::{
 pub struct Service {
     pub name: String,
     pub display: String,
-    pub state: u32, // 1 stopped, 2 start pending, 3 stop pending, 4 running, ...
+    pub state: u32,
     pub pid: u32,
-    pub start_type: u32, // 0 boot, 1 system, 2 automatic, 3 manual, 4 disabled
+    pub start_type: u32,
 }
 
 pub fn state_label(s: u32) -> &'static str {
@@ -86,7 +86,6 @@ unsafe fn start_type(scm: windows::Win32::System::Services::SC_HANDLE, name: &st
     t
 }
 
-/// Start or stop a service. Needs an elevated Task Manager for most services.
 pub fn control(name: &str, start: bool) -> Result<(), String> {
     unsafe {
         let scm = OpenSCManagerW(PCWSTR::null(), PCWSTR::null(), SC_MANAGER_CONNECT).map_err(|e| e.message())?;

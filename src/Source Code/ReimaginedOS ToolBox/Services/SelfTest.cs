@@ -1,12 +1,4 @@
 // ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
-// reimaginedos_toolbox.exe --selftest (TEST VM ONLY, elevated; it refuses to run on a real PC). Exercises every card the way the UI does:
-//  - every switch: read the state, flip it, read it again (must have changed, exit code 0), flip it back, read again
-//    (must be back where it was);
-//  - every mode card: each mode, then the original mode again;
-//  - a set of safe, reversible buttons is really run (restore point, process-priority
-//    presets with a registry snapshot, DNS flush, app cleaners, browser policies);
-//  - every other button: its script must exist, and every .ps1 in the pack must parse.
-// Report: %LOCALAPPDATA%\ReimaginedOS ToolBox\selftest.txt (summary and failures first).
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -20,7 +12,6 @@ namespace ReimaginedOS.ToolBox.Services;
 
 public static class SelfTest
 {
-    // buttons that are really run, by card key (section prefix dropped); the rest are checked statically
     private static readonly Dictionary<string, string[]> RunButtons = new(StringComparer.OrdinalIgnoreCase)
     {
         ["System/Restore-Point"] = new[] { "Create", "Disable" },
@@ -33,7 +24,6 @@ public static class SelfTest
         ["Apps/Browsers"] = new[] { "*" },
     };
 
-    // switches that are not flipped: they need the internet or download and install software
     private static readonly Dictionary<string, string> NoFlip = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Explorer/Start-Menu-Alternative"] = "installs Open-Shell from the internet",
@@ -51,7 +41,7 @@ public static class SelfTest
     {
         if (!IsVirtualMachine()) { Write("The self-test switches every tweak on and off. It only runs in a virtual machine."); return 3; }
         if (!Elevation.IsAdmin) { Write("The self-test needs administrator rights."); return 2; }
-        AppSettings.Current.RestorePointBeforeApply = false;   // not saved: only for this run
+        AppSettings.Current.RestorePointBeforeApply = false;
         AppSettings.Current.SimulationMode = false;
         Catalog.Load();
         var only = argv.SkipWhile(a => a != "--only").Skip(1).FirstOrDefault();
@@ -77,7 +67,6 @@ public static class SelfTest
 
     private static bool IsVirtualMachine()
     {
-        // what the firmware says about itself; no WMI needed
         using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS");
         var maker = $"{k?.GetValue("SystemManufacturer")} {k?.GetValue("SystemProductName")}";
         return System.Text.RegularExpressions.Regex.IsMatch(maker, "VMware|VirtualBox|innotek|Virtual Machine|KVM|QEMU|Bochs|Parallels|bhyve", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
@@ -92,7 +81,6 @@ public static class SelfTest
     private static string Key(TweakItem t) => CardTitles.Key(t.Id);
     private static string Last(string output) => ScriptText.LastLine(output, 110);
 
-    // the script says the card does not apply to this PC (no such hardware, firmware or prerequisite): not a failure
     private static readonly System.Text.RegularExpressions.Regex NotHere = new(@"not supported|not available on this PC|no \w[\w ]{0,40}(found|adapter)|nothing to (change|restore)|needs the \w+ service|\b0 found|: 0 setting|is using the reserved storage", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     private static async Task<List<Row>> RunAsync(string? only)
@@ -109,7 +97,6 @@ public static class SelfTest
             RunButtons.TryGetValue(Key(t), out var run);
             bool snap = Key(t).StartsWith("Power/Preset-", StringComparison.OrdinalIgnoreCase);
             var backup = snap ? await SnapshotAsync() : null;
-            // an explicit list runs in its own order (System Restore ends switched off)
             var order = run == null || run.Contains("*") ? t.Actions.ToList()
                 : run.Select(l => t.Actions.FirstOrDefault(x => x.Label.Equals(l, StringComparison.OrdinalIgnoreCase))).OfType<ActionItem>()
                      .Concat(t.Actions.Where(x => !run.Contains(x.Label, StringComparer.OrdinalIgnoreCase))).ToList();
@@ -118,7 +105,7 @@ public static class SelfTest
                     rows.Add(new Row { Result = "FAIL", Kind = "Run", Id = $"{t.Id} > {label}", Detail = "button missing" });
             foreach (var a in order)
             {
-                if (t.Kind == TweakKind.Modes && a.Arg != null) continue;   // covered by ModesAsync
+                if (t.Kind == TweakKind.Modes && a.Arg != null) continue;
                 bool doRun = run != null && (run.Contains("*") || run.Contains(a.Label, StringComparer.OrdinalIgnoreCase)) && !a.IsInteractive && !a.IsLink;
                 rows.Add(doRun ? await ButtonAsync(t, a) : Static(t, a));
             }
@@ -161,7 +148,6 @@ public static class SelfTest
         var orig = t.Status;
         var modes = t.Actions.Where(a => a.Arg != null).ToList();
         var back = modes.FirstOrDefault(a => a.Arg!.Equals(orig, StringComparison.OrdinalIgnoreCase));
-        // one-way cards (Defender restore) report what is possible, not a mode that could be put back
         if (back == null) { row.Result = "SKIP"; row.Detail = $"state '{orig}' is not one of its buttons, so it is not run here"; return row; }
         var seen = new List<string>();
         foreach (var a in modes.Where(a => a != back).Append(back))
@@ -197,7 +183,6 @@ public static class SelfTest
             return row;
         }
         if (!File.Exists(a.Path)) { row.Result = "FAIL"; row.Detail = "file missing: " + a.Path; return row; }
-        // a .cmd that calls a .ps1 next to it: that one must exist too
         if (!a.Path.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase))
         {
             var text = File.ReadAllText(a.Path);

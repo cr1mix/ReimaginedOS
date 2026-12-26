@@ -4,7 +4,6 @@ import { M3, Icons, Icon, IconButton, IconButtonKind, Button, ButtonKind, MenuSu
 
 export struct InfoRow { label: string, value: string }
 
-// round floating button over the picture (previous / next)
 component NavButton inherits Rectangle {
     in property <image> icon;
     in property <string> label;
@@ -23,14 +22,12 @@ component NavButton inherits Rectangle {
 export component ViewerWindow inherits Window {
     title: root.file-name == "" ? "Image Viewer" : root.file-name + " - Image Viewer";
     icon: @image-url("../app.svg");
-    // initial size: set from Rust (ros_common::fit_to_screen) - a preferred size here makes Slint resize the window back
     min-width: 480px;
     min-height: 360px;
     background: root.full-screen ? #000000 : M3.surface;
     default-font-family: M3.font;
     default-font-size: M3.body-medium;
 
-    // picture: the shown pixels (may be a downscaled copy); orig-*: real size in pixels (after rotation)
     in property <image> picture;
     in property <float> orig-w;
     in property <float> orig-h;
@@ -38,7 +35,7 @@ export component ViewerWindow inherits Window {
     in property <bool> loading;
     in property <string> error;
     in property <string> file-name;
-    in property <string> position;      // "3 / 24"
+    in property <string> position;
     in property <bool> can-prev;
     in property <bool> can-next;
     in property <[InfoRow]> info;
@@ -56,7 +53,6 @@ export component ViewerWindow inherits Window {
     property <length> drag-ox;
     property <length> drag-oy;
 
-    // fit: whole picture in view, never above 100%
     property <length> cw: canvas.width;
     property <length> ch: canvas.height;
     out property <float> fit-zoom: root.orig-w <= 0 || root.orig-h <= 0 ? 1 : min(1, min(root.cw / (root.orig-w * 1phx), root.ch / (root.orig-h * 1phx)));
@@ -67,17 +63,16 @@ export component ViewerWindow inherits Window {
     callback next();
     callback first();
     callback last();
-    callback rotate(int);                  // +1 right, -1 left
+    callback rotate(int);
     callback delete-file();
     callback copy-image();
     callback set-wallpaper();
     callback show-in-folder();
-    callback zoom-changed(float);          // Rust picks the full or the downscaled copy
+    callback zoom-changed(float);
     callback files-dropped();
 
     changed eff-zoom => { root.zoom-changed(root.eff-zoom); }
 
-    // keep a zoomed picture inside the view; centre it on an axis where it is smaller than the view
     function clamp() {
         if (root.fit) { return; }
         let w = root.orig-w * root.zoom * 1phx;
@@ -85,7 +80,6 @@ export component ViewerWindow inherits Window {
         root.off-x = w <= root.cw ? (root.cw - w) / 2 : max(root.cw - w, min(0px, root.off-x));
         root.off-y = h <= root.ch ? (root.ch - h) / 2 : max(root.ch - h, min(0px, root.off-y));
     }
-    // zoom by factor f keeping the point (mx, my) of the view still
     public function zoom-at(f: float, mx: length, my: length) {
         if (!root.has-image) { return; }
         if (root.fit) {
@@ -106,7 +100,7 @@ export component ViewerWindow inherits Window {
 
     keys := FocusScope {
         key-pressed(e) => {
-            if (e.modifiers.alt) { return reject; }   // Alt+Space (window menu) must not page to the next picture
+            if (e.modifiers.alt) { return reject; }
             if (e.modifiers.control) {
                 if (e.text == "o") { root.open(); return accept; }
                 if (e.text == "c") { root.copy-image(); return accept; }
@@ -140,7 +134,6 @@ export component ViewerWindow inherits Window {
         }
 
         VerticalLayout {
-            // ---- top app bar (hidden in full screen) ----
             if !root.full-screen: Rectangle {
                 height: 64px;
                 HorizontalLayout {
@@ -164,13 +157,11 @@ export component ViewerWindow inherits Window {
                         HorizontalLayout {
                             spacing: 2px;
                             IconButton { icon: Icons.zoom-out; tooltip: "Zoom out (-)"; enabled: root.has-image; clicked => { root.zoom-at(0.8, root.cw / 2, root.ch / 2); keys.focus(); } }
-                            // zoom pill: click toggles fit / 100%
                             Rectangle {
                                 width: 72px;
                                 height: 40px;
                                 border-radius: 20px;
                                 StateLayer { border-radius: 20px; hovered: zta.has-hover; pressed: zta.pressed; }
-                                // fixed geometry: the label must not size the bar (zoom depends on the canvas size)
                                 Text {
                                     x: 0;
                                     y: 0;
@@ -216,7 +207,6 @@ export component ViewerWindow inherits Window {
                 padding-bottom: root.full-screen ? 0px : 8px;
                 spacing: 8px;
 
-                // ---- picture ----
                 canvas := Rectangle {
                     horizontal-stretch: 1;
                     background: root.full-screen ? #000000 : M3.surface-container-lowest;
@@ -230,7 +220,6 @@ export component ViewerWindow inherits Window {
                         x: root.fit ? (parent.width - self.width) / 2 : root.off-x;
                         y: root.fit ? (parent.height - self.height) / 2 : root.off-y;
                         image-fit: fill;
-                        // pixel-exact when zoomed in a lot, smooth otherwise
                         image-rendering: root.eff-zoom >= 3 ? ImageRendering.pixelated : ImageRendering.smooth;
                     }
 
@@ -262,14 +251,12 @@ export component ViewerWindow inherits Window {
                         }
                         scroll-event(e) => {
                             if (!root.has-image) { return reject; }
-                            // wheel zooms at the pointer (like Windows Photo Viewer); Ctrl+wheel too
                             if (e.delta-y > 0) { root.zoom-at(1.2, self.mouse-x, self.mouse-y); }
                             else if (e.delta-y < 0) { root.zoom-at(1 / 1.2, self.mouse-x, self.mouse-y); }
                             return accept;
                         }
                     }
 
-                    // empty / error / loading states
                     if !root.has-image && !root.loading: VerticalLayout {
                         alignment: center;
                         spacing: 16px;
@@ -318,7 +305,6 @@ export component ViewerWindow inherits Window {
                     }
                 }
 
-                // ---- file info sheet ----
                 if root.info-open && root.has-image && !root.full-screen: Rectangle {
                     width: 300px;
                     background: M3.surface-container-low;

@@ -1,10 +1,4 @@
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
-# Puts the boot chain and kernel protection back to the genuine Windows state that anticheats check (Easy Anti-Cheat,
-# EA Javelin, Vanguard, FACEIT). It only removes overrides; it never fakes Secure Boot, TPM or a measurement.
-#   -Auto         playbook: only when an older mitigations-off / delete-defender run left something behind
-#   -Force        ToolBox and PostInstall: everything the playbook can have changed
-#   -BitLockerOk  the user has the BitLocker recovery key (boot changes can make Windows ask for it)
-#   -Undo         puts the values back that the last run changed
 param([switch]$Auto, [switch]$Force, [switch]$BitLockerOk, [switch]$Undo)
 $ErrorActionPreference = 'SilentlyContinue'
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { Write-Output 'Run as administrator - nothing was changed.'; exit 1 }
@@ -38,7 +32,6 @@ if ($Undo) {
     exit 0
 }
 
-# --- what is on right now ---------------------------------------------------
 function Get-Val([string]$path, [string]$name) { return (Get-ItemProperty -LiteralPath $path -Name $name -ErrorAction SilentlyContinue).$name }
 function Get-BcdValue([string]$store, [string]$name) {
     $l = & bcdedit.exe /enum $store 2>$null | Select-String -Pattern ('^' + $name + '\s+(.+)$') | Select-Object -First 1
@@ -72,7 +65,6 @@ if ($bitLocker -and -not $BitLockerOk) {
     $bcdTodo = @(); Write-Output 'BitLocker is on: boot values left alone'
 }
 
-# --- backup -----------------------------------------------------------------
 $dir = Join-Path $root (Get-Date -Format 'yyyyMMdd-HHmmss')
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 if (-not (Test-Path -LiteralPath $dir)) { Write-Output 'The backup folder could not be created. Nothing was changed.'; exit 1 }
@@ -81,7 +73,6 @@ if ($LASTEXITCODE -ne 0 -and $bcdTodo.Count) { $bcdTodo = @(); Write-Output 'The
 $changes = New-Object Collections.Generic.List[object]
 function Save-Changes { ConvertTo-Json -InputObject $changes.ToArray() -Depth 4 | Out-File -LiteralPath (Join-Path $dir 'changes.json') -Encoding ascii -Force }
 
-# --- boot configuration -----------------------------------------------------
 foreach ($b in $bcdTodo) {
     if ($b.new) { & bcdedit.exe /set $b.store $b.name $b.new 2>&1 | Out-Null } else { & bcdedit.exe /deletevalue $b.store $b.name 2>&1 | Out-Null }
     if ($LASTEXITCODE -ne 0) { Write-Output "bcd: $($b.store) $($b.name) could not be changed (still $($b.old))"; continue }
@@ -89,9 +80,7 @@ foreach ($b in $bcdTodo) {
     Write-Output "bcd: $($b.store) $($b.name) $($b.old) -> $(if ($b.new) { $b.new } else { 'Windows default' })"
 }
 
-# --- registry ---------------------------------------------------------------
 function Set-Default([string]$path, [string]$name, $only) {
-    # removes an override; with $only it is removed only while it still holds the value the playbook writes
     $k = Get-Item -LiteralPath $path -ErrorAction SilentlyContinue
     if (-not $k -or $k.GetValueNames() -notcontains $name) { return }
     $v = $k.GetValue($name)
@@ -115,9 +104,6 @@ if ($Force -or $hadMitOff) {
     Write-Output 'Memory integrity follows the Windows default again. To force it on: Windows Security > Device security > Core isolation'
 }
 
-# --- early-launch driver ----------------------------------------------------
-# WdBoot is recorded in the measured boot log. Older delete-defender runs disabled it. It is only turned back on
-# while Microsoft's signed file is still there, and it does not bring Defender back.
 if ($wdOff) {
     $sig = Get-AuthenticodeSignature -LiteralPath $wdSys
     if ($sig.Status -eq 'Valid' -and [string]$sig.SignerCertificate.Subject -match 'O=Microsoft Corporation') {
@@ -128,14 +114,12 @@ if ($wdOff) {
             New-ItemProperty -LiteralPath $wdKey -Name 'Group' -Value 'Early-Launch' -PropertyType String -Force | Out-Null
             New-ItemProperty -LiteralPath $wdKey -Name 'ImagePath' -Value 'system32\drivers\wd\WdBoot.sys' -PropertyType ExpandString -Force | Out-Null
         }
-        # 4 (disabled) is also the value to go back to when the key was missing: a disabled key behaves the same
         $changes.Add([pscustomobject]@{ type = 'reg'; path = $wdKey; name = 'Start'; old = 4; kind = 'DWord' }); Save-Changes
         New-ItemProperty -LiteralPath $wdKey -Name 'Start' -Value 0 -PropertyType DWord -Force | Out-Null
         if ((Get-Val $wdKey 'Start') -eq 0) { Write-Output 'early-launch driver WdBoot turned back on (measured boot log)' } else { Write-Output 'WdBoot is protected and could not be turned back on' }
     } else { Write-Output 'WdBoot.sys has no valid Microsoft signature: left off. "sfc /scannow" can repair it' }
 }
 
-# --- drivers left by tuning tools the playbook installed ----------------------
 if ($Force) {
     $own = @((Join-Path $env:ProgramData 'ReimaginedOS\ryzenadj'), (Join-Path $env:ProgramData 'ReimaginedOS\lhm'), (Join-Path $env:ProgramFiles 'ReimaginedOS\ThrottleStop')) | Where-Object { Test-Path -LiteralPath $_ }
     if ($own) {

@@ -16,7 +16,6 @@ $sets = @{
     Extreme = @(Get-BatSet 'Extreme.bat')
     Baremetal = @(Get-BatSet 'Baremetal.bat')
 }
-# what Baremetal turns off on top, and two services 0.2.0's Extreme turned off although others need them
 $bare = @()
 try { $bare = @(& (Join-Path $here 'Baremetal-Services.ps1') -Action List) } catch {}
 $all = @($sets.Light + $sets.Balanced + $sets.Extreme + $sets.Baremetal + $bare + @('bowser', 'SstpSvc') | Select-Object -Unique)
@@ -24,7 +23,6 @@ $mine = @($sets[$Tier])
 $defs = @{}
 try {
     $bk = 'C:\ReimaginedOS-ServiceBackup\windows-default-services.reg'
-    # baremetal-before.reg only fills in what the Windows defaults do not list (ToolBox used without the playbook)
     foreach ($bk in @('C:\ReimaginedOS-ServiceBackup\baremetal-before.reg', $bk)) {
         if (-not (Test-Path -LiteralPath $bk)) { continue }
         $cur = ''
@@ -44,7 +42,7 @@ foreach ($n in $all) {
         $cur = (Get-ItemProperty -LiteralPath $k -Name Start -ErrorAction Stop).Start
         if ($cur -ne $defs[$n]) {
             try { Set-ItemProperty -LiteralPath $k -Name Start -Value $defs[$n] -Type DWord -Force -ErrorAction Stop }
-            catch { & sc.exe config $n start= (@('boot', 'system', 'auto', 'demand', 'disabled')[$defs[$n]]) 2>&1 | Out-Null }   # protected keys such as DPS
+            catch { & sc.exe config $n start= (@('boot', 'system', 'auto', 'demand', 'disabled')[$defs[$n]]) 2>&1 | Out-Null }
             if ((Get-ItemProperty -LiteralPath $k -Name Start).Start -eq $defs[$n]) { $reset++ }
         }
     } catch {}

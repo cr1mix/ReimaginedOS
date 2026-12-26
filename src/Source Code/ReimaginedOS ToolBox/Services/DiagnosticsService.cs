@@ -17,7 +17,6 @@ public sealed record DiagnosticsFile(string Name, string Note, string Text)
     public override string ToString() => $"{Name}. {Note}";
 }
 
-/// <summary>Collects text for support. Every file goes through <see cref="Scrub"/>, and the preview shows exactly what is saved.</summary>
 public static class DiagnosticsService
 {
     private const int MaxLines = 3000;
@@ -63,7 +62,6 @@ public static class DiagnosticsService
             if (!Directory.Exists(dir)) continue;
             string[] files;
             try { files = Directory.GetFiles(dir, "*.log"); } catch { continue; }
-            // *.log also matches the binary journals of registry backups (bcd-backup.LOG): text files only
             foreach (var f in files.Where(IsText).OrderBy(x => x).Take(10)) yield return f;
         }
     }
@@ -75,7 +73,6 @@ public static class DiagnosticsService
             using var s = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             var b = new byte[4096];
             int r = s.Read(b, 0, b.Length);
-            // UTF-16 text has a byte order mark; any other zero byte means binary
             if (r >= 2 && ((b[0] == 0xFF && b[1] == 0xFE) || (b[0] == 0xFE && b[1] == 0xFF))) return true;
             return Array.IndexOf(b, (byte)0, 0, r) < 0;
         }
@@ -153,10 +150,8 @@ public static class DiagnosticsService
         finally { try { File.Delete(file); } catch { } }
     }
 
-    // ---- personal data ----
-
     private static readonly string[] CommonNames = { "user", "admin", "administrator", "public", "default", "windows", "system", "guest", "gamer", "gaming", "owner", "home", "test", "desktop",
-        "reimaginedos" };   // a PC named after the product: removing it would blank the product name in every file, and it identifies no one
+        "reimaginedos" };
 
     private static List<string> Names()
     {
@@ -188,7 +183,7 @@ public static class DiagnosticsService
         (new(@"\bS-1-(?:5-21|12-1)-[\d-]+"), "<account id>"),
         (new(@"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b"), "<network address>"),
         (new(@"(?<![\w:.])(?:[0-9A-Fa-f]{1,4}:){4,7}(?::?[0-9A-Fa-f]{1,4})(?![\w:])|(?<![\w:.])(?:[0-9A-Fa-f]{1,4}:){1,6}:(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?(?![\w:])"), "<network address>"),
-        (new(@"(?<![\d.])(?<!(?:driver|version|build)\s*)(?!0\.0\.0\.0|127\.0\.0\.1)(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])", RegexOptions.IgnoreCase), "<network address>"),   // "driver 9.17.11.4" is a version
+        (new(@"(?<![\d.])(?<!(?:driver|version|build)\s*)(?!0\.0\.0\.0|127\.0\.0\.1)(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])", RegexOptions.IgnoreCase), "<network address>"),
         (new(@"\b(USBSTOR|SCSI|PCI|USB|HID|BTHENUM|BTHLE|DISPLAY|ACPI|HDAUDIO|SWD)(\\[^\\\s]+)\\[^\s""',;]+", RegexOptions.IgnoreCase), "$1$2\\<id>"),
         (new(@"(serial(?: ?number)?|uuid|asset ?tag|ssid)(\s*[:=]\s*)\S[^\r\n]*", RegexOptions.IgnoreCase), "$1$2<removed>"),
         (new(@"Volume\{[0-9a-fA-F-]{36}\}"), "Volume{<id>}"),

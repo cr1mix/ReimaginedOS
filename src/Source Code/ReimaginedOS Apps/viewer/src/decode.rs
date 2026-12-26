@@ -8,14 +8,11 @@ use slint::{Rgba8Pixel, SharedPixelBuffer};
 
 pub type Buf = SharedPixelBuffer<Rgba8Pixel>;
 
-/// Pictures larger than this on their long side also get a downscaled copy for zoomed-out viewing: the software
-/// renderer then scales ~4 MP instead of 24+ MP on every frame, and small zooms look smoother.
 const SMALL_MAX: u32 = 2048;
-/// Animated GIFs: keep every frame only while they fit in this much memory, else show the first frame.
 const ANIM_BUDGET: u64 = 384 * 1024 * 1024;
 
 pub struct Decoded {
-    pub frames: Vec<(Buf, u32)>, // pixels, delay in ms (one entry for still pictures)
+    pub frames: Vec<(Buf, u32)>,
     pub small: Option<Buf>,
     pub w: u32,
     pub h: u32,
@@ -73,7 +70,6 @@ pub fn load(path: &Path) -> Result<Decoded, String> {
             let f = f.map_err(|e| e.to_string())?;
             let (n, d) = f.delay().numer_denom_ms();
             let ms = if d == 0 { 100 } else { n / d };
-            // browsers treat 0-10 ms as 100 ms; so do we
             let ms = if ms <= 10 { 100 } else { ms };
             frames.push((to_buf(f.buffer()), ms));
         }
@@ -86,14 +82,13 @@ pub fn load(path: &Path) -> Result<Decoded, String> {
     let mut dec = reader.into_decoder().map_err(|e| e.to_string())?;
     let orientation = dec.orientation().unwrap_or(image::metadata::Orientation::NoTransforms);
     let mut img = DynamicImage::from_decoder(dec).map_err(|e| e.to_string())?;
-    img.apply_orientation(orientation); // camera photos taken upright
+    img.apply_orientation(orientation);
     let rgba = img.into_rgba8();
     let (w, h) = rgba.dimensions();
     let small = small_of(&rgba);
     Ok(Decoded { frames: vec![(to_buf(&rgba), 0)], small, w, h, kind })
 }
 
-/// 90° steps clockwise (1, 2 or 3).
 pub fn rotate(b: &Buf, steps: u8) -> Buf {
     let (w, h) = (b.width() as usize, b.height() as usize);
     let src = b.as_slice();
@@ -114,7 +109,6 @@ pub fn rotate(b: &Buf, steps: u8) -> Buf {
     out
 }
 
-/// "IMG 2" < "IMG 10": digit runs compare as numbers, the rest without case.
 pub fn natural_cmp(a: &str, b: &str) -> std::cmp::Ordering {
     let (mut x, mut y) = (a.chars().peekable(), b.chars().peekable());
     loop {

@@ -138,7 +138,6 @@ public sealed partial class MainWindow : Window
         foreach (var (name, glyph, sections) in Groups)
         {
             var group = new NavigationViewItem { Content = name, SelectsOnInvoked = false, Icon = new FontIcon { Glyph = glyph } };
-            // anything the list above does not name still gets a place: in the last group
             foreach (var c in sections.Length > 0 ? sections.Select(s => left.FirstOrDefault(c => c.Name.Equals(s, StringComparison.OrdinalIgnoreCase))).OfType<Category>().ToList() : left.ToList())
             {
                 left.Remove(c);

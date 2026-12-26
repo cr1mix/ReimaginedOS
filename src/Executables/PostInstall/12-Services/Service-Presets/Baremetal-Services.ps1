@@ -1,11 +1,5 @@
 param([ValidateSet('Apply', 'List', 'Check')][string]$Action = 'Apply')
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# Baremetal service preset: what it turns off on top of Extreme. NOT FOR BEGINNERS.
-# This PC is already in use, so every group is checked first: a service that something on this PC needs stays on, and
-# is put back when Extreme's list turned it off. What cannot be checked counts as "in use".
-# Defender, Windows Update, Wi-Fi, Bluetooth, printing, Xbox, Maps and Search keep following their own wizard pages.
-#   -List   only prints the service names (Service-Preset-Restore.ps1 uses it to undo this preset)
-#   -Check  prints what would stay on and why, changes nothing
 $ErrorActionPreference = 'SilentlyContinue'
 $base = 'HKLM:\SYSTEM\CurrentControlSet\Services'
 $bkDir = 'C:\ReimaginedOS-ServiceBackup'
@@ -27,7 +21,6 @@ $groups = [ordered]@{
 if ($Action -eq 'List') { $groups.Values | ForEach-Object { $_ }; exit 0 }
 
 function Test-Device([string]$class) {
-    # $true / $false, $null when Windows does not answer
     try { return [bool]@(Get-CimInstance -ClassName Win32_PnPEntity -Filter "ClassGuid='$class'" -ErrorAction Stop | Where-Object { $_.Present -ne $false }).Count } catch { return $null }
 }
 function Get-Profiles {
@@ -49,7 +42,6 @@ function Set-Keep([string]$group, $state, [string]$reason) {
     elseif ($null -eq $state) { $why[$group] = 'could not be checked' }
 }
 
-# Windows Hello PIN: a wrong guess locks the user out, so one hint is enough and only a clean "none" turns it off
 $pin = $null
 try {
     $pin = $false
@@ -59,7 +51,6 @@ try {
     if (-not $pin) {
         $ngc = Join-Path $env:SystemRoot 'ServiceProfiles\LocalService\AppData\Local\Microsoft\Ngc'
         if ([IO.Directory]::Exists($ngc)) { $pin = [IO.Directory]::GetFileSystemEntries($ngc).Length -gt 0 }
-        # "For improved security, only allow Windows Hello sign-in for Microsoft accounts": no password box without it
         if ((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\PasswordLess\Device').DevicePasswordLessBuildVersion -eq 2) { $pin = $true }
     }
 } catch { $pin = $null }
@@ -81,7 +72,6 @@ if ($sc -eq $false) { $sc = Test-Device '{990A2BD7-E738-46C7-B26F-1CF8FB9F1391}'
 if ($work) { $sc = $true }
 Set-Keep 'smartcard' $sc 'a smart card reader or security key is present'
 
-# mapped drives and network places are per user; a user who is not signed in cannot be read, so that counts as in use
 $drv = $null; $vpn = $null
 if ($null -ne $profiles) {
     $drv = $false
@@ -107,7 +97,6 @@ $shares = $null
 try { $shares = [bool]@(Get-CimInstance Win32_Share -ErrorAction Stop | Where-Object { $_.Type -eq 0 -and $_.Name -notmatch '\$$' }).Count } catch {}
 Set-Keep 'shares' $shares 'this PC shares a folder'
 
-# IP Helper also carries Teredo (Xbox party chat) and the port forwarding of WSL
 $ip = $vpn
 if ($ip -eq $false) {
     $xbl = (Get-ItemProperty "$base\XblAuthManager" -Name Start).Start
@@ -121,7 +110,7 @@ if ((Get-ItemProperty "$base\Spooler" -Name Start).Start -eq 4) { $net = $false 
 if ($drv) { $net = $true }
 Set-Keep 'discovery' $net 'a network printer or network drives are in use'
 
-$radio = Test-Device '{E0CBF06C-CD8B-4647-BB8A-263B43F0F974}'   # Bluetooth
+$radio = Test-Device '{E0CBF06C-CD8B-4647-BB8A-263B43F0F974}'
 if ($radio -eq $false) { try { $radio = [bool]@(Get-CimInstance -Namespace root\StandardCimv2 -ClassName MSFT_NetAdapter -ErrorAction Stop | Where-Object { $_.NdisPhysicalMedium -in 1, 8, 9, 10 }).Count } catch { $radio = $null } }
 Set-Keep 'radio' $radio 'this PC has Wi-Fi or Bluetooth'
 Set-Keep 'sensors' (Test-Device '{5175D334-C371-4806-B3BA-71FD53C9258D}') 'this PC has light or rotation sensors'
@@ -135,7 +124,6 @@ if ($Action -eq 'Check') {
 }
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { Write-Output 'Run as administrator - nothing was changed.'; exit 1 }
 
-# start types to go back to: Windows' own from the first playbook run, else what this PC had before this preset ran
 function Read-Starts([string]$file) {
     $map = @{}; $cur = ''
     foreach ($l in @(Get-Content -LiteralPath $file)) {
@@ -174,7 +162,6 @@ foreach ($g in $groups.Keys) {
         }
         if ($now -eq $want) { continue }
         Set-ItemProperty -LiteralPath $k -Name Start -Value $want -Type DWord -Force
-        # protected keys such as DPS can only be changed through the service manager
         if ((Get-ItemProperty -LiteralPath $k -Name Start).Start -ne $want) { & sc.exe config $n start= (@('boot', 'system', 'auto', 'demand', 'disabled')[$want]) 2>&1 | Out-Null }
         if ((Get-ItemProperty -LiteralPath $k -Name Start).Start -ne $want) { $failed += $n } elseif ($want -eq 4) { $off++ }
     }

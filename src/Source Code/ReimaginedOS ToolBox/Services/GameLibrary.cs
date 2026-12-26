@@ -1,5 +1,4 @@
 // ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
-// Finds installed games from what the launchers write on this PC. Reads files and the registry, changes nothing, goes nowhere online.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,7 +9,6 @@ using Microsoft.Win32;
 
 namespace ReimaginedOS.ToolBox.Services;
 
-/// <summary>Target is a launcher address (steam://...) or a program; Arguments only go with a program.</summary>
 public sealed record Game(string Id, string Name, string Store, string Folder, string Target, string Arguments = "", string? Cover = null, string? IconFile = null);
 
 public static partial class GameLibrary
@@ -133,7 +131,6 @@ public static partial class GameLibrary
 
     private static IEnumerable<Game> Roblox()
     {
-        // the address handler always names the current version, old version folders stay on the disk
         using var k = Registry.CurrentUser.OpenSubKey(@"Software\Classes\roblox-player\shell\open\command");
         var m = Regex.Match(k?.GetValue("") as string ?? "", "^\"([^\"]+RobloxPlayerBeta[.]exe)\"", RegexOptions.IgnoreCase);
         if (m.Success && File.Exists(m.Groups[1].Value)) yield return new Game("roblox", "Roblox", "Roblox", Path.GetDirectoryName(m.Groups[1].Value)!, m.Groups[1].Value, IconFile: m.Groups[1].Value);
@@ -141,8 +138,6 @@ public static partial class GameLibrary
 
     private static IEnumerable<Game> Added() => GameStore.Current.Added.Where(a => File.Exists(a.Exe))
         .Select(a => new Game("added:" + a.Exe, a.Name, "Added by you", Path.GetDirectoryName(a.Exe)!, a.Exe, IconFile: a.Exe));
-
-    // ---- the programs of a game, by file name. A session looks for these names in the process list.
 
     [GeneratedRegex(@"crash|redist|setup|unins|install|dxweb|dotnet|easyanticheat|battleye|beservice|eaanticheat|cleanup|report|updater|helper|benchmark|cefprocess|subprocess|touchup|prereq", RegexOptions.IgnoreCase)]
     private static partial Regex HelperRx();
@@ -160,7 +155,6 @@ public static partial class GameLibrary
     {
         if (g.Id.StartsWith("added:")) return new(StringComparer.OrdinalIgnoreCase) { Path.GetFileName(g.Target) };
         var names = Programs(g.Folder).Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        // A launcher can stay open after the game: it only counts when there is nothing else
         var games = names.Where(n => !n.Contains("launcher", StringComparison.OrdinalIgnoreCase)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return games.Count > 0 ? games : names;
     }

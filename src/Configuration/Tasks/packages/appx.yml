@@ -644,7 +644,6 @@ actions:
     type: family
     errorAction: Ignore
     option: bare-apps
-  # AME's own removal can miss newer Snipping Tool builds (seen on 26300): the same fallback as Calculator and Notepad
   - !powerShell:
     command: '& .\Scripts\force-remove-appx.ps1 -FamiliesRaw ''Microsoft.ScreenSketch'''
     runas: System

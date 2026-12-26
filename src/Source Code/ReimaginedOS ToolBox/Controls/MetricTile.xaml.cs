@@ -11,7 +11,6 @@ using Windows.Foundation;
 
 namespace ReimaginedOS.ToolBox.Controls;
 
-/// <summary>A figure with the last minute and a half as a graph.</summary>
 public sealed partial class MetricTile : UserControl
 {
     private List<double?> _values = new();

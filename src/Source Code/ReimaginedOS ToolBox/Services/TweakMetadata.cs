@@ -161,7 +161,6 @@ public static class TweakMetadata
         ["ReimaginedOS-Snip"] = new("A small screenshot tool. Installed next to Snipping Tool; Win+Shift+S stays with Windows. Open source.", Tags: new[] { "apps" }),
     };
 
-    /// <summary>Cards for something only Windows 11 has. Windows 10 would show a switch that does nothing.</summary>
     private static readonly HashSet<string> Windows11 = new(StringComparer.OrdinalIgnoreCase)
     {
         "Centered-Taskbar", "Chat-Button", "Copilot-Button", "Taskbar-End-Task", "Widgets-Button", "Small-Taskbar-Buttons", "Classic-Context-Menu", "Snap-Layouts", "Windows-AI", "Windowed-Games", "SearchHost-Restore",

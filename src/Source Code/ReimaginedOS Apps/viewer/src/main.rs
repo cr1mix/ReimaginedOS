@@ -1,7 +1,4 @@
 // ReimaginedOS Image Viewer. Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-// Opens a picture, browses the other pictures of its folder (arrows / wheel-free: the wheel zooms), zoom and pan,
-// rotate (view only), file info, delete to the Recycle Bin, copy, set as desktop background. Decoding runs on a
-// worker thread; big photos also get a downscaled copy that is shown while zoomed out.
 #![windows_subsystem = "windows"]
 
 mod decode;
@@ -19,7 +16,7 @@ slint::include_modules!();
 
 struct Pic {
     path: PathBuf,
-    frames: Vec<(Buf, u32)>, // rotated as shown
+    frames: Vec<(Buf, u32)>,
     small: Option<Buf>,
     w: u32,
     h: u32,
@@ -45,7 +42,6 @@ fn main() {
     let app: Shared = Rc::new(RefCell::new(App { files: vec![], idx: 0, pic: None, gen: 0, anim: slint::Timer::default(), snack_gen: 0 }));
     wire(&ui, &app);
 
-    // the picture from the command line; an unquoted path with spaces counts as one name
     let words: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).filter(|a| !a.is_empty() && !a.starts_with('/')).collect();
     let joined = words.join(" ");
     let first = if words.len() > 1 && Path::new(&joined).is_file() { Some(PathBuf::from(joined)) } else { words.into_iter().next().map(PathBuf::from) };
@@ -53,14 +49,12 @@ fn main() {
         open_path(&ui, &app, p);
     }
 
-    ros_common::fit_to_screen(ui.window(), 1100.0, 740.0); // default window size
+    ros_common::fit_to_screen(ui.window(), 1100.0, 740.0);
     ui.show().expect("show");
     ros_common::style_window(ui.window());
     ui.invoke_focus_canvas();
     slint::run_event_loop().expect("event loop");
 }
-
-// ---- folder ----------------------------------------------------------------------------------------------------------
 
 fn folder_files(p: &Path) -> Vec<PathBuf> {
     let Some(dir) = p.parent() else { return vec![p.to_path_buf()] };
@@ -107,8 +101,6 @@ fn go(ui: &ViewerWindow, app: &Shared, to: isize) {
     load_current(ui, app);
 }
 
-// ---- loading -------------------------------------------------------------------------------------------------------
-
 fn load_current(ui: &ViewerWindow, app: &Shared) {
     let (path, gen, pos, n) = {
         let mut a = app.borrow_mut();
@@ -125,7 +117,6 @@ fn load_current(ui: &ViewerWindow, app: &Shared) {
     ui.set_loading(true);
     ui.set_error(SharedString::new());
 
-    // the result comes back through the event loop; the UI thread finds the App again in APP (Rc is not Send)
     let w = ui.as_weak();
     std::thread::spawn(move || {
         let r = decode::load(&path);
@@ -146,7 +137,7 @@ thread_local! {
 
 fn finish_load(ui: &ViewerWindow, app: &Shared, gen: u64, path: PathBuf, r: Result<decode::Decoded, String>) {
     if app.borrow().gen != gen {
-        return; // the user moved on meanwhile
+        return;
     }
     ui.set_loading(false);
     match r {
@@ -166,7 +157,6 @@ fn finish_load(ui: &ViewerWindow, app: &Shared, gen: u64, path: PathBuf, r: Resu
     }
 }
 
-/// Pushes the current picture (full or downscaled copy) and its info to the window.
 fn show_pic(ui: &ViewerWindow, app: &Shared) {
     let mut a = app.borrow_mut();
     let Some(p) = a.pic.as_mut() else { return };
@@ -258,8 +248,6 @@ fn snack(ui: &ViewerWindow, app: &Shared, msg: &str) {
 fn current_path(app: &Shared) -> Option<PathBuf> {
     app.borrow().pic.as_ref().map(|p| p.path.clone())
 }
-
-// ---- wiring --------------------------------------------------------------------------------------------------------
 
 fn wire(ui: &ViewerWindow, app: &Shared) {
     APP.with(|c| *c.borrow_mut() = Some(app.clone()));

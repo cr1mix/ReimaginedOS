@@ -1,6 +1,4 @@
 // ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
-// Live readings without a driver: Windows performance counters, the graphics kernel and one process list per second.
-// The process list comes from a single system call, so no other program (a game least of all) is ever opened for it.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,7 +26,6 @@ public static class LiveStats
     private static int? _ping;
     private static bool _pingLost, _pinging;
 
-    /// <summary>Raised on a background thread.</summary>
     public static event Action<LiveSample>? Updated;
 
     public static LiveSample? Last { get { lock (_lock) return _history.Count == 0 ? null : _history[^1]; } }
@@ -39,7 +36,6 @@ public static class LiveStats
         lock (_lock)
         {
             if (ping) _pingUsers++;
-            // going from page to page keeps the graph; after a longer pause it starts again
             if (_users == 0 && _history.Count > 0 && DateTime.Now - _history[^1].At > TimeSpan.FromSeconds(5)) _history.Clear();
             if (++_users == 1) _timer = new Timer(_ => Tick(), null, 0, 1000);
         }
@@ -97,8 +93,6 @@ public static class LiveStats
         finally { _pinging = false; }
     }
 
-    // ---- network: the adapter that has the gateway, so virtual adapters are not counted twice
-
     private static NetworkInterface? _nic;
     private static DateTime _nicAt;
     private static (long Down, long Up, DateTime At)? _net;
@@ -127,8 +121,6 @@ public static class LiveStats
         }
         catch { _nic = null; return (null, null); }
     }
-
-    // ---- performance counters
 
     [StructLayout(LayoutKind.Explicit, Size = 16)]
     private struct PdhValue { [FieldOffset(0)] public uint Status; [FieldOffset(8)] public double Value; }
@@ -186,7 +178,6 @@ public static class LiveStats
         return list;
     }
 
-    /// <summary>Load of the busiest engine, the figure Task Manager shows. An instance is named pid_1_luid_.._phys_0_eng_0_engtype_3D.</summary>
     private static double? Gpu()
     {
         var all = ReadArray(_cGpu);
@@ -205,8 +196,6 @@ public static class LiveStats
         var all = ReadArray(_cGpuMem);
         return all.Count == 0 ? null : (ulong)Math.Max(0, all.Max(x => x.Value));
     }
-
-    // ---- graphics temperature, from the same kernel call Task Manager uses
 
     [StructLayout(LayoutKind.Sequential)] private struct EnumAdapters { public uint Count; public IntPtr Adapters; }
     [StructLayout(LayoutKind.Sequential)] private struct AdapterInfo { public uint Handle, LuidLow; public int LuidHigh; public uint Sources; public int Precise; }
@@ -235,7 +224,7 @@ public static class LiveStats
                 finally { Marshal.FreeHGlobal(e.Adapters); }
             }
             uint best = 0;
-            const int size = 64;   // D3DKMT_ADAPTER_PERFDATA, temperature in tenths of a degree at byte 56
+            const int size = 64;
             var buf = Marshal.AllocHGlobal(size);
             try
             {
@@ -251,8 +240,6 @@ public static class LiveStats
         }
         catch { return null; }
     }
-
-    // ---- processes
 
     [DllImport("ntdll.dll")] private static extern uint NtQuerySystemInformation(int cls, IntPtr buffer, int size, out int needed);
 

@@ -1,6 +1,4 @@
 // ReimaginedOS Task Manager - system data. Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-// One NtQuerySystemInformation(SystemProcessInformation) call per refresh gives every process with CPU times, memory,
-// threads, handles and I/O counters (what Windows' Task Manager uses too); no WMI, no per-process polling.
 use std::collections::HashMap;
 use std::ffi::c_void;
 
@@ -22,7 +20,6 @@ struct UnicodeString {
     buf: *const u16,
 }
 
-/// SYSTEM_PROCESS_INFORMATION (x64 layout, documented fields + the ones behind winternl's Reserved arrays).
 #[repr(C)]
 struct Spi {
     next: u32,
@@ -62,7 +59,7 @@ struct Spi {
 }
 
 #[derive(Clone)]
-#[allow(dead_code)] // ppid / session: for the process tree and per-user grouping
+#[allow(dead_code)]
 pub struct Proc {
     pub pid: u32,
     pub ppid: u32,
@@ -70,13 +67,12 @@ pub struct Proc {
     pub session: u32,
     pub threads: u32,
     pub handles: u32,
-    pub mem: u64,       // private working set (what Windows' Task Manager shows as "Memory")
-    pub cpu_time: i64,  // 100 ns
-    pub io_bytes: i64,  // read + write
+    pub mem: u64,
+    pub cpu_time: i64,
+    pub io_bytes: i64,
     pub create_time: i64,
-    // filled from deltas
-    pub cpu: f32,       // percent of the whole machine
-    pub disk: f64,      // bytes/s
+    pub cpu: f32,
+    pub disk: f64,
 }
 
 pub fn processes() -> Vec<Proc> {
@@ -137,7 +133,6 @@ fn ft(f: FILETIME) -> u64 {
     (f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64
 }
 
-/// (idle, kernel+user) system times, 100 ns.
 pub fn system_times() -> (u64, u64) {
     let (mut i, mut k, mut u) = (FILETIME::default(), FILETIME::default(), FILETIME::default());
     unsafe {
@@ -161,7 +156,6 @@ pub fn memory() -> MemInfo {
     MemInfo { total: m.ullTotalPhys, avail: m.ullAvailPhys, commit_total: m.ullTotalPageFile - m.ullAvailPageFile, commit_limit: m.ullTotalPageFile }
 }
 
-/// Bytes received / sent on all physical network adapters since boot.
 pub fn network_bytes() -> (u64, u64) {
     let mut t: *mut MIB_IF_TABLE2 = std::ptr::null_mut();
     if unsafe { GetIfTable2(&mut t) }.is_err() || t.is_null() {
@@ -172,7 +166,6 @@ pub fn network_bytes() -> (u64, u64) {
         let n = (*t).NumEntries as usize;
         let rows = std::slice::from_raw_parts((*t).Table.as_ptr(), n);
         for r in rows {
-            // hardware interfaces only (skips loopback, filters, virtual miniport duplicates)
             if r.InterfaceAndOperStatusFlags._bitfield & 1 != 0 {
                 rx += r.InOctets;
                 tx += r.OutOctets;
@@ -208,7 +201,6 @@ pub fn kill(pid: u32) -> bool {
     }
 }
 
-/// PIDs that own a visible, unowned, titled top-level window ("Apps" in Task Manager).
 pub fn window_pids() -> HashMap<u32, ()> {
     unsafe extern "system" fn cb(h: HWND, l: LPARAM) -> BOOL {
         let map = &mut *(l.0 as *mut HashMap<u32, ()>);

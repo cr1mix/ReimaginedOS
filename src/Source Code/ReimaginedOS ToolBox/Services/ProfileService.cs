@@ -16,10 +16,8 @@ public sealed class Profile
     public DateTime Created { get; set; } = DateTime.Now;
     public Dictionary<string, bool> Toggles { get; set; } = new();
     public bool BuiltIn { get; set; }
-    /// <summary>Buttons the profile runs after its toggles, as "card id|button". Built-in profiles only.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public string[] Runs { get; set; } = Array.Empty<string>();
     public string? FilePath { get; set; }
-    /// <summary>Shorter text for the list; the full description shows next to it.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public string Brief { get; set; } = "";
     public string Subtitle => BuiltIn ? (Brief.Length > 0 ? Brief : Description) : $"{Toggles.Count} toggles, saved {Created:yyyy-MM-dd HH:mm}";
     public override string ToString() => $"{Name}. {Subtitle}";
@@ -86,7 +84,6 @@ public static class ProfileService
         };
     }
 
-    // On and Off are the sides of the cards: Game DVR "on" means background recording is off
     private static readonly (string Id, bool On)[] Competitive =
     {
         ("1-CPU/Background-Apps", false), ("1-CPU/NVMe-Performance", true), ("1-CPU/Power-Throttling", true), ("1-CPU/Timer-Resolution", true),
@@ -100,7 +97,6 @@ public static class ProfileService
     private struct PowerStatus { public byte AcLine, BatteryFlag, BatteryPercent, SystemFlag; public int LifeTime, FullLifeTime; }
     [System.Runtime.InteropServices.DllImport("kernel32.dll")] private static extern bool GetSystemPowerStatus(out PowerStatus s);
 
-    // 128 = no battery, 255 = unknown
     private static bool OnBatteryPc { get; } = GetSystemPowerStatus(out var s) && s.BatteryFlag != 255 && (s.BatteryFlag & 128) == 0;
 
     public static List<Profile> Saved()

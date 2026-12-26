@@ -1,6 +1,4 @@
 // ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
-// Frames per second of the game that is being played, the way PresentMon counts them: Windows itself reports every frame a
-// program hands over (event tracing). Nothing is loaded into the game, drawn over it, or opened. Needs administrator rights.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,19 +7,17 @@ using System.Threading;
 
 namespace ReimaginedOS.ToolBox.Services;
 
-/// <summary>Average, and the "1% low": the average of the slowest 1% of the frames.</summary>
 public sealed record FpsResult(int Average, int Low, List<int> Graph);
 
 public sealed unsafe class FpsCounter
 {
     private const string SessionName = "ReimaginedOS ToolBox FPS";
-    private const double BinMs = 0.05, LongestMs = 1000;   // a gap of a second or more is a loading screen, not a frame
+    private const double BinMs = 0.05, LongestMs = 1000;
 
-    private static readonly Guid Dxgi = new("ca11c036-0102-4a2d-a6ad-f03cfed5d3c9");      // DirectX 10 to 12
+    private static readonly Guid Dxgi = new("ca11c036-0102-4a2d-a6ad-f03cfed5d3c9");
     private static readonly Guid D3D9 = new("783aca0a-790e-4d7f-8451-aa850511c6b9");
-    private static readonly Guid Kernel = new("802ec45a-1e99-4b83-9920-87c98277ba9d");    // everything, also Vulkan and OpenGL
+    private static readonly Guid Kernel = new("802ec45a-1e99-4b83-9920-87c98277ba9d");
 
-    // one instance at a time; the callback from Windows is static
     private static FpsCounter? _live;
 
     private sealed class Stream { public long Last; public readonly List<float> Pending = new(); }
@@ -37,7 +33,6 @@ public sealed unsafe class FpsCounter
     private Timer? _timer;
     private Thread? _reader;
 
-    /// <summary>Frames in the last second, null while the game is in the background or draws nothing.</summary>
     public int? Now { get; private set; }
 
     public void Watch(HashSet<int> pids) => _pids = pids;
@@ -63,7 +58,6 @@ public sealed unsafe class FpsCounter
         }
         finally { Marshal.FreeHGlobal(p); }
 
-        // only the "frame handed over" events, so this costs next to nothing
         bool any = Enable(Dxgi, 0x2, 42, 55) | Enable(D3D9, 0x2, 1) | Enable(Kernel, 0x8000000, 184);
         if (!any) { LogService.Info("The FPS counter is not available on this Windows"); return false; }
 
@@ -73,7 +67,7 @@ public sealed unsafe class FpsCounter
         try
         {
             *(IntPtr*)(f + 8) = name;
-            *(uint*)(f + 28) = 0x100 | 0x10000000;   // real time, event records
+            *(uint*)(f + 28) = 0x100 | 0x10000000;
             *(delegate* unmanaged<byte*, void>*)(f + 424) = &OnEvent;
             _trace = OpenTraceW(f);
         }
@@ -89,7 +83,6 @@ public sealed unsafe class FpsCounter
 
     private bool Enable(Guid provider, ulong keyword, params ushort[] ids)
     {
-        // EVENT_FILTER_EVENT_ID: keep these events, drop the rest
         byte* ev = stackalloc byte[4 + ids.Length * 2];
         ev[0] = 1; ev[1] = 0;
         *(ushort*)(ev + 2) = (ushort)ids.Length;
@@ -109,7 +102,6 @@ public sealed unsafe class FpsCounter
     [UnmanagedCallersOnly]
     private static void OnEvent(byte* e)
     {
-        // must never throw: Windows calls it
         try { _live?.Add(e); } catch { }
     }
 
@@ -127,7 +119,7 @@ public sealed unsafe class FpsCounter
         long chain = 0;
         if (!kernel && length >= 12)
         {
-            if ((*(uint*)(data + 8) & 1) != 0) return;   // DXGI_PRESENT_TEST: only asks whether the window is visible
+            if ((*(uint*)(data + 8) & 1) != 0) return;
             chain = *(long*)data;
         }
         lock (_lock)
@@ -148,12 +140,10 @@ public sealed unsafe class FpsCounter
 
     private void EverySecond()
     {
-        // in the background games slow down on purpose; that says nothing about the PC
         GetWindowThreadProcessId(GetForegroundWindow(), out int front);
         bool playing = _pids.Contains(front);
         lock (_lock)
         {
-            // one frame can show up twice (DirectX and the kernel), and a game can have a second swap chain for its overlay
             var best = _streams.Where(s => !s.Key.Kernel).OrderByDescending(s => s.Value.Pending.Count).FirstOrDefault();
             if (best.Value == null || best.Value.Pending.Count < 5) best = _streams.Where(s => s.Key.Kernel).OrderByDescending(s => s.Value.Pending.Count).FirstOrDefault();
             var frames = best.Value?.Pending;
@@ -171,7 +161,6 @@ public sealed unsafe class FpsCounter
         }
     }
 
-    /// <summary>Null when there was too little to say anything honest.</summary>
     public FpsResult? Result()
     {
         lock (_lock)
@@ -211,7 +200,6 @@ public sealed unsafe class FpsCounter
         Interlocked.CompareExchange(ref _live, null, this);
     }
 
-    /// <summary>A trace outlives the program that started it, so a crash would leave it on until the next restart.</summary>
     public static void StopLeftover()
     {
         if (!Elevation.IsAdmin) return;
@@ -222,15 +210,15 @@ public sealed unsafe class FpsCounter
 
     private static IntPtr Properties()
     {
-        const int size = 120 + 2 * 260;   // EVENT_TRACE_PROPERTIES and room for the name
+        const int size = 120 + 2 * 260;
         var p = Marshal.AllocHGlobal(size);
         new Span<byte>((void*)p, size).Clear();
         Marshal.WriteInt32(p, 0, size);
-        Marshal.WriteInt32(p, 40, 1);            // the precise clock
-        Marshal.WriteInt32(p, 44, 0x20000);      // WNODE_FLAG_TRACED_GUID
-        Marshal.WriteInt32(p, 48, 64);           // KB per buffer
-        Marshal.WriteInt32(p, 64, 0x100);        // real time, no file
-        Marshal.WriteInt32(p, 68, 1);            // hand the events over every second
+        Marshal.WriteInt32(p, 40, 1);
+        Marshal.WriteInt32(p, 44, 0x20000);
+        Marshal.WriteInt32(p, 48, 64);
+        Marshal.WriteInt32(p, 64, 0x100);
+        Marshal.WriteInt32(p, 68, 1);
         Marshal.WriteInt32(p, 116, 120);
         return p;
     }

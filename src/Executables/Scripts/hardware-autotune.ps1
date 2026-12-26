@@ -69,7 +69,6 @@ if ($chassis -ne 'laptop') { $chassis = 'desktop' }
 $x3dDual = $cpuNow -match '\b(7900|7950|9900|9950)X3D'
 Note ("detected: {0} ({1}, {2} threads), {3}, profile {4}" -f $cpuNow, $vendor, $threads, $chassis, [string]$machine.profile)
 
-# reads hidden settings too; $null = cannot be read, and then it is not written either
 function Get-PowerIndex([string]$guid) { return (Get-RosPower $scheme $guid) }
 $scheme = Get-RosActiveScheme
 
@@ -194,7 +193,6 @@ if (-not $UndervoltOnly -and -not $DryRun) {
     $idleBefore = Get-IdleTemp 10
     $clockBefore = Measure-RosClock
     $before = Invoke-Stress 45 2500
-    # The power plan step measured the clock before anything was tuned. Turbo there but not here = an earlier step lost it.
     $ref = $null
     try {
         $cc = Get-Content -LiteralPath (Join-Path $dir 'clock-check.json') -Raw -ErrorAction Stop | ConvertFrom-Json

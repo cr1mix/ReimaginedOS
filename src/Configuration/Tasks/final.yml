@@ -159,7 +159,6 @@ actions:
       foreach ($d in @((Join-Path $env:SystemDrive 'ReimaginedOS'), (Join-Path $env:SystemDrive 'ReimaginedOS-ServiceBackup'))) {
         if (Test-Path -LiteralPath $d) {
           & icacls.exe $d /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /C /Q 2>&1 | Out-Null
-          # everything below inherits; with /T the command above left every file without any permission (0.2.0)
           & icacls.exe (Join-Path $d '*') /reset /T /C /Q 2>&1 | Out-Null
           Write-Output ('locked: ' + $d)
         }

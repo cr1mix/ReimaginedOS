@@ -5,7 +5,6 @@ $ErrorActionPreference = 'SilentlyContinue'
 $dir = "$env:ProgramData\ReimaginedOS"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 
-
 $subP = '54533251-82be-4824-96c1-47b60b740d00'
 $atBackup = Join-Path $dir 'autotune-backup.json'
 if (Test-Path -LiteralPath $atBackup) {
@@ -25,7 +24,6 @@ if ($AutotuneOnly) {
     Write-Output 'Hardware auto-tune undone: saved power values restored, undervolt task removed - REBOOT to clear an active undervolt'
     exit 0
 }
-# the plan from before ReimaginedOS (or Balanced) with the Windows defaults for this CPU, and Intel Dynamic Tuning back on
 $rp = Join-Path $PSScriptRoot 'repair-power-plan.ps1'
 if (Test-Path -LiteralPath $rp) { & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $rp -Force }
 Remove-Item -LiteralPath (Join-Path $dir 'hardware.json') -Force -ErrorAction SilentlyContinue

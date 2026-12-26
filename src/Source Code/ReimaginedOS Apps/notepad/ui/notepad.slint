@@ -7,7 +7,6 @@ export struct TabData { title: string, modified: bool }
 export component NotepadWindow inherits Window {
     title: (root.tabs.length > 0 ? root.tabs[root.current].title : "") + " - Notepad";
     icon: @image-url("../app.svg");
-    // initial size: set from Rust (ros_common::fit_to_screen) - a preferred size here makes Slint resize the window back
     min-width: 420px;
     min-height: 300px;
     background: M3.surface;
@@ -29,7 +28,7 @@ export component NotepadWindow inherits Window {
     in-out property <string> find-text;
     in-out property <string> replace-text;
     in-out property <bool> match-case;
-    in-out property <string> dialog;        // "", "unsaved", "goto", "about"
+    in-out property <string> dialog;
     in property <string> dialog-file;
     in-out property <string> goto-text;
     in-out property <string> snackbar;
@@ -44,12 +43,12 @@ export component NotepadWindow inherits Window {
     callback select-tab(int);
     callback edited();
     callback cursor-moved(int);
-    callback find(bool);                 // backwards?
+    callback find(bool);
     callback replace-one();
     callback replace-all();
     callback goto-line(string);
-    callback dialog-result(string);      // "save", "discard", "cancel"
-    callback zoom-by(int);               // +1 / -1 / 0 = reset
+    callback dialog-result(string);
+    callback zoom-by(int);
     callback new-window();
     callback wrap-changed(bool);
 
@@ -62,7 +61,6 @@ export component NotepadWindow inherits Window {
 
     changed cursor => { root.cursor-moved(self.cursor); }
 
-    // keyboard shortcuts (the editor forwards keys it doesn't use; the FocusScope gets them otherwise)
     function shortcut(e: KeyEvent) -> EventResult {
         if (e.modifiers.control) {
             if (e.text == "n" && e.modifiers.shift) { root.new-window(); return accept; }
@@ -94,7 +92,6 @@ export component NotepadWindow inherits Window {
         key-pressed(e) => { return root.shortcut(e); }
 
         VerticalLayout {
-            // ---- top bar: tabs + actions ----
             Rectangle {
                 height: 52px;
                 HorizontalLayout {
@@ -140,7 +137,6 @@ export component NotepadWindow inherits Window {
                 }
             }
 
-            // ---- find / replace bar ----
             Rectangle {
                 visible: root.find-visible;
                 height: !root.find-visible ? 0px : root.replace-visible ? 108px : 60px;
@@ -192,7 +188,6 @@ export component NotepadWindow inherits Window {
                 }
             }
 
-            // ---- the page ----
             Rectangle {
                 vertical-stretch: 1;
                 HorizontalLayout {
@@ -215,7 +210,7 @@ export component NotepadWindow inherits Window {
                                 height: sa.viewport-height - 32px;
                                 single-line: false;
                                 wrap: root.wrap ? TextWrap.word-wrap : TextWrap.no-wrap;
-                                font-family: "Consolas";   // one family name (Slint has no fallback list); in every Windows
+                                font-family: "Consolas";
                                 font-size: root.font-size * root.zoom / 100;
                                 color: M3.on-surface;
                                 selection-background-color: M3.primary.with-alpha(0.32);
@@ -225,7 +220,6 @@ export component NotepadWindow inherits Window {
                                 edited => { root.edited(); }
                                 key-pressed(e) => { return root.shortcut(e); }
                                 cursor-position-changed(p) => {
-                                    // keep the cursor in view (line height ~ 1.6 x font size)
                                     if (self.x + p.x + sa.viewport-x < 0px) {
                                         sa.viewport-x = min(0px, -(self.x + p.x) + 20px);
                                     } else if (self.x + p.x + sa.viewport-x > sa.visible-width - 20px) {
@@ -243,7 +237,6 @@ export component NotepadWindow inherits Window {
                 }
             }
 
-            // ---- status bar ----
             Rectangle {
                 height: 32px;
                 HorizontalLayout {
@@ -260,7 +253,6 @@ export component NotepadWindow inherits Window {
         }
     }
 
-    // ---- overflow menu ----
     menu := PopupWindow {
         x: root.width - 268px;
         y: 48px;
@@ -282,7 +274,6 @@ export component NotepadWindow inherits Window {
         }
     }
 
-    // ---- dialogs ----
     if root.dialog == "unsaved": Dialog {
         width: root.width;
         height: root.height;

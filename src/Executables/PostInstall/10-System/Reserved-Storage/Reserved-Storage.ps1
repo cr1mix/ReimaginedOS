@@ -1,12 +1,10 @@
 param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
 $ErrorActionPreference = 'SilentlyContinue'
-# Disabled is 0, so compare the text and never the bare value
 function Get-ReserveState { try { [string](Get-WindowsReservedStorageState -ErrorAction Stop).ReservedStorageState } catch { '' } }
 if ($Mode -eq 'Status') {
     $s = Get-ReserveState; 'DET|sys_reserved|' + $(if($s -eq 'Disabled'){'on'}else{'off'})
     exit 0
 }
-# Windows refuses while an update uses the reserved storage: say so instead of reporting success
 $want = $(if ($Mode -eq 'On') { 'Disabled' } else { 'Enabled' })
 $o = (DISM.exe /Online /English /Set-ReservedStorageState /State:$want 2>&1 | Out-String)
 $now = Get-ReserveState

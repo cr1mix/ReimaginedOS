@@ -1,5 +1,4 @@
 // ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
-// Cleanup: measures and deletes leftover files. Links to other folders are never followed.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -21,7 +20,6 @@ public sealed class CleanItem : Observable
     public bool Recommended { get; init; } = true;
     public long Bytes { get; set; }
     public int Files { get; set; }
-    /// <summary>The largest folders, so nobody deletes their own work by accident.</summary>
     public string Biggest { get; set; } = "";
     public string? Folder => Key == "bin" ? "shell:RecycleBinFolder" : Array.Find(Paths, Directory.Exists);
 }
@@ -44,7 +42,6 @@ public static class CleanupService
             { Path.Combine(Local, @"NVIDIA\DXCache"), Path.Combine(Local, @"NVIDIA\GLCache"), Path.Combine(Local, @"AMD\DxCache"), Path.Combine(Local, @"AMD\DxcCache"), Path.Combine(Local, @"AMD\GLCache"), Path.Combine(Local, @"Intel\ShaderCache"), Path.Combine(Local, "D3DSCache") } },
     };
 
-    // the playbook, AME and a running ToolBox keep files in the temporary folder
     private static bool Skip(string top) => top.StartsWith("AME", StringComparison.OrdinalIgnoreCase) || top.StartsWith("ReimaginedOS", StringComparison.OrdinalIgnoreCase);
 
     private static IEnumerable<FileInfo> FilesOf(CleanItem c)
@@ -93,7 +90,6 @@ public static class CleanupService
         }
     });
 
-    /// <summary>Returns the bytes that are really gone. Files in use stay.</summary>
     public static Task<long> CleanAsync(IEnumerable<CleanItem> items) => Task.Run(() =>
     {
         long freed = 0;

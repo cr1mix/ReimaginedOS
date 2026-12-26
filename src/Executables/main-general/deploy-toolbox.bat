@@ -33,7 +33,6 @@ mkdir "%DEST%" >nul 2>&1
 
 if exist "%SRC%\reimaginedos_toolbox.exe" (
     echo [%date% %time%] src exe FOUND >> "%LOG%" 2>nul
-    rem mirror: files of an older ToolBox build are removed (settings and profiles are not stored here)
     robocopy "%SRC%" "%DEST%" /MIR /R:3 /W:2 /NP /NFL /NDL >> "%LOG%" 2>nul
     if errorlevel 8 xcopy "%SRC%\*" "%DEST%\" /E /I /Y /H /C /R >> "%LOG%" 2>nul
     goto :check

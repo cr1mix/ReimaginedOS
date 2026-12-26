@@ -1,11 +1,8 @@
 ﻿// ReimaginedOS Material 3 kit (dark scheme, ReimaginedOS red seed). Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-// Shared by every Rust app and the shell. Follows the Material 3 specs (color roles, type scale, shape, state layers);
-// the font is Segoe UI Variable (built into Windows: nothing to ship or load).
 import { Icons } from "icons.slint";
 export { Icons }
 
 export global M3 {
-    // ---- color roles (dark) ----
     out property <color> primary: #FFB4AB;
     out property <color> on-primary: #690005;
     out property <color> primary-container: #93000A;
@@ -33,10 +30,8 @@ export global M3 {
     out property <color> inverse-surface: #F1DFDC;
     out property <color> inverse-on-surface: #392E2C;
     out property <color> scrim: #000000;
-    // the ReimaginedOS brand red (logo, wordmark), for accents outside the M3 roles
     out property <color> brand: #E5484D;
 
-    // ---- type scale (px = Windows logical pixels) ----
     out property <string> font: "Segoe UI Variable Text";
     out property <string> font-display: "Segoe UI Variable Display";
     out property <length> headline-small: 24px;
@@ -50,19 +45,16 @@ export global M3 {
     out property <length> label-medium: 12px;
     out property <length> label-small: 11px;
 
-    // ---- shape ----
     out property <length> shape-xs: 4px;
     out property <length> shape-sm: 8px;
     out property <length> shape-md: 12px;
     out property <length> shape-lg: 16px;
     out property <length> shape-xl: 28px;
 
-    // ---- motion (M3 "standard" short durations) ----
     out property <duration> short: 100ms;
     out property <duration> medium: 200ms;
 }
 
-// Hover / pressed overlay of the content color (M3 state layers: 8 % hover, 10 % pressed).
 export component StateLayer inherits Rectangle {
     in property <color> tint: M3.on-surface;
     in property <bool> hovered;
@@ -120,7 +112,7 @@ export component IconButton inherits Rectangle {
     in property <image> icon;
     in property <string> tooltip;
     in property <bool> enabled: true;
-    in property <bool> selected: false;     // toggle buttons (M3: selected = primary)
+    in property <bool> selected: false;
     in property <IconButtonKind> kind: IconButtonKind.standard;
     in property <length> icon-size: 20px;
     callback clicked;
@@ -141,7 +133,6 @@ export component IconButton inherits Rectangle {
     Icon { source: root.icon; size: root.icon-size; colorize: root.fg; }
     ta := TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
     if ta.has-hover && root.tooltip != "": tip := Rectangle {
-        // M3 plain tooltip: inverse surface, below the button
         y: root.height + 4px;
         x: (root.width - self.width) / 2;
         width: tt.preferred-width + 16px;
@@ -152,7 +143,6 @@ export component IconButton inherits Rectangle {
     }
 }
 
-// Outlined single-line text field (M3), used for find / replace / go to line.
 export component TextField inherits Rectangle {
     in property <string> placeholder;
     in-out property <string> text <=> input.text;
@@ -244,7 +234,6 @@ export component Divider inherits Rectangle {
     background: M3.outline-variant;
 }
 
-// One row of an M3 menu: leading icon, label, trailing shortcut text.
 export component MenuRow inherits Rectangle {
     in property <string> text;
     in property <string> shortcut;
@@ -276,7 +265,6 @@ export component MenuRow inherits Rectangle {
     ta := TouchArea { enabled: root.enabled; clicked => { root.activated(); } }
 }
 
-// M3 menu container (put MenuRow / Divider inside a PopupWindow with this as root).
 export component MenuSurface inherits Rectangle {
     background: M3.surface-container;
     border-radius: M3.shape-xs;
@@ -290,19 +278,18 @@ export component MenuSurface inherits Rectangle {
     }
 }
 
-// Basic dialog (M3): scrim over the whole window, surface-container-high card, title + body + actions.
 export component Dialog inherits Rectangle {
     in property <string> title;
     in property <string> body;
     callback dismissed;
     background: M3.scrim.with-alpha(0.32);
-    TouchArea { clicked => { root.dismissed(); } }   // click outside = cancel
+    TouchArea { clicked => { root.dismissed(); } }
     card := Rectangle {
         width: min(root.width - 48px, 520px);
         height: col.preferred-height;
         border-radius: M3.shape-xl;
         background: M3.surface-container-high;
-        TouchArea { }   // swallow clicks on the card
+        TouchArea { }
         col := VerticalLayout {
             padding: 24px;
             spacing: 16px;
@@ -313,7 +300,6 @@ export component Dialog inherits Rectangle {
     }
 }
 
-// Scrollable area with M3-style thin scrollbars (Flickable based: wheel, drag of the bars).
 export component ScrollArea inherits Rectangle {
     in-out property <length> viewport-x <=> fl.content-x;
     in-out property <length> viewport-y <=> fl.content-y;
@@ -326,10 +312,9 @@ export component ScrollArea inherits Rectangle {
     fl := Flickable {
         width: root.width;
         height: root.height;
-        interactive: false;   // mouse: wheel + scrollbars only (dragging selects text instead)
+        interactive: false;
         @children
     }
-    // vertical bar
     if fl.content-height > fl.height: vbar := Rectangle {
         property <float> frac: fl.height / fl.content-height;
         x: root.width - 10px;
@@ -357,7 +342,6 @@ export component ScrollArea inherits Rectangle {
             animate width, x { duration: M3.short; }
         }
     }
-    // horizontal bar
     if fl.content-width > fl.width: hbar := Rectangle {
         property <float> frac: fl.width / fl.content-width;
         y: root.height - 10px;
@@ -386,7 +370,6 @@ export component ScrollArea inherits Rectangle {
     }
 }
 
-// Document / page tab (M3 secondary tab style: label + 2 px primary indicator, optional close button).
 export component Tab inherits Rectangle {
     in property <string> text;
     in property <bool> active;
@@ -441,7 +424,6 @@ export component Tab inherits Rectangle {
     }
 }
 
-// Small snackbar at the bottom center (M3): inverse surface.
 export component Snackbar inherits Rectangle {
     in property <string> text;
     in property <length> max-width-px: 560px;

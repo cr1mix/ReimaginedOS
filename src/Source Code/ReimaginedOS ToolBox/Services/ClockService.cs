@@ -8,7 +8,6 @@ using ReimaginedOS.ToolBox.Models;
 
 namespace ReimaginedOS.ToolBox.Services;
 
-/// <summary>Measures the processor clock under load with Scripts\ros-cpu.ps1. Changes nothing.</summary>
 public static class ClockService
 {
     public sealed record Result(CheckState State, string Title, string Detail, List<InfoRow> Rows, bool OwnOldPlan);

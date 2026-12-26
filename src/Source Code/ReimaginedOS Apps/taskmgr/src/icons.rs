@@ -28,7 +28,6 @@ impl Cache {
         i
     }
 
-    /// FileDescription from the version resource ("Brave Browser"), else the file name without .exe.
     pub fn name(&mut self, path: &str, fallback: &str) -> String {
         if let Some(n) = self.names.get(path) {
             return n.clone();
@@ -79,7 +78,6 @@ pub unsafe fn hicon_to_image(icon: HICON) -> Option<Image> {
         if n == 0 {
             None
         } else {
-            // BGRA -> RGBA; icons without an alpha channel (old 24-bit ones) are fully transparent: make them opaque
             let has_alpha = px.chunks_exact(4).any(|c| c[3] != 0);
             let mut buf = SharedPixelBuffer::<Rgba8Pixel>::new(w, h);
             for (d, s) in buf.make_mut_slice().iter_mut().zip(px.chunks_exact(4)) {
@@ -106,7 +104,6 @@ fn file_description(path: &str) -> Option<String> {
         }
         let mut data = vec![0u8; size as usize];
         GetFileVersionInfoW(&p, None, size, data.as_mut_ptr() as *mut c_void).ok()?;
-        // first translation (language, code page)
         let mut ptr: *mut c_void = std::ptr::null_mut();
         let mut len = 0u32;
         let tr = HSTRING::from("\\VarFileInfo\\Translation");

@@ -1,6 +1,4 @@
 // ReimaginedOS Task Manager. Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-// Processes (grouped like Windows: Apps / Background / Windows processes), Performance (CPU, memory, disk, network),
-// Startup apps and Services. One process snapshot per second; only the visible page is turned into UI rows.
 #![windows_subsystem = "windows"]
 
 mod icons;
@@ -35,7 +33,7 @@ struct Hist {
 
 struct State {
     ncpu: u32,
-    prev: HashMap<u32, (i64, i64, i64)>, // pid -> (cpu time, io bytes, create time)
+    prev: HashMap<u32, (i64, i64, i64)>,
     prev_at: Instant,
     prev_sys: (u64, u64),
     prev_net: (u64, u64),
@@ -53,7 +51,7 @@ struct State {
     cpu_name: String,
     snack_gen: u32,
     rows: Rc<VecModel<ProcRow>>,
-    groups: HashMap<String, Vec<u32>>, // selection key -> pids (for End task)
+    groups: HashMap<String, Vec<u32>>,
     group_path: HashMap<String, String>,
 }
 
@@ -61,7 +59,7 @@ type Shared = Rc<RefCell<State>>;
 
 fn main() {
     let ui = TaskManagerWindow::new().expect("window");
-    ros_common::fit_to_screen(ui.window(), 1040.0, 700.0); // default window size, before anything touches the window
+    ros_common::fit_to_screen(ui.window(), 1040.0, 700.0);
     let elevated = unsafe { IsUserAnAdmin().as_bool() };
     ui.set_elevated(elevated);
     let rows = Rc::new(VecModel::<ProcRow>::default());
@@ -126,8 +124,6 @@ fn cpu_name() -> String {
         .unwrap_or_default()
 }
 
-// ---- sampling ------------------------------------------------------------------------------------------------------
-
 fn push<T>(q: &mut VecDeque<T>, v: T) {
     q.push_back(v);
     while q.len() > HIST {
@@ -176,13 +172,10 @@ fn sample(st: &Shared) {
     push(&mut s.hist.mem, used);
     push(&mut s.hist.disk, disk_total);
     push(&mut s.hist.net, nr);
-    // forget paths of processes that are gone
     let alive: HashSet<(u32, i64)> = procs.iter().map(|p| (p.pid, p.create_time)).collect();
     s.paths.retain(|k, _| alive.contains(k));
     s.procs = procs;
 }
-
-// ---- processes page ------------------------------------------------------------------------------------------------
 
 fn fmt_mem(b: f64) -> String {
     if b >= 1024.0 * 1024.0 * 1024.0 {
@@ -204,11 +197,11 @@ struct Group {
     key: String,
     path: Option<String>,
     name: String,
-    pids: Vec<usize>, // indices into procs
+    pids: Vec<usize>,
     cpu: f32,
     mem: u64,
     disk: f64,
-    section: u8, // 0 apps, 1 background, 2 windows
+    section: u8,
 }
 
 fn build_procs(ui: &TaskManagerWindow, st: &Shared) {
@@ -218,7 +211,6 @@ fn build_procs(ui: &TaskManagerWindow, st: &Shared) {
     let total_mem = sys::memory().total.max(1) as f64;
     let search = ui.get_search().to_lowercase();
 
-    // resolve image paths (cached per pid + start time)
     let mut groups: Vec<Group> = Vec::new();
     let mut index: HashMap<String, usize> = HashMap::new();
     for (i, p) in s.procs.iter().enumerate() {
@@ -246,7 +238,6 @@ fn build_procs(ui: &TaskManagerWindow, st: &Shared) {
         };
         let lname = first.name.to_lowercase();
         let in_windir = g.path.as_deref().map(|p| p.to_lowercase().starts_with(&s.sysroot)).unwrap_or(false);
-        // system processes are never "Apps", even when they own a window (csrss owns the hard-error dialogs)
         let system = WINDOWS_NAMES.contains(&lname.as_str()) || g.path.is_none();
         g.section = if system {
             2
@@ -344,7 +335,6 @@ fn build_procs(ui: &TaskManagerWindow, st: &Shared) {
         }
     }
 
-    // update the model in place when the row layout is unchanged (no re-creation, no flicker)
     let model = s.rows.clone();
     let same = model.row_count() == rows.len() && rows.iter().enumerate().all(|(i, r)| model.row_data(i).map(|o| o.key == r.key && o.kind == r.kind).unwrap_or(false));
     if same {
@@ -364,9 +354,6 @@ fn build_procs(ui: &TaskManagerWindow, st: &Shared) {
     ui.set_proc_count(s.procs.len().saturating_sub(1) as i32);
 }
 
-// ---- performance page ----------------------------------------------------------------------------------------------
-
-/// History scaled to 0..1 for the column graphs.
 fn values_of(vals: impl Iterator<Item = f64>, max: f64) -> ModelRc<f32> {
     let v: Vec<f32> = vals.map(|x| (x / max.max(1e-9)).clamp(0.0, 1.0) as f32).collect();
     ModelRc::new(VecModel::from(v))
@@ -424,8 +411,6 @@ fn net(bytes_per_s: f64) -> String {
     let bits = bytes_per_s * 8.0;
     if bits >= 1e9 { format!("{:.1} Gbps", bits / 1e9) } else if bits >= 1e6 { format!("{:.1} Mbps", bits / 1e6) } else { format!("{:.0} Kbps", bits / 1e3) }
 }
-
-// ---- startup / services pages --------------------------------------------------------------------------------------
 
 fn build_startup(ui: &TaskManagerWindow, st: &Shared) {
     let mut s = st.borrow_mut();
@@ -515,14 +500,11 @@ fn split_command(s: &str) -> (String, String) {
         (rest[..end].to_string(), rest.get(end + 1..).unwrap_or("").trim().to_string())
     } else {
         match s.split_once(' ') {
-            // keep paths with spaces working when the whole thing exists ("C:\Program Files\x\y.exe")
             Some((a, b)) if !std::path::Path::new(s).exists() => (a.to_string(), b.to_string()),
             _ => (s.to_string(), String::new()),
         }
     }
 }
-
-// ---- wiring --------------------------------------------------------------------------------------------------------
 
 fn wire(ui: &TaskManagerWindow, st: &Shared) {
     macro_rules! on {

@@ -3,15 +3,15 @@ import { M3, Icons, Icon, IconButton, IconButtonKind, Button, ButtonKind, TextFi
          ScrollArea, Snackbar, StateLayer, Switch } from "../../ui-kit/m3.slint";
 
 export struct ProcRow {
-    kind: int,          // 0 section header, 1 process / group, 2 child of an expanded group
-    key: string,        // selection key: "g:<path>" for groups, "p:<pid>" for processes
+    kind: int,
+    key: string,
     name: string,
     icon: image,
     has-icon: bool,
-    count: int,         // processes in the group (1 = single)
+    count: int,
     expanded: bool,
     cpu: string,
-    cpu-load: float,    // 0..1 for the heat tint
+    cpu-load: float,
     mem: string,
     mem-load: float,
     disk: string,
@@ -88,7 +88,6 @@ component HeaderCell inherits Rectangle {
     ta := TouchArea { clicked => { root.clicked(); } }
 }
 
-// value cell with a heat tint that follows the load (like Windows Task Manager, in the M3 primary tone)
 component LoadCell inherits Rectangle {
     in property <string> text;
     in property <float> load;
@@ -104,8 +103,6 @@ component LoadCell inherits Rectangle {
     }
 }
 
-// 60 s history: one column per sample (values 0..1, newest right) with a line along the tops. Columns instead of a
-// Path: a Path keeps its viewbox's aspect ratio and cannot stretch to a wide graph.
 component Graph inherits Rectangle {
     in property <[float]> values;
     in property <color> line-color: M3.primary;
@@ -127,7 +124,6 @@ component Graph inherits Rectangle {
         height: parent.height * v;
         background: root.line-color.with-alpha(0.18);
     }
-    // the line: a cap on each column and a joint up or down to the previous one
     for v[i] in root.values: Rectangle {
         x: (root.first + i) * root.step;
         width: root.step + 1px;
@@ -147,36 +143,32 @@ component Graph inherits Rectangle {
 export component TaskManagerWindow inherits Window {
     title: "Task Manager";
     icon: @image-url("../app.svg");
-    // initial size: set from Rust (ros_common::fit_to_screen) - a preferred size here makes Slint resize the window back
     min-width: 640px;
     min-height: 420px;
     background: M3.surface;
     default-font-family: M3.font;
     default-font-size: M3.body-medium;
 
-    in-out property <int> page: 0;      // 0 processes, 1 performance, 2 startup, 3 services
+    in-out property <int> page: 0;
     in-out property <string> search;
     in property <bool> elevated;
 
-    // processes
     in property <[ProcRow]> procs;
     in-out property <string> selected;
     in property <string> selected-name;
-    in-out property <int> sort-col: 1;  // 0 name, 1 cpu, 2 memory, 3 disk, 4 pid
+    in-out property <int> sort-col: 1;
     in-out property <bool> sort-desc: true;
     in property <string> total-cpu;
     in property <string> total-mem;
     in property <string> total-disk;
     in property <int> proc-count;
 
-    // performance
     in property <[PerfCard]> cards;
     in-out property <int> perf-sel: 0;
     in property <[Stat]> perf-stats;
     in property <string> perf-title;
     in property <string> perf-model;
 
-    // startup / services
     in property <[StartupRow]> startup;
     in property <[ServiceRow]> services;
     in-out property <int> service-sel: -1;
@@ -195,7 +187,7 @@ export component TaskManagerWindow inherits Window {
     callback run-task(string, bool);
     callback restart-elevated();
     callback startup-toggled(int, bool);
-    callback service-action(int, string);   // "start", "stop", "restart"
+    callback service-action(int, string);
     callback search-changed(string);
 
     function go(p: int) { root.page = p; root.page-changed(p); }
@@ -209,7 +201,6 @@ export component TaskManagerWindow inherits Window {
         }
 
         HorizontalLayout {
-            // ---- navigation rail ----
             VerticalLayout {
                 width: 88px;
                 padding-top: 12px;
@@ -226,7 +217,6 @@ export component TaskManagerWindow inherits Window {
             VerticalLayout {
                 padding-right: 8px;
                 padding-bottom: 8px;
-                // ---- top app bar ----
                 Rectangle {
                     height: 64px;
                     HorizontalLayout {
@@ -269,14 +259,12 @@ export component TaskManagerWindow inherits Window {
                     }
                 }
 
-                // ---- content card ----
                 Rectangle {
                     vertical-stretch: 1;
                     background: M3.surface-container-low;
                     border-radius: M3.shape-lg;
                     clip: true;
 
-                    // ======== processes ========
                     if root.page == 0: VerticalLayout {
                         Rectangle {
                             height: 56px;
@@ -367,7 +355,6 @@ export component TaskManagerWindow inherits Window {
                         }
                     }
 
-                    // ======== performance ========
                     if root.page == 1: HorizontalLayout {
                         padding: 12px;
                         spacing: 12px;
@@ -409,7 +396,6 @@ export component TaskManagerWindow inherits Window {
                                 line-color: root.cards.length > root.perf-sel ? root.cards[root.perf-sel].color : M3.primary;
                             }
                             Text { text: "60 seconds"; font-size: M3.label-small; color: M3.on-surface-variant; }
-                            // stats grid: 3 per row
                             VerticalLayout {
                                 spacing: 10px;
                                 for row in [0, 1, 2]: HorizontalLayout {
@@ -425,7 +411,6 @@ export component TaskManagerWindow inherits Window {
                         }
                     }
 
-                    // ======== startup apps ========
                     if root.page == 2: VerticalLayout {
                         Rectangle {
                             height: 44px;
@@ -481,7 +466,6 @@ export component TaskManagerWindow inherits Window {
                         }
                     }
 
-                    // ======== services ========
                     if root.page == 3: VerticalLayout {
                         Rectangle {
                             height: 44px;

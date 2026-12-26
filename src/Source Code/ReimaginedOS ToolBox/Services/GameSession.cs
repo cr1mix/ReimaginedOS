@@ -1,6 +1,4 @@
 // ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
-// A game session: background apps the user picked are slowed down or closed while a game runs, and put back afterwards.
-// The game and its anticheat are only looked up by name in the process list. They are never opened, changed or read.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -22,7 +20,6 @@ public static class GameSession
     public static Phase State { get; private set; }
     public static Game? Current { get; private set; }
     public static DateTime Started { get; private set; }
-    /// <summary>Counted without the clock: Windows may correct the clock while you play.</summary>
     public static TimeSpan Played => System.Diagnostics.Stopwatch.GetElapsedTime(_startedAt);
     private static long _startedAt;
     public static int SlowedApps { get { lock (_lock) return _slowed.Values.Select(s => s.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count(); } }
@@ -41,8 +38,6 @@ public static class GameSession
     private static Task _run = Task.CompletedTask;
     private static string JournalPath => Path.Combine(AppSettings.Folder, "session.json");
 
-    // ---- what may never be touched: Windows itself, anticheats, game launchers and the ToolBox
-
     private static readonly HashSet<string> Off = new(StringComparer.OrdinalIgnoreCase)
     {
         "System", "Registry", "smss.exe", "csrss.exe", "wininit.exe", "winlogon.exe", "services.exe", "lsass.exe", "svchost.exe", "dwm.exe", "explorer.exe", "audiodg.exe",
@@ -59,7 +54,6 @@ public static class GameSession
 
     private static int MySession => Process.GetCurrentProcess().SessionId;
 
-    /// <summary>Apps the user could slow down or close, biggest first.</summary>
     public static List<BackgroundApp> RunningApps()
     {
         int session = MySession;
@@ -77,8 +71,6 @@ public static class GameSession
         return list.OrderByDescending(a => a.Memory).ToList();
     }
 
-    // ---- the session
-
     public static bool Start(Game g)
     {
         lock (_lock)
@@ -94,7 +86,6 @@ public static class GameSession
         return true;
     }
 
-    /// <summary>Puts the background apps back now. The game keeps running.</summary>
     public static async Task EndAsync()
     {
         _stop?.Cancel();
@@ -116,7 +107,6 @@ public static class GameSession
                 SlowChosen(names);
                 if (!IsRunning(names) && !UserLaunch.Open(g.Target, g.Arguments)) { Notice(g.Name, "The game could not be started. The Log page has the reason.", false); return; }
             }
-            // A launcher may update the game or ask for a sign-in first
             var limit = Environment.TickCount64 + (sim ? 3_000 : 600_000);
             while (!sim && !IsRunning(names))
             {
@@ -134,7 +124,7 @@ public static class GameSession
                 if (LiveStats.Last is { } s) samples.Add(s);
                 gone = sim || IsRunning(names) ? 0 : gone + 1;
                 if (gone == 0) _fps?.Watch(Pids(names));
-                if (!sim && round % 5 == 0) SlowChosen(names);   // browsers start new processes all the time
+                if (!sim && round % 5 == 0) SlowChosen(names);
             }
         }
         catch (OperationCanceledException) { }
@@ -174,7 +164,6 @@ public static class GameSession
 
     public static string Duration(TimeSpan t) => t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes} min" : $"{Math.Max(1, (int)t.TotalMinutes)} min";
 
-    /// <summary>With a visible window: Roblox and others keep a hidden process in the tray after you close them.</summary>
     private static bool IsRunning(HashSet<string> names)
     {
         var pids = Pids(names);
@@ -188,8 +177,6 @@ public static class GameSession
 
     private static void Notice(string title, string text, bool good) => App.UiQueue?.TryEnqueue(() =>
         App.Window?.ShowNotice(title, text, good ? Microsoft.UI.Xaml.Controls.InfoBarSeverity.Success : Microsoft.UI.Xaml.Controls.InfoBarSeverity.Warning));
-
-    // ---- background apps
 
     [StructLayout(LayoutKind.Sequential)] private struct Throttling { public uint Version, ControlMask, StateMask; }
     [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
@@ -208,7 +195,6 @@ public static class GameSession
         finally { CloseHandle(h); }
     }
 
-    /// <summary>The same thing as Efficiency mode in Task Manager: low priority, and slow cores or clocks where the processor has them.</summary>
     private static bool Efficiency(int pid, bool on, uint priority, out uint before)
     {
         before = 0;
@@ -246,7 +232,6 @@ public static class GameSession
     [DllImport("user32.dll")] private static extern int GetWindowLongW(IntPtr w, int index);
     [DllImport("user32.dll")] private static extern bool PostMessageW(IntPtr w, uint msg, IntPtr a, IntPtr b);
 
-    /// <summary>The windows a person sees in the taskbar. Helper windows count as visible for Windows too; an app that loses one can hang.</summary>
     private static List<IntPtr> AppWindows(HashSet<int> pids)
     {
         const int toolWindow = 0x80, noActivate = 0x08000000;
@@ -259,7 +244,6 @@ public static class GameSession
         return list;
     }
 
-    /// <summary>Asks the apps to close, like the X button. Nothing is ended by force, so unsaved work can still ask.</summary>
     private static void CloseChosen(HashSet<string> game)
     {
         int session = MySession;
@@ -307,7 +291,6 @@ public static class GameSession
         try { File.Delete(JournalPath); } catch { }
     }
 
-    /// <summary>After a crash or a power cut during a session: puts back what the last session changed.</summary>
     public static void RecoverAfterCrash()
     {
         if (AppSettings.Current.SimulationMode) return;

@@ -1,6 +1,5 @@
 ﻿param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# ReimaginedOS Snip: On installs it next to the Windows app, Off removes it (see ..\ReimaginedOS-App.ps1).
 $ErrorActionPreference = 'SilentlyContinue'
 if ($Mode -eq 'Status') {
     'DET|app_snip|' + $(if (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'ReimaginedOS\Apps\reimaginedos_snip.exe')) { 'on' } else { 'off' })

@@ -1,6 +1,5 @@
 ﻿param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# Same value as the wizard option "Small taskbar buttons". Only Windows 11 21H2 (22000) still reads it.
 $ErrorActionPreference = 'SilentlyContinue'
 $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
 if ($Mode -eq 'Status') {

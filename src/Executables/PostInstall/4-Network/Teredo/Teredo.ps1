@@ -1,6 +1,5 @@
 ﻿param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# netsh applies the state through the IP Helper service a moment later: both sides wait for it.
 $ErrorActionPreference = 'SilentlyContinue'
 function Get-TeredoType {
     $t = $null; try { $t = [string](Get-NetTeredoConfiguration -ErrorAction Stop).Type } catch {}

@@ -1,6 +1,5 @@
 ﻿param([ValidateSet('OptIn','AlwaysOn','AlwaysOff','Status')][string]$Mode = 'Status')
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# AlwaysOn has its own mode, so a PC that used it can go back to it.
 $ErrorActionPreference = 'SilentlyContinue'
 if ($Mode -eq 'Status') {
     $v = & bcdedit.exe /enum '{current}' 2>$null | Select-String -Pattern '^nx\s+(\S+)' | Select-Object -First 1

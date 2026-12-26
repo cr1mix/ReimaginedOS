@@ -1,6 +1,5 @@
 ﻿param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# 0.2.0 set the start type to "DemandStart", which Windows PowerShell rejects: BITS stayed disabled. sc.exe applies right away.
 $ErrorActionPreference = 'SilentlyContinue'
 function Get-BitsStart { (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\BITS' -Name Start).Start }
 if ($Mode -eq 'Status') {

@@ -1,6 +1,5 @@
 ﻿param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# Same values as the wizard option "Disable Automatic Maintenance" (maintenance.yml).
 $ErrorActionPreference = 'SilentlyContinue'
 $m = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance'
 $d = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\ScheduledDiagnostics'

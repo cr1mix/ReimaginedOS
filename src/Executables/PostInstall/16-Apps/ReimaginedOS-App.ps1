@@ -4,9 +4,6 @@ param(
     [string]$Source = (Join-Path $env:ProgramFiles 'ReimaginedOS ToolBox\Apps\apps.zip')
 )
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# Installs or removes one ReimaginedOS app: Program Files\ReimaginedOS\Apps plus a Start menu shortcut. Notepad and Image
-# Viewer are also listed under "Open with" and in Settings > Default apps. The Windows apps and your default apps are
-# never changed. Removing an app keeps its own settings in %LOCALAPPDATA%\ReimaginedOS.
 $ErrorActionPreference = 'Stop'
 $info = @{
     notepad = @('Notepad', 'Text editor with tabs', @('.txt', '.log', '.ini', '.md', '.csv', '.cfg'))
@@ -81,7 +78,6 @@ try {
         foreach ($x in $info[2]) { Remove-ItemProperty -LiteralPath "$cls\$x\OpenWithProgids" -Name $prog -Force -ErrorAction SilentlyContinue }
         foreach ($k in @("$cls\$prog", "$cls\Applications\$file", "HKLM:\SOFTWARE\ReimaginedOS\Apps\$App")) { if (Test-Path -LiteralPath $k) { Remove-Item -LiteralPath $k -Recurse -Force } }
         Remove-ItemProperty -LiteralPath $reg -Name $name -Force -ErrorAction SilentlyContinue
-        # the last app also takes the license files and the empty folders with it
         if ((Test-Path -LiteralPath $dir) -and -not @(Get-ChildItem -LiteralPath $dir -Filter 'reimaginedos_*.exe').Count) {
             foreach ($f in @('LICENSE.txt', 'THIRD-PARTY-LICENSES.txt')) { Remove-Item -LiteralPath (Join-Path $dir $f) -Force -ErrorAction SilentlyContinue }
             foreach ($d in @($dir, (Split-Path $dir), $menu)) { if ((Test-Path -LiteralPath $d) -and -not @(Get-ChildItem -LiteralPath $d -Force).Count) { Remove-Item -LiteralPath $d -Force } }

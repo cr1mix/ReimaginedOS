@@ -1,7 +1,5 @@
 ﻿param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# Classic Windows Photo Viewer: its files still ship with Windows, only the registration for these types was dropped.
-# Windows protects the default-app choice, so the app is picked once in Settings or with Open with > Always.
 $ErrorActionPreference = 'SilentlyContinue'
 $cap = 'HKLM:\SOFTWARE\Microsoft\Windows Photo Viewer\Capabilities\FileAssociations'
 $cls = 'HKLM:\SOFTWARE\Classes'

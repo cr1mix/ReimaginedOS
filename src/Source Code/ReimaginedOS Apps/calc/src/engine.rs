@@ -1,6 +1,4 @@
 // ReimaginedOS Calculator - expression engine. Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-//! The expression is kept as the text the user sees (− × ÷ π √ and function names, no digit grouping) and parsed
-//! again on every change, so the live result, editing and history all work on one string.
 
 use std::f64::consts::{E, PI};
 
@@ -28,14 +26,8 @@ impl CalcError {
 
 type R<T> = Result<T, CalcError>;
 
-/// Multi-character tokens: backspace removes them whole, the parser reads them as functions.
 const FUNCS: &[&str] = &["sin⁻¹(", "cos⁻¹(", "tan⁻¹(", "sin(", "cos(", "tan(", "ln(", "log(", "√("];
 const NAMES: &[&str] = &["sin⁻¹", "cos⁻¹", "tan⁻¹", "sin", "cos", "tan", "ln", "log"];
-
-// ---------------------------------------------------------------------------------------------------------------
-// parser: expr = term (± term)* ; term = unary ((×|÷|implicit) unary)* ; unary = ± unary | power ;
-// power = postfix (^ unary)? (right-assoc) ; postfix = primary (! | % | ²)* ; primary = number | π | e | (expr) | f(expr)
-// A missing ")" at the end is closed automatically. "a ± b%" means a ± a·b/100 (as on a desk calculator).
 
 struct Parser {
     s: Vec<char>,
@@ -77,7 +69,6 @@ impl Parser {
         Ok(v)
     }
 
-    /// (value, the term is a bare percentage)
     fn term(&mut self) -> R<(f64, bool)> {
         let (mut v, mut pct) = self.unary()?;
         while let Some(c) = self.peek() {
@@ -94,7 +85,7 @@ impl Parser {
                     }
                     v /= r;
                 }
-                c if Self::starts_operand(c) => v *= self.unary()?.0, // 2π, 3(4+1), (1)(2)
+                c if Self::starts_operand(c) => v *= self.unary()?.0,
                 _ => break,
             }
             pct = false;
@@ -158,9 +149,8 @@ impl Parser {
         Ok((v, pct))
     }
 
-    /// "(expr)" with the closing parenthesis optional at the very end
     fn group(&mut self) -> R<f64> {
-        self.i += 1; // (
+        self.i += 1;
         let v = self.expr()?;
         match self.peek() {
             Some(')') => {
@@ -221,7 +211,6 @@ impl Parser {
             }
             self.i += 1;
         }
-        // exponent written by results: 1.5E20, 2E−7
         if self.peek() == Some('E') {
             let save = self.i;
             self.i += 1;
@@ -236,7 +225,7 @@ impl Parser {
                 self.i += 1;
             }
             if self.i == digits {
-                self.i = save; // "E" without digits: not part of the number
+                self.i = save;
                 return Err(CalcError::Syntax);
             }
             t.push_str(&e);
@@ -252,7 +241,6 @@ impl Parser {
         let from_rad = |x: f64| if self.deg { x.to_degrees() } else { x };
         let r = match name {
             "sin" | "cos" | "tan" => {
-                // degrees: exact values at multiples of 90 (sin 180 = 0, not 1.2e-16; tan 90 is undefined)
                 if self.deg && (x % 90.0) == 0.0 {
                     let q = ((x / 90.0).rem_euclid(4.0)) as i32;
                     let (s, c) = [(0.0, 1.0), (1.0, 0.0), (0.0, -1.0), (-1.0, 0.0)][q as usize];
@@ -320,10 +308,6 @@ pub fn evaluate(expr: &str, deg: bool) -> R<f64> {
     Ok(v)
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// formatting
-
-/// 15 significant digits (hides binary noise: 0.1 + 0.2 = 0.3), scientific notation outside 1e-10 .. 1e16.
 pub fn format_num(v: f64) -> String {
     if v == 0.0 {
         return "0".into();
@@ -343,7 +327,6 @@ pub fn format_num(v: f64) -> String {
     if v < 0.0 { format!("{MINUS}{s}") } else { s }
 }
 
-/// Digit grouping for display only (1234567.891 -> 1,234,567.891); fractions and exponents stay as they are.
 pub fn group(expr: &str) -> String {
     let c: Vec<char> = expr.chars().collect();
     let mut out = String::with_capacity(expr.len() + 8);
@@ -384,12 +367,8 @@ pub fn group(expr: &str) -> String {
     out
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// editing
-
 pub struct Calc {
     pub expr: String,
-    /// the expression that produced the result now shown ("12×3"), after "="
     pub prev: String,
     pub done: bool,
     pub error: Option<CalcError>,
@@ -399,7 +378,6 @@ pub struct Calc {
 
 pub enum Outcome {
     None,
-    /// "=" produced a result: (expression, result) for the history
     Result(String, String),
 }
 
@@ -425,18 +403,15 @@ impl Calc {
             _ => n,
         })
     }
-    /// characters of the number being typed (after the last non-number character)
     fn current_number(&self) -> &str {
         let cut = self.expr.char_indices().rev().find(|(_, c)| !(c.is_ascii_digit() || *c == '.')).map(|(i, c)| i + c.len_utf8()).unwrap_or(0);
         &self.expr[cut..]
     }
 
-    /// Live result while typing: only when the expression has an operation in it and is complete.
     pub fn preview(&self) -> String {
         if self.done || self.expr.is_empty() || self.error.is_some() {
             return String::new();
         }
-        // a plain number ("42", "−7", "1.5E−7") has nothing to show
         let body = self.expr.trim_start_matches(MINUS);
         let mut p = Parser { s: body.chars().collect(), i: 0, deg: self.deg };
         if p.number().is_ok() && p.i == p.s.len() {
@@ -496,7 +471,7 @@ impl Calc {
             d if d.len() == 1 && d.as_bytes()[0].is_ascii_digit() => {
                 self.start_fresh_if_done(false);
                 if self.current_number() == "0" {
-                    self.expr.pop(); // no leading zeros: "07" -> "7"
+                    self.expr.pop();
                 }
                 self.expr.push_str(d);
             }
@@ -516,9 +491,8 @@ impl Calc {
                     }
                     Some(l) if is_binary(l) => {
                         if op == MINUS && matches!(l, '×' | '÷' | '^') {
-                            self.expr.push(op); // 3 × −2
+                            self.expr.push(op);
                         } else {
-                            // replace the operator (and a unary minus after it)
                             self.expr.pop();
                             if self.last().is_some_and(is_binary) {
                                 self.expr.pop();
@@ -588,7 +562,6 @@ impl Calc {
         if self.expr.is_empty() || self.done {
             return Outcome::None;
         }
-        // close what is open, so "(2+3" is stored as "(2+3)"
         let mut e = self.expr.clone();
         while e.ends_with('(') {
             e.pop();
@@ -612,7 +585,6 @@ impl Calc {
         }
     }
 
-    /// Text from the clipboard: typed in as if keyed (ASCII operators and words mapped to the display symbols).
     pub fn paste(&mut self, text: &str) {
         let mut t = text.trim().to_lowercase().replace([' ', '\t', '\r', '\n', ','], "");
         for (a, b) in [("asin", "sin⁻¹"), ("acos", "cos⁻¹"), ("atan", "tan⁻¹"), ("sqrt", "√"), ("pi", "π")] {
@@ -629,7 +601,6 @@ impl Calc {
                 '/' | ':' => Some('÷'),
                 '0'..='9' | '.' | '+' | '^' | '(' | ')' | '%' | '!' | '²' | 'π' | '√' | MINUS | '×' | '÷' | '⁻' | '¹' => Some(c),
                 'e' => {
-                    // 1.5e20 (exponent) vs e (constant)
                     let prev_digit = i > 0 && (cs[i - 1].is_ascii_digit() || cs[i - 1] == '.');
                     let next_num = cs.get(i + 1).is_some_and(|n| n.is_ascii_digit() || ((*n == '-' || *n == '+') && cs.get(i + 2).is_some_and(|d| d.is_ascii_digit())));
                     Some(if prev_digit && next_num { 'E' } else { 'e' })
@@ -656,7 +627,6 @@ impl Calc {
         self.expr = n;
     }
 
-    /// What Ctrl+C copies: the result (or the live result), with an ASCII minus for other apps.
     pub fn copy_text(&self) -> String {
         let p = self.preview();
         let s = if !p.is_empty() { p } else { self.expr.clone() };
@@ -745,10 +715,10 @@ mod tests {
         keys(&mut c, &["="]);
         assert_eq!(c.expr, "−42");
         assert!(c.done);
-        keys(&mut c, &["+", "2"]); // continues from the result
+        keys(&mut c, &["+", "2"]);
         assert_eq!(c.expr, "−42+2");
         keys(&mut c, &["="]);
-        keys(&mut c, &["5"]); // a digit after "=" starts over
+        keys(&mut c, &["5"]);
         assert_eq!(c.expr, "5");
         keys(&mut c, &[".", ".", "5", "AC", "sin", "3", "0", "back", "back", "back"]);
         assert_eq!(c.expr, "");

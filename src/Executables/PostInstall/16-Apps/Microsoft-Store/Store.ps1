@@ -1,7 +1,5 @@
 ﻿param([ValidateSet('Install', 'Repair', 'Remove')][string]$Action = 'Install')
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# Install / Repair: undoes what the playbook blocks, then installs the Store through winget, or "wsreset -i" when
-# winget is missing. Both download it from Microsoft. Remove: takes the Store out again and blocks its return.
 $ErrorActionPreference = 'SilentlyContinue'
 $pol = 'HKLM:\SOFTWARE\Policies\Microsoft\WindowsStore'
 function Clear-StoreBlock {
@@ -9,8 +7,6 @@ function Clear-StoreBlock {
     foreach ($s in 'InstallService', 'ClipSVC', 'AppXSvc', 'AppReadiness', 'LicenseManager', 'PushToInstall', 'wlidsvc', 'TokenBroker', 'DoSvc') {
         $k = "HKLM:\SYSTEM\CurrentControlSet\Services\$s"
         if ((Get-ItemProperty $k -ErrorAction SilentlyContinue).Start -eq 4) {
-            # through the service manager: a bare registry write only counts after a reboot (the service stays
-            # "disabled" until then); the registry write is the fallback for protected services
             sc.exe config $s start= demand | Out-Null
             if ($LASTEXITCODE -ne 0) { Set-ItemProperty $k -Name Start -Value 3 -Type DWord -Force }
             Write-Output "service $s set to manual"
@@ -21,7 +17,6 @@ function Install-StoreWinget {
     $wg = Get-Command winget.exe -ErrorAction SilentlyContinue
     if (-not $wg) { Write-Output 'winget not found'; return }
     Write-Output 'installing the Microsoft Store through winget (msstore source, needs internet)'
-    # background installs stay queued at 0% while "apps may not run in the background" is enforced: lift it meanwhile
     $bgKey = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy'
     $bgOld = (Get-ItemProperty $bgKey -ErrorAction SilentlyContinue).LetAppsRunInBackground
     if ($null -ne $bgOld) { Remove-ItemProperty $bgKey -Name LetAppsRunInBackground; gpupdate.exe /target:computer /force | Out-Null }

@@ -44,7 +44,6 @@ impl Eol {
 pub struct Doc {
     pub path: Option<PathBuf>,
     pub untitled_no: usize,
-    /// Text as the editor holds it: line endings normalized to \n.
     pub text: String,
     pub enc: Enc,
     pub eol: Eol,
@@ -85,7 +84,6 @@ impl Doc {
         };
         let tmp = path.with_extension("ros-save.tmp");
         std::fs::write(&tmp, encode(&t, self.enc))?;
-        // replace in one step so a crash mid-write never leaves a half file
         std::fs::rename(&tmp, path).or_else(|_| {
             let r = std::fs::copy(&tmp, path).map(|_| ());
             let _ = std::fs::remove_file(&tmp);
@@ -162,7 +160,6 @@ fn string_to_ansi(s: &str) -> Vec<u8> {
     }
 }
 
-/// 1-based line and column (in characters) of a byte offset in s.
 pub fn line_col(s: &str, off: usize) -> (usize, usize) {
     let mut off = off.min(s.len());
     while !s.is_char_boundary(off) {
@@ -174,7 +171,6 @@ pub fn line_col(s: &str, off: usize) -> (usize, usize) {
     (line, col)
 }
 
-/// Byte offset where 1-based line n starts (end of text if past the last line).
 pub fn line_start(s: &str, n: usize) -> usize {
     if n <= 1 {
         return 0;
@@ -182,8 +178,6 @@ pub fn line_start(s: &str, n: usize) -> usize {
     s.match_indices('\n').nth(n - 2).map(|(i, _)| i + 1).unwrap_or(s.len())
 }
 
-/// Finds needle from byte offset `from` (wraps around). Case-insensitive matching folds ASCII only, which keeps byte
-/// offsets identical between the folded and the real text.
 pub fn find(hay: &str, needle: &str, from: usize, backwards: bool, match_case: bool) -> Option<usize> {
     if needle.is_empty() {
         return None;

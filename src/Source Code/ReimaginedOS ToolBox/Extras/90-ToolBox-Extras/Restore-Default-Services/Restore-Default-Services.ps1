@@ -1,6 +1,4 @@
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
-# Puts the start type of every service back to what it was before the playbook changed any.
-# Services that no longer exist are skipped: importing the .reg file as a whole would create empty entries for them.
 $ErrorActionPreference = 'SilentlyContinue'
 $bk = Join-Path $env:SystemDrive 'ReimaginedOS-ServiceBackup\windows-default-services.reg'
 if (-not (Test-Path -LiteralPath $bk)) { Write-Output "No backup found at $bk"; exit 1 }
@@ -18,7 +16,6 @@ foreach ($l in $lines) {
     if ($p.Start -eq $want) { continue }
     try { Set-ItemProperty -LiteralPath $k -Name Start -Value $want -Type DWord -Force -ErrorAction Stop }
     catch {
-        # some services (DPS, TrkWks, WdiServiceHost, WdiSystemHost) can only be changed through the service manager
         $t = $types[$want]; if ($want -eq 2 -and $p.DelayedAutostart -eq 1) { $t = 'delayed-auto' }
         & sc.exe config $n start= $t 2>&1 | Out-Null
     }

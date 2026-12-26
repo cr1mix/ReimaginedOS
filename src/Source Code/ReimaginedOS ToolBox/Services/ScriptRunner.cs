@@ -38,7 +38,6 @@ public static class ScriptRunner
         finally { try { File.Delete(file); } catch { } }
     }
 
-    /// <summary>Runs a packed script that only reads or measures.</summary>
     public static Task<RunResult> ReadScriptAsync(string ps1, string args, int timeoutMs) =>
         RunAsync(PowerShellExe, $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{ps1}\" {args}", Path.GetDirectoryName(ps1), timeoutMs, false);
 
@@ -143,10 +142,9 @@ public static class ScriptRunner
         void onLine(string? line)
         {
             if (line == null) return;
-            // Windows PowerShell writes progress and errors to a redirected stderr as CLIXML
             if (line.StartsWith("#< CLIXML", StringComparison.Ordinal)) return;
             var bare = line.Trim();
-            if (bare.Length > 0 && bare.Trim('-', '\\', '|', '/').Length == 0) return;   // winget spinner frames
+            if (bare.Length > 0 && bare.Trim('-', '\\', '|', '/').Length == 0) return;
             if (line.StartsWith("<Objs ", StringComparison.Ordinal))
             {
                 var err = new StringBuilder();

@@ -16,7 +16,6 @@ use windows::Win32::UI::WindowsAndMessaging::{SystemParametersInfoW, SPIF_SENDCH
 
 use crate::decode::Buf;
 
-/// Moves the file to the Recycle Bin.
 pub fn recycle(owner: Option<HWND>, p: &Path) -> bool {
     let mut from: Vec<u16> = p.as_os_str().encode_wide().collect();
     from.extend_from_slice(&[0, 0]);
@@ -35,7 +34,6 @@ pub fn set_wallpaper(p: &Path) -> bool {
     unsafe { SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, Some(w.as_ptr() as *mut c_void), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE).is_ok() }
 }
 
-/// Puts the picture on the clipboard as a 32-bit DIB (what Paint, Office and browsers paste).
 pub fn copy_image(owner: Option<HWND>, b: &Buf) -> bool {
     let (w, h) = (b.width() as usize, b.height() as usize);
     let hdr = std::mem::size_of::<BITMAPINFOHEADER>();
@@ -49,7 +47,7 @@ pub fn copy_image(owner: Option<HWND>, b: &Buf) -> bool {
         let bi = BITMAPINFOHEADER {
             biSize: hdr as u32,
             biWidth: w as i32,
-            biHeight: h as i32, // bottom-up
+            biHeight: h as i32,
             biPlanes: 1,
             biBitCount: 32,
             biCompression: BI_RGB.0,
@@ -84,7 +82,6 @@ pub fn show_in_folder(p: &Path) {
     let _ = std::process::Command::new("explorer.exe").arg(format!("/select,{}", p.display())).spawn();
 }
 
-/// "Wednesday, 17 December 2026, 13:40" in the user's own format.
 pub fn local_time(t: std::time::SystemTime) -> String {
     let Ok(d) = t.duration_since(std::time::UNIX_EPOCH) else { return String::new() };
     let ft100 = d.as_nanos() as u64 / 100 + 116_444_736_000_000_000;
@@ -98,7 +95,7 @@ pub fn local_time(t: std::time::SystemTime) -> String {
         let mut date = [0u16; 128];
         let mut time = [0u16; 64];
         let n = GetDateFormatEx(PCWSTR::null(), DATE_LONGDATE, Some(&local), PCWSTR::null(), Some(&mut date), PCWSTR::null());
-        let m = GetTimeFormatEx(PCWSTR::null(), TIME_FORMAT_FLAGS(2) /* no seconds */, Some(&local), PCWSTR::null(), Some(&mut time));
+        let m = GetTimeFormatEx(PCWSTR::null(), TIME_FORMAT_FLAGS(2) , Some(&local), PCWSTR::null(), Some(&mut time));
         let d = String::from_utf16_lossy(&date[..(n.max(1) - 1) as usize]);
         let t = String::from_utf16_lossy(&time[..(m.max(1) - 1) as usize]);
         format!("{d}, {t}")

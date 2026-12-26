@@ -1,6 +1,4 @@
 // ReimaginedOS Task Manager - startup apps. Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-// Same sources and on/off switch as Windows: Run keys + Startup folders, state in Explorer\StartupApproved (so
-// Windows Settings > Apps > Startup shows the same thing).
 use std::path::PathBuf;
 
 use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_SET_VALUE, KEY_WOW64_64KEY};
@@ -14,10 +12,10 @@ const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Star
 pub struct Entry {
     pub name: String,
     pub command: String,
-    pub source: String, // shown to the user
+    pub source: String,
     pub enabled: bool,
     hive_lm: bool,
-    approved_key: &'static str, // Run / Run32 / StartupFolder
+    approved_key: &'static str,
     pub exe: Option<String>,
 }
 
@@ -32,7 +30,6 @@ fn approved(hive_lm: bool, key: &str, name: &str) -> bool {
     }
 }
 
-/// The executable inside a command line ("C:\x\a.exe" --flag  ->  C:\x\a.exe).
 pub fn exe_of(cmd: &str) -> Option<String> {
     let c = cmd.trim();
     let exe = if let Some(rest) = c.strip_prefix('"') {
@@ -122,7 +119,6 @@ pub fn list() -> Vec<Entry> {
     v
 }
 
-/// Turns an entry on/off the way Windows does (12-byte StartupApproved value: 02 = on, 03 = off + time stamp).
 pub fn set_enabled(e: &Entry, on: bool) -> bool {
     let root = RegKey::predef(if e.hive_lm { HKEY_LOCAL_MACHINE } else { HKEY_CURRENT_USER });
     let Ok((k, _)) = root.create_subkey_with_flags(format!(r"{APPROVED}\{}", e.approved_key), KEY_SET_VALUE | KEY_WOW64_64KEY) else {
@@ -132,12 +128,10 @@ pub fn set_enabled(e: &Entry, on: bool) -> bool {
     let ft = if on {
         0u64
     } else {
-        // FILETIME now (100 ns since 1601)
         let unix = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() / 100).unwrap_or(0) as u64;
         unix + 116_444_736_000_000_000
     };
     bytes.extend_from_slice(&ft.to_le_bytes());
-    // the value name in StartupApproved is the file name for Startup-folder entries
     let name = if e.approved_key == "StartupFolder" {
         std::path::Path::new(&e.command).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| e.name.clone())
     } else {

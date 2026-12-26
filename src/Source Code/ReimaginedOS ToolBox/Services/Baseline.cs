@@ -11,11 +11,6 @@ using ReimaginedOS.ToolBox.Models;
 
 namespace ReimaginedOS.ToolBox.Services;
 
-/// <summary>
-/// The state every switch had after the playbook ran, kept up to date with what the ToolBox changes. A difference
-/// therefore comes from outside: a Windows update, another program, or Windows Settings. Reading only; re-applying uses
-/// the normal switches.
-/// </summary>
 public static class Baseline
 {
     public sealed class Data
@@ -70,7 +65,6 @@ public static class Baseline
     private static Dictionary<string, bool> Snapshot() =>
         Catalog.All.Where(Known).GroupBy(t => t.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().IsOn, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Records the state once per playbook run. Without administrator rights some switches read wrong, so it waits.</summary>
     public static async Task EnsureAsync()
     {
         await StatusService.EnsureAsync(Catalog.All);
@@ -113,8 +107,6 @@ public static class Baseline
         }
     }
 
-    // One change can move other switches too (a service preset, for example). Everything that moves between the start of
-    // a change and the reading afterwards was the ToolBox, so it belongs to the recorded state.
     public static void BeforeChange()
     {
         if (AppSettings.Current.SimulationMode) return;
@@ -147,14 +139,13 @@ public static class Baseline
 
     private static bool Superseded(int mine) { lock (_lock) return mine != _generation || ScriptRunner.IsApplying; }
 
-    /// <summary>--record-state: run once by the task the playbook registers for the first sign-in.</summary>
     public static int RecordFromTask()
     {
         if (!Elevation.IsAdmin) return 5;
         Catalog.Load();
         StatusService.RefreshAsync(Catalog.All).GetAwaiter().GetResult();
         if (Pack.EnsureAsync().GetAwaiter().GetResult())
-            ScriptRunner.ReadScriptAsync(Pack.MeasureScript, "-Key After", 60_000).GetAwaiter().GetResult();   // for "What ReimaginedOS changed" on Home
+            ScriptRunner.ReadScriptAsync(Pack.MeasureScript, "-Key After", 60_000).GetAwaiter().GetResult();
         if (Snapshot().Count == 0) return 1;
         Record();
         try
@@ -169,7 +160,6 @@ public static class Baseline
 
 public sealed record Change(TweakItem Item, bool Was)
 {
-    /// <summary>Back at the Windows default, as an update leaves it.</summary>
     public bool Reset => Item.DefaultIsOn is bool d && Item.IsOn == d;
     public string Title => Item.Title;
     public string Detail => $"{Item.CategoryName}. Was {(Was ? "on" : "off")}, now {(Item.IsOn ? "on" : "off")}{(Reset ? " (Windows default)" : "")}.";

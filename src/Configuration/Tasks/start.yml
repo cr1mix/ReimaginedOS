@@ -37,7 +37,6 @@ actions:
     timeout: 120000
     wait: true
     handleExitCodes: {'!0': Halt}
-  # 0.2.0 left every file in these folders without permissions, so its backups could not be read. Repaired before anything needs them.
   - !powerShell:
     command: |-
       foreach ($d in @((Join-Path $env:SystemDrive 'ReimaginedOS'), (Join-Path $env:SystemDrive 'ReimaginedOS-ServiceBackup'))) {
@@ -51,7 +50,6 @@ actions:
     timeout: 300000
     wait: true
     errorAction: Ignore
-  # Only on a first apply: the numbers for "What ReimaginedOS changed" in the ToolBox
   - !powerShell:
     command: '& .\Scripts\ros-measure.ps1 -Key Before'
     runas: System
@@ -764,7 +762,6 @@ actions:
   - !writeStatus: {status: 'Staging PostInstall toggle scripts'}
   - !powerShell:
     command: |-
-      # 0.2.0 had Enable.bat / Disable.bat for these; 0.3.0 has one switch each
       $d = Join-Path $env:SystemDrive 'ReimaginedOS\PostInstall\12-Services'
       foreach ($n in 'Bluetooth','DiagTrack','Hyper-V','Printing','Proxy-VPN','Remote-Desktop','Search','SysMain','Telephone','Wi-Fi','Xbox') {
         foreach ($f in 'Enable.bat','Disable.bat') { Remove-Item -LiteralPath (Join-Path (Join-Path $d $n) $f) -Force -ErrorAction SilentlyContinue }

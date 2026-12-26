@@ -1,9 +1,4 @@
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
-# ReimaginedOS 0.3 diagnostics. READ-ONLY: it changes no setting. It writes one text file and shows you where it is.
-# It loads the processor for about 20 seconds to measure the real clock. Close games first.
-#   Right-click Start > Terminal (Admin), then:
-#   powershell -ExecutionPolicy Bypass -File .\Collect-0.3-Diagnostics.ps1
-# Left out on purpose: serial numbers, PC name, user name, network addresses, TPM keys, BitLocker keys, instance ids.
 param([string]$OutFile, [string]$ErrorText, [switch]$NoLoad, [switch]$Quiet)
 $ErrorActionPreference = 'SilentlyContinue'; $ProgressPreference = 'SilentlyContinue'
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -11,7 +6,6 @@ if (-not $Quiet) {
     if (-not $admin) { Write-Host 'Not running as administrator: boot values and the Secure Boot mode will show as unknown.' -ForegroundColor Yellow }
     if (-not $ErrorText) { $ErrorText = Read-Host 'Exact Fortnite error text (press Enter if there is none)' }
 }
-# --- copied from Executables\Scripts\ros-cpu.ps1 so this file works on its own ---
 $RosProc = '54533251-82be-4824-96c1-47b60b740d00'
 $RosBalanced = '381b4222-f694-41f0-9685-ff5bb260df2e'
 $RosGuidRx = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
@@ -133,7 +127,6 @@ function Get-RosClockCaps {
     try { $e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Processor-Power'; Id = 37; StartTime = (Get-Date).AddDays(-2) } -MaxEvents 1 -ErrorAction Stop); if ($e.Count) { $out += 'The firmware limited the processor speed in the last two days (event 37)' } } catch {}
     return ($out | Select-Object -Unique)
 }
-# --- end of copy ---
 $out = New-Object Collections.Generic.List[string]
 function Head([string]$t) { $out.Add(''); $out.Add("== $t ==") }
 function Row([string]$k, $v) { if ($null -eq $v -or ($v -is [string] -and $v -eq '')) { $v = 'unknown' }; $out.Add(('{0,-34} {1}' -f $k, ((@($v) | ForEach-Object { [string]$_ }) -join ', '))) }
@@ -265,7 +258,6 @@ Head 'Anticheat services'
 $es = @(Get-CimInstance Win32_Service | Where-Object { $_.Name -match '^(EasyAntiCheat|EAAntiCheat|vgc|FACEIT|BEService)' })
 if ($es.Count) { foreach ($s in $es) { Row $s.Name "$($s.State), $($s.StartMode)" } } else { Row 'Services' 'none installed' }
 
-# --- remove personal data ------------------------------------------------------
 $text = $out -join "`r`n"
 foreach ($s in @($env:COMPUTERNAME, $env:USERNAME, (Split-Path $env:USERPROFILE -Leaf), $bios.SerialNumber, $bb.SerialNumber, (Get-CimInstance Win32_ComputerSystemProduct).UUID, $cs.UserName, $os.RegisteredUser, $os.SerialNumber)) {
     if ($s -and ([string]$s).Trim().Length -ge 3 -and [string]$s -notmatch '^(Default string|To be filled|None|System Serial|User|Admin|Administrator|SYSTEM|Windows User)') { $text = [regex]::Replace($text, '(?i)(?<![\w])' + [regex]::Escape(([string]$s).Trim()) + '(?![\w])', '[removed]') }

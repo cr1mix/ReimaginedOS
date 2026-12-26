@@ -1,6 +1,5 @@
 ﻿param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# On saves only a file that has blocks, so cleaning twice keeps the backup; Off only restores a backup that has them.
 $ErrorActionPreference = 'SilentlyContinue'
 $hosts = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
 $bak = Join-Path $env:ProgramData 'ReimaginedOS\hosts-backup'

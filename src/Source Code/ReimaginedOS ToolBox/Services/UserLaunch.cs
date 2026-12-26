@@ -1,5 +1,4 @@
 // ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later - see LICENSE.txt
-// Starts a program as the signed-in user instead of as administrator. A game or browser must not inherit the ToolBox's rights.
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -11,7 +10,6 @@ public static class UserLaunch
 {
     private static string Explorer => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
 
-    /// <summary>Opens a web or launcher address (steam://...) or a program. False when it could not start.</summary>
     public static bool Open(string target, string arguments = "")
     {
         bool address = target.Contains("://");
@@ -24,7 +22,6 @@ public static class UserLaunch
             }
             var (exe, args, cwd) = address ? (Explorer, $"\"{target}\"", null) : (target, arguments, Path.GetDirectoryName(target));
             if (AsShellUser(exe, args, cwd)) return true;
-            // Explorer hands the request to the desktop, which also runs without administrator rights
             Process.Start(new ProcessStartInfo(Explorer, $"\"{target}\"") { UseShellExecute = false });
             return true;
         }

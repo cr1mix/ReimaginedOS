@@ -1,6 +1,5 @@
 ﻿param([ValidateSet('On','Off','Status')][string]$Mode = 'Status')
 # ReimaginedOS - Copyright (C) ReimaginedOS and cr1mix | GPLv3 or later
-# Memory compression runs inside SysMain, which the Balanced, Extreme and Baremetal presets turn off: On says so.
 $ErrorActionPreference = 'SilentlyContinue'
 if ($Mode -eq 'Status') {
     try { $v=(Get-MMAgent).MemoryCompression } catch { $v=$true }; 'DET|proc_memcomp|' + $(if($v){'on'}else{'off'})
